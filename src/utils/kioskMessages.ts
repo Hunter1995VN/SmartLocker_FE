@@ -30,6 +30,34 @@ const messages = {
     "보관함 예약",
     "预订储物柜"
   ],
+  "walkInDesc": [
+    "Chưa có đơn đặt trước? Thuê tủ & thanh toán QR ngay tại đây",
+    "No booking yet? Rent a locker & pay via QR right here",
+    "予約なしですか？ここで直接予約・QR決済できます",
+    "사전 예약이 없으신가요? 여기서 바로 대여 및 QR 결제",
+    "还没有预订？可在此直接租用并扫码支付"
+  ],
+  "checkingPayment": [
+    "Đang tự động kiểm tra thanh toán PayOS...",
+    "Auto-checking PayOS payment status...",
+    "PayOS決済を自動確認中...",
+    "PayOS 결제 상태 자동 확인 중...",
+    "正在自动确认 PayOS 支付状态..."
+  ],
+  "backToLanguage": [
+    "Đổi ngôn ngữ",
+    "Language",
+    "言語変更",
+    "언어 변경",
+    "切换语言"
+  ],
+  "autoResetIn": [
+    "Tự về màn hình chính sau {s}s",
+    "Returning home in {s}s",
+    "{s}秒後にホームへ戻ります",
+    "{s}초 후 초기화면으로 이동",
+    "{s}秒后返回首页"
+  ],
   "chooseAction": [
     "Chọn thao tác để bắt đầu",
     "Select an action to begin",

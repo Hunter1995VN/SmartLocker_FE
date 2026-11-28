@@ -98,6 +98,11 @@ export default function KioskPage() {
   // Success auto-return countdown timer
   const [successCountdown, setSuccessCountdown] = useState<number>(6);
 
+  // Inactivity auto-reset timer (75s) for public kiosk safety
+  const INACTIVITY_TIMEOUT_SEC = 75;
+  const lastActivityRef = useRef<number>(Date.now());
+  const [inactivitySecondsLeft, setInactivitySecondsLeft] = useState<number>(INACTIVITY_TIMEOUT_SEC);
+
   // Real-time clock
   const [currentTime, setCurrentTime] = useState<string>('');
 
@@ -281,6 +286,40 @@ export default function KioskPage() {
     setStep('IDLE');
   };
 
+  // Inactivity auto-reset for public kiosk screens (IDLE / AUTH / OVERDUE / WALK_IN)
+  useEffect(() => {
+    const resetSteps: KioskStep[] = ['IDLE', 'AUTH', 'OVERDUE', 'WALK_IN'];
+    if (!resetSteps.includes(step)) {
+      setInactivitySecondsLeft(INACTIVITY_TIMEOUT_SEC);
+      return;
+    }
+
+    lastActivityRef.current = Date.now();
+    setInactivitySecondsLeft(INACTIVITY_TIMEOUT_SEC);
+
+    const markActive = () => {
+      lastActivityRef.current = Date.now();
+    };
+    window.addEventListener('pointerdown', markActive);
+    window.addEventListener('keydown', markActive);
+
+    const timer = window.setInterval(() => {
+      const elapsedSec = Math.floor((Date.now() - lastActivityRef.current) / 1000);
+      const remaining = Math.max(0, INACTIVITY_TIMEOUT_SEC - elapsedSec);
+      setInactivitySecondsLeft(remaining);
+      if (remaining <= 0) {
+        window.clearInterval(timer);
+        handleReturnToWelcome();
+      }
+    }, 1000);
+
+    return () => {
+      window.removeEventListener('pointerdown', markActive);
+      window.removeEventListener('keydown', markActive);
+      window.clearInterval(timer);
+    };
+  }, [step]);
+
   // Return to Welcome (Language Select) after completing transaction
   const handleReturnToWelcome = () => {
     accessGrantedRef.current = false;
@@ -292,13 +331,13 @@ export default function KioskPage() {
     activeLockerIdRef.current = '';
     activeLockerCodeRef.current = '';
     setWalkInPin('');
+    setOfflineNotice('');
     setLang('VI');
     setStep('WELCOME');
     setAccessCode('');
     setErrorMessage('');
     setShowSensorModal(false);
     setShowHelpModal(false);
-    setAccessCode('');
     setOverdueFee(0);
     setActiveDoorState('UNKNOWN');
     setActiveLockerSize('');
@@ -503,17 +542,17 @@ export default function KioskPage() {
       {/* =========================================================================
           1. CLEAN INDUSTRIAL TRANSIT HEADER
          ========================================================================= */}
-      <header className={`h-14 px-5 border-b flex items-center justify-between shadow-sm z-20 transition-colors ${
+      <header className={`h-16 px-5 border-b flex items-center justify-between shadow-sm z-20 transition-colors ${
         outdoorMode
           ? 'bg-white border-slate-200 text-slate-900'
           : 'bg-[#141b27] border-slate-800 text-slate-100'
       }`}>
 
         {/* Left: Station Identity */}
-        <div className="flex items-center gap-3">
-          <SmartLockerLogo3D className="w-8 h-8" />
+        <div className="flex items-center gap-3 min-w-0">
+          <SmartLockerLogo3D className="w-8 h-8 shrink-0" />
 
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
               <select
                 value={stationId}
@@ -522,7 +561,7 @@ export default function KioskPage() {
                   setStationId(newId);
                   localStorage.setItem('kiosk_station_id', newId);
                 }}
-                className={`text-sm font-extrabold tracking-tight uppercase bg-transparent border-0 outline-none cursor-pointer max-w-[240px] md:max-w-[320px] truncate ${
+                className={`text-sm font-extrabold tracking-tight uppercase bg-transparent border-0 outline-none cursor-pointer max-w-[220px] md:max-w-[320px] truncate ${
                   outdoorMode ? 'text-slate-900' : 'text-slate-100'
                 }`}
                 title={x('selectStation')} disabled={!['WELCOME','IDLE'].includes(step)}
@@ -533,27 +572,27 @@ export default function KioskPage() {
                   </option>
                 ))}
               </select>
-              <span className={`w-2 h-2 rounded-full ${stationStatus?.connectivityStatus === 'ONLINE' ? 'bg-emerald-500' : 'bg-amber-500'}`} title={stationStatus?.connectivityStatus || 'UNKNOWN'}></span>
+              <span className={`w-2 h-2 rounded-full shrink-0 ${stationStatus?.connectivityStatus === 'ONLINE' ? 'bg-emerald-500' : 'bg-amber-500'}`} title={stationStatus?.connectivityStatus || 'UNKNOWN'}></span>
             </div>
 
-            <div className="text-xs text-slate-500 dark:text-slate-500">
+            <div className={`text-xs truncate ${outdoorMode ? 'text-slate-500' : 'text-slate-400'}`}>
               {stationStatus?.stationAddress || allStations.find(s => s.id === stationId)?.address || x('stationUnavailable')}
             </div>
           </div>
         </div>
 
         {/* Center: Digital Clock */}
-        <div className={`hidden md:flex items-center gap-2 px-3.5 py-1 rounded-lg border font-mono text-xs font-bold ${
+        <div className={`hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded-lg border font-mono text-xs font-bold shrink-0 ${
           outdoorMode ? 'bg-slate-50 border-slate-200 text-slate-700' : 'bg-slate-900 border-slate-800 text-slate-300'
         }`}>
           <span>{currentTime || '00:00:00'}</span>
         </div>
 
-        {/* Right: Controls & Language Pill */}
-        <div className="flex items-center gap-2">
+        {/* Right: Controls & Language Pill (Touch-friendly min height 40px) */}
+        <div className="flex items-center gap-2 shrink-0">
 
           <label className="text-xs"><span className="sr-only">{x('language')}</span>
-            <select aria-label={x('language')} data-testid="kiosk-language" className="max-w-[140px] rounded-lg border bg-transparent p-2" value={lang} onChange={e=>setLang(e.target.value as KioskLanguage)}>
+            <select aria-label={x('language')} data-testid="kiosk-language" className={`h-10 max-w-[140px] rounded-xl border bg-transparent px-2.5 font-semibold cursor-pointer ${outdoorMode ? 'border-slate-300 text-slate-800' : 'border-slate-700 text-slate-200'}`} value={lang} onChange={e=>setLang(e.target.value as KioskLanguage)}>
               {SUPPORTED_LANGUAGES.map(item=><option key={item.code} value={item.code} className="bg-white text-slate-900">{item.flag} {item.nativeName}</option>)}
             </select>
           </label>
@@ -565,23 +604,23 @@ export default function KioskPage() {
               setIsOfflineMode(prev => !prev);
               setErrorMessage('');
             }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition-all ${
+            className={`h-10 flex items-center gap-1.5 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
               isOfflineMode
-                ? 'bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-sm animate-pulse'
+                ? (outdoorMode ? 'bg-amber-100 text-amber-900 border-amber-400 shadow-sm animate-pulse' : 'bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-sm animate-pulse')
                 : outdoorMode
                   ? 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700'
                   : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-300'
             }`}
             title={x('offlineToggle')}
           >
-            <span className={`w-2 h-2 rounded-full ${isOfflineMode ? 'bg-amber-400' : 'bg-emerald-500'}`} />
+            <span className={`w-2 h-2 rounded-full ${isOfflineMode ? 'bg-amber-500' : 'bg-emerald-500'}`} />
             <span>{isOfflineMode ? x('offlineMode') : x('onlineMode')}</span>
           </button>
 
           {/* Sunlight Contrast Mode Toggle */}
           <button
             onClick={handleToggleOutdoorMode}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition-all ${
+            className={`h-10 flex items-center gap-1.5 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
               outdoorMode
                 ? 'bg-amber-100/70 hover:bg-amber-100 border-amber-300 text-amber-900'
                 : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-300'
@@ -604,10 +643,10 @@ export default function KioskPage() {
           {/* Sound Toggle */}
           <button
             onClick={() => setSoundEnabled(!soundEnabled)}
-            className={`p-2 rounded-lg border text-xs font-mono font-bold ${
+            className={`h-10 w-10 grid place-items-center rounded-xl border text-sm font-mono font-bold cursor-pointer ${
               outdoorMode
-                ? 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600'
-                : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-500'
+                ? 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-300'
             }`}
             title={x('sound')}
           >
@@ -615,30 +654,9 @@ export default function KioskPage() {
           </button>
 
           {/* Attendant Help */}
-          {offlineNotice && (
-                <div className="p-3 bg-emerald-950/70 border border-emerald-500/50 rounded-xl text-emerald-300 text-xs flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-                  <span>{offlineNotice}</span>
-                </div>
-              )}
-
-              {(offlineNotice || isOfflineMode) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    accessGrantedRef.current = false;
-                    setStep('SUCCESS');
-                  }}
-                  className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <span>✓</span>
-                  <span>{x('confirmPickupOffline')}</span>
-                </button>
-              )}
-
-              <button
+          <button
             onClick={() => setShowHelpModal(true)}
-            className={`px-3 py-1.5 rounded-lg border text-xs font-bold transition-colors ${
+            className={`h-10 px-3.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
               outdoorMode
                 ? 'bg-sky-50 hover:bg-sky-100 border-sky-200 text-sky-800'
                 : 'bg-sky-950/40 hover:bg-sky-900/60 border-sky-800 text-sky-300'
@@ -654,7 +672,7 @@ export default function KioskPage() {
           2. MAIN VIEWPORT WORKSPACE (STRICTLY FITS 100VH WITHOUT SCROLLBAR)
          ========================================================================= */}
       <main className="flex-1 min-h-0 flex flex-col items-center justify-center p-3 md:p-5 max-w-6xl mx-auto w-full z-10 overflow-hidden">
-                {step === 'WALK_IN' && <div className="w-full overflow-y-auto"><WalkInBooking lang={lang} stationId={stationId} onCancel={handleReturnToWelcome} onReady={async pin => { setWalkInPin(pin); await handleProcessCredential('ACCESS_CODE', pin); }}/></div>}
+                {step === 'WALK_IN' && <div className="w-full max-h-full overflow-y-auto"><WalkInBooking lang={lang} stationId={stationId} onCancel={handleReturnToWelcome} onReady={async pin => { setWalkInPin(pin); await handleProcessCredential('ACCESS_CODE', pin); }}/></div>}
         {walkInPin && step === 'LOCKER_ACTIVE' && <section className="rounded-xl bg-blue-50 p-3 text-center text-slate-900"><p>{x('savePin')}</p><strong className="text-2xl font-mono">{walkInPin.slice(0,4)} {walkInPin.slice(4)}</strong></section>}
 
 
@@ -676,7 +694,7 @@ export default function KioskPage() {
               <h1 className={`text-4xl md:text-6xl font-extrabold tracking-tight ${outdoorMode ? 'text-slate-900' : 'text-white'}`}>
                 {t.welcomeTitle}
               </h1>
-              <p className="text-base md:text-lg text-slate-500 dark:text-slate-500" aria-hidden="true">
+              <p className={`text-base md:text-lg ${outdoorMode ? 'text-slate-500' : 'text-slate-400'}`} aria-hidden="true">
                 Welcome&ensp;환영합니다&ensp;欢迎&ensp;ようこそ
               </p>
             </div>
@@ -704,47 +722,94 @@ export default function KioskPage() {
         )}
 
         {step === 'IDLE' && (
-          <div className="kiosk-enter w-full h-full max-h-[580px] grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch my-auto">
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {([
-                { mode: 'CHECK_IN', title: t.depositTitle, Icon: CheckInIcon3D, tone: 'sky' },
-                { mode: 'CHECK_OUT', title: t.retrieveTitle, Icon: CheckOutIcon3D, tone: 'emerald' },
-              ] as const).map(({ mode, title, Icon, tone }, index) => (
+          <div className="kiosk-enter w-full h-full max-h-[600px] grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch my-auto">
+            <div className="lg:col-span-7 flex flex-col gap-3 min-h-0">
+              <div className="flex items-center justify-between">
                 <button
-                  key={mode}
-                  onClick={() => {
-                    if (soundEnabled) sounds.playKeypadTap();
-                    setOpMode(mode);
-                    setStep('AUTH');
-                    setErrorMessage('');
-                    setAuthMethod('QR');
-                  }}
-                  style={{ animationDelay: `${index * 80}ms` }}
-                  className={`kiosk-enter group relative overflow-hidden p-7 rounded-[28px] border-2 transition-all duration-200 flex flex-col items-start justify-center gap-8 text-left cursor-pointer max-h-[440px] active:scale-[0.98] hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-4 ${
-                    tone === 'sky'
-                      ? (outdoorMode ? 'bg-white border-slate-200 hover:border-sky-500 shadow-md hover:shadow-xl focus-visible:ring-sky-400/60' : 'bg-kiosk-bg border-slate-800 hover:border-sky-500 focus-visible:ring-sky-400/40')
-                      : (outdoorMode ? 'bg-white border-slate-200 hover:border-emerald-500 shadow-md hover:shadow-xl focus-visible:ring-emerald-400/60' : 'bg-kiosk-bg border-slate-800 hover:border-emerald-500 focus-visible:ring-emerald-400/40')
+                  type="button"
+                  onClick={handleReturnToWelcome}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                    outdoorMode
+                      ? 'bg-white hover:bg-slate-100 border-slate-200 text-slate-700'
+                      : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-300'
                   }`}
                 >
-                  {/* Door seam: a thin handle bar that slides on hover, like pulling a locker door */}
-                  <span aria-hidden="true" className={`absolute right-6 top-1/2 -translate-y-1/2 h-16 w-1.5 rounded-full transition-transform duration-300 group-hover:translate-x-1 ${tone === 'sky' ? 'bg-sky-500/70' : 'bg-emerald-500/70'}`} />
-                  <span className={`p-3 rounded-2xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3 ${tone === 'sky' ? 'bg-sky-500/10' : 'bg-emerald-500/10'}`}>
-                    <Icon className="w-16 h-16" />
-                  </span>
-                  <span className="space-y-1.5 pr-8">
-                    <span className={`block text-3xl md:text-4xl font-extrabold tracking-tight transition-colors ${outdoorMode ? 'text-slate-950' : 'text-white'} ${tone === 'sky' ? 'group-hover:text-sky-600' : 'group-hover:text-emerald-600'}`}>
-                      {title}
-                    </span>
-                    <span className="block text-sm text-slate-500 dark:text-slate-500">{x('authHint')}</span>
-                  </span>
+                  <span>←</span>
+                  <span>{x('backToLanguage')}</span>
                 </button>
-              ))}
+              </div>
+
+              <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4 min-h-0">
+                {([
+                  { mode: 'CHECK_IN', title: t.depositTitle, Icon: CheckInIcon3D, tone: 'sky' },
+                  { mode: 'CHECK_OUT', title: t.retrieveTitle, Icon: CheckOutIcon3D, tone: 'emerald' },
+                ] as const).map(({ mode, title, Icon, tone }, index) => (
+                  <button
+                    key={mode}
+                    onClick={() => {
+                      if (soundEnabled) sounds.playKeypadTap();
+                      setOpMode(mode);
+                      setStep('AUTH');
+                      setErrorMessage('');
+                      setAuthMethod('QR');
+                    }}
+                    style={{ animationDelay: `${index * 80}ms` }}
+                    className={`kiosk-enter group relative overflow-hidden p-6 rounded-[28px] border-2 transition-all duration-200 flex flex-col items-start justify-center gap-6 text-left cursor-pointer active:scale-[0.98] hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-4 ${
+                      tone === 'sky'
+                        ? (outdoorMode ? 'bg-white border-slate-200 hover:border-sky-500 shadow-md hover:shadow-xl focus-visible:ring-sky-400/60' : 'bg-[#141b27] border-slate-800 hover:border-sky-500 focus-visible:ring-sky-400/40')
+                        : (outdoorMode ? 'bg-white border-slate-200 hover:border-emerald-500 shadow-md hover:shadow-xl focus-visible:ring-emerald-400/60' : 'bg-[#141b27] border-slate-800 hover:border-emerald-500 focus-visible:ring-emerald-400/40')
+                    }`}
+                  >
+                    {/* Door seam: a thin handle bar that slides on hover, like pulling a locker door */}
+                    <span aria-hidden="true" className={`absolute right-6 top-1/2 -translate-y-1/2 h-16 w-1.5 rounded-full transition-transform duration-300 group-hover:translate-x-1 ${tone === 'sky' ? 'bg-sky-500/70' : 'bg-emerald-500/70'}`} />
+                    <span className={`p-3 rounded-2xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3 ${tone === 'sky' ? 'bg-sky-500/10' : 'bg-emerald-500/10'}`}>
+                      <Icon className="w-14 h-14 md:w-16 md:h-16" />
+                    </span>
+                    <span className="space-y-1.5 pr-8">
+                      <span className={`block text-3xl md:text-4xl font-extrabold tracking-tight transition-colors ${outdoorMode ? 'text-slate-950' : 'text-white'} ${tone === 'sky' ? 'group-hover:text-sky-600' : 'group-hover:text-emerald-600'}`}>
+                        {title}
+                      </span>
+                      <span className={`block text-sm ${outdoorMode ? 'text-slate-500' : 'text-slate-400'}`}>{x('authHint')}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Walk-in Booking Entry Point */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (soundEnabled) sounds.playKeypadTap();
+                  setOpMode('CHECK_IN');
+                  setErrorMessage('');
+                  setStep('WALK_IN');
+                }}
+                className={`w-full px-5 py-3.5 rounded-2xl border-2 flex items-center justify-between gap-4 text-left transition-all cursor-pointer active:scale-[0.99] ${
+                  outdoorMode
+                    ? 'bg-sky-50/90 hover:bg-sky-100 border-sky-200 hover:border-sky-400 text-slate-900'
+                    : 'bg-sky-950/30 hover:bg-sky-950/50 border-sky-800/70 hover:border-sky-500 text-white'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className={`text-base font-extrabold ${outdoorMode ? 'text-sky-900' : 'text-sky-300'}`}>
+                    + {x('book')}
+                  </div>
+                  <div className={`text-xs truncate ${outdoorMode ? 'text-slate-600' : 'text-slate-400'}`}>
+                    {x('walkInDesc')}
+                  </div>
+                </div>
+                <span className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold ${
+                  outdoorMode ? 'bg-sky-600 text-white' : 'bg-sky-500 text-slate-950'
+                }`}>
+                  →
+                </span>
+              </button>
             </div>
 
             <div className={`kiosk-enter lg:col-span-5 border rounded-2xl relative flex flex-col overflow-y-auto min-h-0 h-full ${
               outdoorMode
                 ? 'bg-white border-slate-200 shadow-sm text-slate-900'
-                : 'bg-kiosk-bg border-slate-800 shadow-lg text-slate-100'
+                : 'bg-[#141b27] border-slate-800 shadow-lg text-slate-100'
             }`} style={{ animationDelay: '160ms' }}>
               <KioskLockerStatus status={stationStatus} lang={lang} activeLockerId={activeLockerId} />
             </div>
@@ -758,20 +823,24 @@ export default function KioskPage() {
           <div className={`kiosk-enter w-full max-w-lg border rounded-[28px] p-5 shadow-xl relative my-auto max-h-full overflow-y-auto ${
             outdoorMode
               ? 'bg-white border-slate-200 text-slate-900'
-              : 'bg-kiosk-bg border-slate-800 text-slate-100'
+              : 'bg-[#141b27] border-slate-800 text-slate-100'
           }`}>
             <div className="flex items-center gap-3 mb-5">
               <button
                 disabled={loading}
                 onClick={() => setStep('IDLE')}
                 aria-label={t.cancel}
-                className={`w-10 h-10 grid place-items-center rounded-full text-lg font-bold transition-colors disabled:opacity-40 ${
+                className={`w-11 h-11 grid place-items-center rounded-full text-lg font-bold transition-colors disabled:opacity-40 cursor-pointer ${
                   outdoorMode ? 'bg-slate-100 hover:bg-slate-200 text-slate-700' : 'bg-slate-900 hover:bg-slate-800 text-slate-300'
                 }`}
               >
                 ←
               </button>
-              <h2 className={`text-xl font-extrabold tracking-tight ${opMode === 'CHECK_IN' ? 'text-sky-700 dark:text-sky-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
+              <h2 className={`text-xl font-extrabold tracking-tight ${
+                opMode === 'CHECK_IN'
+                  ? (outdoorMode ? 'text-sky-700' : 'text-sky-400')
+                  : (outdoorMode ? 'text-emerald-700' : 'text-emerald-400')
+              }`}>
                 {opMode === 'CHECK_IN' ? t.depositTitle : t.retrieveTitle}
               </h2>
             </div>
@@ -793,7 +862,7 @@ export default function KioskPage() {
                     setAuthMethod(method);
                   }}
                   className={`relative z-10 py-2.5 rounded-xl font-bold text-sm transition-colors ${
-                    authMethod === method ? (outdoorMode ? 'text-sky-700' : 'text-white') : 'text-slate-500 dark:text-slate-500'
+                    authMethod === method ? (outdoorMode ? 'text-sky-700' : 'text-white') : (outdoorMode ? 'text-slate-500' : 'text-slate-400')
                   }`}
                 >
                   {label}
@@ -880,7 +949,7 @@ export default function KioskPage() {
                   className={`w-full py-4 rounded-2xl font-bold text-base transition-all ${
                     accessCode.length === 8 && !loading
                       ? (outdoorMode ? 'bg-sky-600 hover:bg-sky-500 text-white shadow-md' : 'bg-sky-500 hover:bg-sky-400 text-slate-950')
-                      : 'bg-slate-200 dark:bg-slate-800 text-slate-500 cursor-not-allowed'
+                      : (outdoorMode ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'bg-slate-800 text-slate-500 cursor-not-allowed')
                   }`}
                 >
                   {loading ? t.unlocking : t.confirmUnlock}
@@ -891,53 +960,93 @@ export default function KioskPage() {
         )}
 
         {step === 'LOCKER_ACTIVE' && (
-          <div className={`kiosk-enter w-full max-w-3xl border rounded-[28px] p-6 shadow-xl grid grid-cols-1 md:grid-cols-2 gap-6 items-center my-auto ${
+          <div className={`kiosk-enter w-full max-w-4xl border rounded-[28px] p-6 shadow-xl grid grid-cols-1 md:grid-cols-2 gap-6 items-center my-auto max-h-full overflow-y-auto ${
             outdoorMode
               ? 'bg-white border-slate-200 text-slate-900'
-              : 'bg-kiosk-bg border-slate-800 text-slate-100'
+              : 'bg-[#141b27] border-slate-800 text-slate-100'
           }`}>
-            {/* The door drawing follows the real sensor state only: it swings open on OPEN, shut otherwise */}
-            <div role="status" aria-label={x('status')} className={`relative rounded-3xl p-6 min-h-[260px] flex items-center justify-center overflow-hidden ${
-              outdoorMode ? 'bg-slate-100' : 'bg-slate-900'
-            }`}>
-              <div className={`relative w-44 h-56 rounded-2xl border-4 ${outdoorMode ? 'border-slate-300 bg-slate-800' : 'border-slate-700 bg-black'}`}>
-                <div className="absolute inset-0 grid place-items-center">
-                  <span aria-hidden="true" className="w-24 h-24 rounded-full bg-sky-300/25 blur-2xl" />
-                </div>
-                <div className={`absolute inset-0 rounded-xl ${activeDoorState === 'OPEN' ? 'kiosk-door' : 'kiosk-door-closed'} ${
-                  opMode === 'CHECK_IN' ? 'bg-sky-600' : 'bg-emerald-600'
-                } shadow-2xl flex items-center justify-end pr-3`}>
-                  <span className="h-14 w-1.5 rounded-full bg-white/70" />
-                  <span className="absolute top-4 left-4 text-lg font-extrabold font-mono text-white/90">{activeLockerCode || '—'}</span>
-                </div>
-              </div>
-              <span className={`absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-bold ${
-                activeDoorState === 'OPEN' ? 'bg-emerald-100 text-emerald-800' : activeDoorState === 'CLOSED' ? 'bg-slate-200 text-slate-700' : 'bg-amber-100 text-amber-800'
+            {/* Left: Door animation + Live Compartment Rack Map */}
+            <div className="space-y-3">
+              <div role="status" aria-label={x('status')} className={`relative rounded-3xl p-6 min-h-[240px] flex items-center justify-center overflow-hidden ${
+                outdoorMode ? 'bg-slate-100' : 'bg-slate-900'
               }`}>
-                {activeDoorState}
-              </span>
+                <div className={`relative w-44 h-52 rounded-2xl border-4 ${outdoorMode ? 'border-slate-300 bg-slate-800' : 'border-slate-700 bg-black'}`}>
+                  <div className="absolute inset-0 grid place-items-center">
+                    <span aria-hidden="true" className="w-24 h-24 rounded-full bg-sky-300/25 blur-2xl" />
+                  </div>
+                  <div className={`absolute inset-0 rounded-xl ${activeDoorState === 'OPEN' ? 'kiosk-door' : 'kiosk-door-closed'} ${
+                    opMode === 'CHECK_IN' ? 'bg-sky-600' : 'bg-emerald-600'
+                  } shadow-2xl flex items-center justify-end pr-3`}>
+                    <span className="h-14 w-1.5 rounded-full bg-white/70" />
+                    <span className="absolute top-4 left-4 text-lg font-extrabold font-mono text-white/90">{activeLockerCode || '—'}</span>
+                  </div>
+                </div>
+                <span className={`absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-bold ${
+                  activeDoorState === 'OPEN' ? 'bg-emerald-100 text-emerald-800' : activeDoorState === 'CLOSED' ? 'bg-slate-200 text-slate-700' : 'bg-amber-100 text-amber-800'
+                }`}>
+                  {activeDoorState}
+                </span>
+              </div>
+
+              {stationStatus && stationStatus.lockers.length > 0 && (
+                <div className={`rounded-2xl border max-h-44 overflow-y-auto ${
+                  outdoorMode ? 'bg-slate-50 border-slate-200' : 'bg-slate-900/70 border-slate-800'
+                }`}>
+                  <KioskLockerStatus status={stationStatus} lang={lang} activeLockerId={activeLockerId} />
+                </div>
+              )}
             </div>
 
-            <div className="space-y-5">
+            <div className="space-y-4">
               <div>
-                <span className="text-sm text-slate-500">{x('yourLocker')}</span>
+                <span className={`text-sm ${outdoorMode ? 'text-slate-500' : 'text-slate-400'}`}>{x('yourLocker')}</span>
                 <div className="flex items-baseline gap-3">
-                  <span className={`text-6xl font-extrabold font-mono ${opMode === 'CHECK_IN' ? 'text-sky-600 dark:text-sky-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                  <span className={`text-6xl font-extrabold font-mono ${
+                    opMode === 'CHECK_IN'
+                      ? (outdoorMode ? 'text-sky-600' : 'text-sky-400')
+                      : (outdoorMode ? 'text-emerald-600' : 'text-emerald-400')
+                  }`}>
                     {activeLockerCode || '—'}
                   </span>
-                  <span className="text-sm font-bold text-slate-500">{x('sizeLabel')} {activeLockerSize || '—'}</span>
+                  <span className={`text-sm font-bold ${outdoorMode ? 'text-slate-500' : 'text-slate-400'}`}>{x('sizeLabel')} {activeLockerSize || '—'}</span>
                 </div>
-                <span className="text-xs font-mono text-slate-500">{activeBookingCode}</span>
+                <span className={`text-xs font-mono ${outdoorMode ? 'text-slate-500' : 'text-slate-400'}`}>{activeBookingCode}</span>
               </div>
 
               <p className="text-lg font-bold leading-snug">
                 {activeDoorState === 'OPEN' ? t.doorCloseInstruction : x('waitingDoor')}
               </p>
 
+              {/* UC-T13: Offline Notice & Confirm Pickup moved cleanly into LOCKER_ACTIVE */}
+              {offlineNotice && (
+                <div className={`p-3 rounded-xl text-xs flex items-center gap-2 border ${
+                  outdoorMode
+                    ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                    : 'bg-emerald-950/70 border-emerald-500/50 text-emerald-300'
+                }`}>
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                  <span>{offlineNotice}</span>
+                </div>
+              )}
+
+              {(offlineNotice || (isOfflineMode && opMode === 'CHECK_OUT')) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    accessGrantedRef.current = false;
+                    setStep('SUCCESS');
+                  }}
+                  className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>✓</span>
+                  <span>{x('confirmPickupOffline')}</span>
+                </button>
+              )}
+
               <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-500 font-mono tabular-nums">{doorTimerSeconds}s</span>
+                <span className={`font-mono tabular-nums ${outdoorMode ? 'text-slate-500' : 'text-slate-400'}`}>{doorTimerSeconds}s</span>
                 {doorTimerSeconds >= 30 && opMode === 'CHECK_OUT' && (
-                  <button onClick={() => setShowSensorModal(true)} className="text-amber-600 dark:text-amber-400 underline font-bold">
+                  <button onClick={() => setShowSensorModal(true)} className={`underline font-bold cursor-pointer ${outdoorMode ? 'text-amber-700' : 'text-amber-400'}`}>
                     {t.sensorAlertButton}
                   </button>
                 )}
@@ -945,7 +1054,7 @@ export default function KioskPage() {
 
               <button
                 onClick={() => setShowHelpModal(true)}
-                className={`w-full py-3 rounded-2xl text-sm font-bold transition-colors ${
+                className={`w-full py-3 rounded-2xl text-sm font-bold transition-colors cursor-pointer ${
                   outdoorMode ? 'bg-slate-100 hover:bg-slate-200 text-slate-700' : 'bg-slate-800 hover:bg-slate-700 text-white'
                 }`}
               >
@@ -957,19 +1066,25 @@ export default function KioskPage() {
 
         {step === 'OVERDUE' && (
           <div className={`kiosk-enter w-full max-w-md border rounded-[28px] p-7 text-center space-y-5 my-auto shadow-xl ${
-            outdoorMode ? 'bg-white border-amber-300 text-slate-900' : 'bg-kiosk-bg border-amber-500/50 text-white'
+            outdoorMode ? 'bg-white border-amber-300 text-slate-900' : 'bg-[#141b27] border-amber-500/50 text-white'
           }`}>
             <div>
-              <h2 className="text-lg font-extrabold text-amber-700 dark:text-amber-400">{t.overdueTitle}</h2>
+              <h2 className={`text-lg font-extrabold ${outdoorMode ? 'text-amber-700' : 'text-amber-400'}`}>{t.overdueTitle}</h2>
               <p className="kiosk-pop mt-2 text-5xl font-extrabold font-mono tabular-nums">
                 {overdueFee.toLocaleString(kioskLocales[lang])}<span className="text-2xl ml-1">đ</span>
               </p>
             </div>
-            <p className="text-sm text-slate-500 dark:text-slate-500">{t.overdueSubtitle}</p>
+            <p className={`text-sm ${outdoorMode ? 'text-slate-600' : 'text-slate-300'}`}>{t.overdueSubtitle}</p>
             {overduePayment ? <div className="kiosk-enter space-y-3 flex flex-col items-center">
               <div className="p-3 bg-white rounded-2xl border border-slate-200"><QRCodeSVG value={overduePayment.qrCode || overduePayment.paymentUrl} size={210} /></div>
               <p className="text-sm">{overduePayment.qrCode ? x('scanPay') : x('paymentPageQr')}</p>
-            </div> : <button disabled={loading} className="w-full rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-4 disabled:opacity-60" onClick={async () => {
+              <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold ${
+                outdoorMode ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-amber-950/50 text-amber-300 border border-amber-700/50'
+              }`}>
+                <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+                <span>{x('checkingPayment')}</span>
+              </div>
+            </div> : <button disabled={loading} className="w-full rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-4 disabled:opacity-60 cursor-pointer" onClick={async () => {
               if (loading || !activeBookingId) return; setLoading(true); setErrorMessage('');
               try {
                 const result = await kioskApi.payOverdue({ stationId, bookingId: activeBookingId, ...credentialRef.current, sessionToken: sessionTokenRef.current });
@@ -981,7 +1096,11 @@ export default function KioskPage() {
             }}>{loading ? x('sending') : x('payFee')}</button>}
             <button
               onClick={handleReturnToWelcome}
-              className="w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sm font-bold text-slate-700 dark:text-white"
+              className={`w-full py-3 rounded-2xl text-sm font-bold cursor-pointer ${
+                outdoorMode
+                  ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                  : 'bg-slate-800 hover:bg-slate-700 text-white'
+              }`}
             >
               {t.close}
             </button>
@@ -989,17 +1108,17 @@ export default function KioskPage() {
         )}
 
         {step === 'REVIEW_PENDING' && (
-          <section className={`kiosk-enter w-full max-w-md rounded-[28px] p-8 text-center space-y-4 my-auto shadow-xl ${outdoorMode ? 'bg-white text-slate-900' : 'bg-kiosk-bg text-white'}`}>
+          <section className={`kiosk-enter w-full max-w-md rounded-[28px] p-8 text-center space-y-4 my-auto shadow-xl ${outdoorMode ? 'bg-white text-slate-900' : 'bg-[#141b27] text-white'}`}>
             <div className="mx-auto w-14 h-14 rounded-full border-4 border-amber-200 border-t-amber-500 animate-spin motion-reduce:animate-none" aria-hidden="true" />
             <h2 className="text-2xl font-extrabold">{x('pending')}</h2>
-            <p className="text-sm text-slate-500 dark:text-slate-500">{x('pendingHint')}</p>
-            <button type="button" onClick={handleReturnToWelcome} className="w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-sm font-bold">{x('home')}</button>
+            <p className={`text-sm ${outdoorMode ? 'text-slate-500' : 'text-slate-400'}`}>{x('pendingHint')}</p>
+            <button type="button" onClick={handleReturnToWelcome} className={`w-full py-3 rounded-2xl text-sm font-bold cursor-pointer ${outdoorMode ? 'bg-slate-100 hover:bg-slate-200 text-slate-800' : 'bg-slate-800 hover:bg-slate-700 text-white'}`}>{x('home')}</button>
           </section>
         )}
 
         {step === 'SUCCESS' && (
           <div className={`kiosk-enter w-full max-w-md rounded-[28px] p-8 text-center space-y-6 my-auto shadow-xl overflow-hidden relative ${
-            outdoorMode ? 'bg-white text-slate-900' : 'bg-kiosk-bg text-white'
+            outdoorMode ? 'bg-white text-slate-900' : 'bg-[#141b27] text-white'
           }`}>
             <svg viewBox="0 0 64 64" className="kiosk-pop mx-auto w-24 h-24" aria-hidden="true">
               <circle cx="32" cy="32" r="30" className="fill-emerald-500" />
@@ -1008,14 +1127,14 @@ export default function KioskPage() {
 
             <div>
               <h2 className="text-3xl font-extrabold">{t.successTitle}</h2>
-              <p className="text-sm text-slate-500 dark:text-slate-500 mt-2">
+              <p className={`text-sm mt-2 ${outdoorMode ? 'text-slate-500' : 'text-slate-400'}`}>
                 {opMode === 'CHECK_IN' ? t.successDepositDesc : t.successRetrieveDesc}
               </p>
             </div>
 
             <button
               onClick={handleReturnToWelcome}
-              className={`w-full py-4 rounded-2xl font-bold text-base transition-all ${
+              className={`w-full py-4 rounded-2xl font-bold text-base transition-all cursor-pointer ${
                 outdoorMode ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
               }`}
             >
@@ -1064,9 +1183,14 @@ export default function KioskPage() {
       <footer className={`h-9 px-5 border-t flex items-center justify-between text-xs transition-colors ${
         outdoorMode
           ? 'bg-white border-slate-200 text-slate-500'
-          : 'bg-[#101622] border-slate-800/80 text-slate-500'
+          : 'bg-[#101622] border-slate-800/80 text-slate-400'
       }`}>
         <span>SmartLocker</span>
+        {['IDLE', 'AUTH', 'OVERDUE', 'WALK_IN'].includes(step) && inactivitySecondsLeft <= 20 && (
+          <span className="font-mono font-bold text-amber-600">
+            {x('autoResetIn').replace('{s}', String(inactivitySecondsLeft))}
+          </span>
+        )}
         <span>{stationStatus?.contactPhone?`${x('hotline')}: ${stationStatus.contactPhone}`:x('staff')}</span>
       </footer>
 
