@@ -17,6 +17,15 @@ interface InteractiveStationMapProps {
     onViewDetail: (station: Station) => void;
     onBookStation: (station: Station) => void;
     onChangeUserLocation?: (loc: { lat: number; lng: number }) => void;
+    /** Tự zoom để thấy đồng thời tủ/trạm và vị trí người dùng (dùng ở trang chi tiết trạm / đơn đặt). */
+    fitUserAndStations?: boolean;
+    /** Hiện nút "Định vị tôi" ngay trên bản đồ; gọi lại GPS của trình duyệt. */
+    onLocateMe?: () => void;
+    locating?: boolean;
+    /** Thông báo khi không lấy được vị trí người dùng. */
+    geoMessage?: string | null;
+    /** Nhãn thay cho "N trống" trên ghim tủ (vd: "Tủ của bạn"). */
+    pinLabel?: string;
 }
 
 type MapStyleKey = 'osm' | 'esriStreet' | 'satellite';
@@ -97,6 +106,11 @@ export default function InteractiveStationMap({
     onViewDetail,
     onBookStation,
     onChangeUserLocation,
+    fitUserAndStations = false,
+    onLocateMe,
+    locating = false,
+    geoMessage = null,
+    pinLabel,
 }: InteractiveStationMapProps) {
     const t = useT();
     const mapContainerRef = useRef<HTMLDivElement | null>(null);
@@ -198,8 +212,23 @@ export default function InteractiveStationMap({
     useEffect(() => {
         const map = mapInstanceRef.current;
         if (!map) return;
+
+        // Có cả vị trí người dùng lẫn tủ/trạm -> ôm trọn cả hai để người dùng thấy ngay mình đang ở đâu so với tủ.
+        if (fitUserAndStations && userLocation) {
+            const pts: [number, number][] = [[userLocation.lat, userLocation.lng]];
+            stations.forEach((s) => {
+                if (s.latitude != null && s.longitude != null) {
+                    pts.push([Number(s.latitude), Number(s.longitude)]);
+                }
+            });
+            if (pts.length > 1) {
+                map.flyToBounds(pts, { padding: [60, 60], maxZoom: 17, duration: 0.65 });
+                return;
+            }
+        }
         map.flyTo([center.lat, center.lng], zoom, { duration: 0.65 });
-    }, [center.lat, center.lng, zoom]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [center.lat, center.lng, zoom, fitUserAndStations, userLocation?.lat, userLocation?.lng, stations.length, leafletReady]);
 
     // 5. Render user GPS location & radius circle (Draggable pin!)
     useEffect(() => {
@@ -338,7 +367,7 @@ export default function InteractiveStationMap({
                 <div style="display:flex;flex-direction:column;align-items:center;transition:all 0.2s ease;${scale}">
                     <div style="background:${bg};color:#ffffff;padding:4px 10px;border-radius:9999px;font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:800;white-space:nowrap;border:2px solid #ffffff;display:flex;align-items:center;gap:4px;${ring}">
                         <span>🔒</span>
-                        <span>${isActive ? `${totalAvail} ${t('trống')}` : t('Bảo trì')}</span>
+                        <span>${pinLabel ? pinLabel : isActive ? `${totalAvail} ${t('trống')}` : t('Bảo trì')}</span>
                     </div>
                     <div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid ${bg};margin-top:-1px;"></div>
                 </div>
@@ -368,7 +397,7 @@ export default function InteractiveStationMap({
 
             marker.addTo(markersLayer);
         });
-    }, [stations, selectedStation, leafletReady]);
+    }, [stations, selectedStation, leafletReady, pinLabel]);
 
     const distLabel = selectedStation?.distanceKm != null
         ? selectedStation.distanceKm < 1
@@ -415,6 +444,13 @@ export default function InteractiveStationMap({
                 </div>
             )}
 
+            {/* Thông báo khi không định vị được người dùng */}
+            {geoMessage && !userLocation && (
+                <div className="absolute top-3 left-3 right-3 z-[450] bg-amber-50 border border-amber-300 text-amber-900 px-3 py-2 rounded-xl shadow text-xs font-semibold">
+                    {geoMessage}
+                </div>
+            )}
+
             {/* Loading overlay while Leaflet initializes */}
             {!leafletReady && (
                 <div className="absolute inset-0 z-20 flex items-center justify-center bg-surface-container-low/90">
@@ -444,6 +480,19 @@ export default function InteractiveStationMap({
                         </button>
                     ))}
                 </div>
+
+                {onLocateMe && (
+                    <button
+                        type="button"
+                        onClick={onLocateMe}
+                        disabled={locating}
+                        className="px-3 py-1.5 rounded-xl text-xs font-bold shadow-[0_2px_12px_rgba(15,23,42,0.12)] border bg-white/95 text-blue-700 border-blue-200 hover:bg-blue-50 disabled:opacity-60 transition-all cursor-pointer flex items-center gap-1.5"
+                        title={t('Định vị vị trí hiện tại của bạn')}
+                    >
+                        <LocateFixed className={`w-3.5 h-3.5 ${locating ? 'animate-spin' : ''}`} />
+                        {locating ? t('Đang định vị...') : userLocation ? t('Định vị lại') : t('Định vị tôi')}
+                    </button>
+                )}
 
                 {onChangeUserLocation && (
                     <button

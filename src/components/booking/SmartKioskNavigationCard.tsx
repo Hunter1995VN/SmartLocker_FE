@@ -15,6 +15,7 @@ import {
   LocateFixed,
 } from 'lucide-react';
 import { getStationById } from '../../api/stationService';
+import InteractiveStationMap from '../map/InteractiveStationMap';
 import {
   buildGoogleMapsDirectionsUrl,
   calcDistanceKm,
@@ -254,6 +255,46 @@ export const SmartKioskNavigationCard: React.FC<SmartKioskNavigationCardProps> =
             <span>{gpsStatus === 'ready' ? 'GPS Live' : 'Định vị'}</span>
           </button>
         </div>
+
+        {/* Bản đồ: vị trí tủ (kiosk) và vị trí người dùng */}
+        {stationCoords && (
+          <div className="h-56 rounded-xl overflow-hidden border border-outline-variant/40 relative">
+            <InteractiveStationMap
+              stations={[
+                {
+                  id: stationId ?? bookingId,
+                  name: stationName,
+                  address: stationAddress,
+                  latitude: stationCoords.lat,
+                  longitude: stationCoords.lng,
+                  status: 'ACTIVE',
+                  totalS: 0,
+                  totalM: 0,
+                  totalL: 0,
+                  distanceKm: liveDistanceKm ?? undefined,
+                },
+              ]}
+              selectedStation={null}
+              userLocation={userLocation}
+              center={stationCoords}
+              zoom={16}
+              fitUserAndStations
+              pinLabel="Tủ của bạn"
+              onLocateMe={requestGps}
+              locating={gpsStatus === 'loading'}
+              geoMessage={
+                gpsStatus === 'denied'
+                  ? 'Chưa lấy được vị trí của bạn. Hãy cho phép quyền vị trí rồi bấm "Định vị tôi".'
+                  : gpsStatus === 'unsupported'
+                    ? 'Trình duyệt không hỗ trợ định vị GPS.'
+                    : null
+              }
+              onSelectStation={() => {}}
+              onViewDetail={() => {}}
+              onBookStation={() => {}}
+            />
+          </div>
+        )}
 
         {/* Distance & ETA Metrics */}
         <div className="rounded-xl bg-[#f8f9ff] border border-outline-variant/30 p-3.5 space-y-3">
