@@ -9,6 +9,7 @@ import type { Station, StationDetail } from '../api/stationService';
 import CustomerHeader from '../components/layout/CustomerHeader';
 import InteractiveStationMap from '../components/map/InteractiveStationMap';
 import { useT } from '../i18n';
+import { useUserLocation } from '../utils/useUserLocation';
 
 // ─── Size static metadata (dimensions & descriptions) ─────────────────────────
 const SIZE_META = {
@@ -105,19 +106,10 @@ export default function StationDetailPage({
     const [selectedSize, setSelectedSize] = useState<SizeKey>('M');
     const [selectedDuration, setSelectedDuration] = useState<number>(4);
     const [simStartHourOffset, setSimStartHourOffset] = useState<number>(0); // 0 = Ngay bây giờ
-    const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
     const [copiedShare, setCopiedShare] = useState<boolean>(false);
 
-    // Get user GPS for distance calculation
-    useEffect(() => {
-        if (!navigator.geolocation) return;
-        navigator.geolocation.getCurrentPosition(
-            (pos) => {
-                setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-            },
-            () => {}
-        );
-    }, []);
+    // GPS người dùng: dùng cho tính khoảng cách và hiển thị cùng tủ trên bản đồ
+    const { location: userLocation, setLocation: setUserLocation, locating, message: geoMessage, locate } = useUserLocation();
 
     // Fetch real station details + pricing + availability from Backend
     const fetchDetail = useCallback(async () => {
@@ -389,6 +381,11 @@ export default function StationDetailPage({
                                         userLocation={userLocation}
                                         center={{ lat: Number(detail.latitude), lng: Number(detail.longitude) }}
                                         zoom={16}
+                                        fitUserAndStations
+                                        onLocateMe={locate}
+                                        locating={locating}
+                                        geoMessage={geoMessage}
+                                        onChangeUserLocation={setUserLocation}
                                         onSelectStation={() => {}}
                                         onViewDetail={() => {}}
                                         onBookStation={() => handleBooking()}

@@ -3,7 +3,7 @@
  * Tab 1: Station Info & GPS Coordinates.
  * Cho phép xem và chỉnh sửa thông tin chi tiết trạm, tọa độ GPS, bán kính Geofence, và thông số phần cứng IoT Gateway.
  */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
     MapPin,
     Navigation,
@@ -16,6 +16,8 @@ import {
     CheckCircle2,
     AlertCircle,
 } from 'lucide-react';
+import InteractiveStationMap from '../../map/InteractiveStationMap';
+import { useUserLocation } from '../../../utils/useUserLocation';
 import type { StationAdminDetailDto, UpdateStationRequest } from '../../../api/adminStationService';
 
 interface StationInfoTabProps {
@@ -41,6 +43,20 @@ export default function StationInfoTab({
     const [opensAt, setOpensAt] = useState(station.opensAt || '06:00');
     const [closesAt, setClosesAt] = useState(station.closesAt || '22:00');
     const [contactPhone, setContactPhone] = useState(station.contactPhone || '');
+
+    const { location: userLocation, locating, message: geoMessage, locate } = useUserLocation();
+    const previewCoords = useMemo(() => {
+        const lat = parseFloat(latitude);
+        const lng = parseFloat(longitude);
+        return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
+            ? { lat, lng }
+            : null;
+    }, [latitude, longitude]);
+
+    // Cảnh báo mềm: tọa độ hợp lệ về mặt toán học nhưng nằm ngoài lãnh thổ Việt Nam (thường là gõ nhầm)
+    const outsideVietnam =
+        previewCoords !== null &&
+        (previewCoords.lat < 8 || previewCoords.lat > 23.5 || previewCoords.lng < 102 || previewCoords.lng > 110);
 
     // Form validation errors
     const [errors, setErrors] = useState<{ [key: string]: string }>({});
@@ -292,44 +308,61 @@ export default function StationInfoTab({
                     </span>
                 </div>
 
-                {/* Simulated Geofence Map */}
-                <div className="relative h-44 rounded-xl overflow-hidden border border-slate-200 bg-[#e5ebee] flex items-center justify-center">
-                    {/* SVG Map Lines & Water Representation */}
-                    <svg className="absolute inset-0 w-full h-full opacity-60" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M0,80 Q200,60 400,90 T800,70 L800,200 L0,200 Z" fill="#cbe2ee" />
-                        <line x1="50" y1="0" x2="120" y2="200" stroke="#cbd5e1" strokeWidth="3" />
-                        <line x1="180" y1="0" x2="260" y2="200" stroke="#cbd5e1" strokeWidth="4" />
-                        <line x1="300" y1="0" x2="350" y2="200" stroke="#e2e8f0" strokeWidth="2" />
-                        <line x1="0" y1="110" x2="800" y2="90" stroke="#f1f5f9" strokeWidth="4" />
-                        <circle cx="50%" cy="50%" r="55" fill="#3b82f6" fillOpacity="0.12" stroke="#3b82f6" strokeWidth="1.5" strokeDasharray="4 3" />
-                    </svg>
-
-                    {/* Central Locker Icon & Beacon Pulse */}
-                    <div className="relative z-10 flex flex-col items-center">
-                        <div className="w-10 h-10 rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-500/40 flex items-center justify-center border-2 border-white animate-bounce">
-                            <Lock className="w-5 h-5" />
+                {/* Bản đồ thật: vị trí tủ theo tọa độ đang nhập + vị trí của admin/staff */}
+                <div className="relative h-72 rounded-xl overflow-hidden border border-slate-200 bg-[#e5ebee]">
+                    {previewCoords ? (
+                        <InteractiveStationMap
+                            stations={[
+                                {
+                                    id: station.id,
+                                    name: name || station.name,
+                                    address,
+                                    latitude: previewCoords.lat,
+                                    longitude: previewCoords.lng,
+                                    status: station.status,
+                                    totalS: 0,
+                                    totalM: 0,
+                                    totalL: 0,
+                                },
+                            ]}
+                            selectedStation={null}
+                            userLocation={userLocation}
+                            center={previewCoords}
+                            zoom={17}
+                            fitUserAndStations
+                            pinLabel="Vị trí tủ"
+                            onLocateMe={locate}
+                            locating={locating}
+                            geoMessage={geoMessage}
+                            onSelectStation={() => {}}
+                            onViewDetail={() => {}}
+                            onBookStation={() => {}}
+                        />
+                    ) : (
+                        <div className="h-full flex items-center justify-center text-xs font-semibold text-slate-500 px-4 text-center">
+                            Nhập vĩ độ / kinh độ hợp lệ để xem vị trí tủ trên bản đồ.
                         </div>
-                        <div className="mt-1.5 px-2.5 py-0.5 rounded-full bg-slate-900/80 backdrop-blur-sm text-white text-xs font-mono font-bold tracking-tight shadow">
-                            GPS Fixed: {parseFloat(latitude || '0').toFixed(6)}, {parseFloat(longitude || '0').toFixed(6)}
-                        </div>
-                    </div>
+                    )}
 
-                    {/* Pin on Google Maps Button */}
                     <button
                         type="button"
                         onClick={openGoogleMaps}
-                        className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/95 backdrop-blur-sm border border-slate-200 text-xs font-bold text-blue-600 hover:text-blue-700 hover:bg-white shadow-sm transition cursor-pointer"
+                        className="absolute top-2.5 right-2.5 z-[460] flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/95 backdrop-blur-sm border border-slate-200 text-xs font-bold text-blue-600 hover:text-blue-700 hover:bg-white shadow-sm transition cursor-pointer"
                     >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>Mở Google Maps</span>
                     </button>
-
-                    {/* Geofence info badge at bottom */}
-                    <div className="absolute bottom-2 left-2.5 z-20 flex items-center gap-1.5 text-xs font-semibold text-slate-600 bg-white/90 backdrop-blur-sm px-2 py-0.5 rounded-md border border-slate-200">
-                        <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
-                        Bluetooth Beacon Auto-detect Geofence (R = 50m)
-                    </div>
                 </div>
+                {outsideVietnam && (
+                    <p role="alert" className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2">
+                        Tọa độ này nằm ngoài lãnh thổ Việt Nam. Kiểm tra lại vĩ độ/kinh độ (Đà Nẵng ≈ 16.07, 108.22).
+                    </p>
+                )}
+                <p className="text-xs text-slate-500 mt-2 flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5" />
+                    GPS: {previewCoords ? `${previewCoords.lat.toFixed(6)}, ${previewCoords.lng.toFixed(6)}` : '—'}
+                    {userLocation && ' · Ghim đỏ là vị trí hiện tại của bạn'}
+                </p>
             </div>
 
             {/* Row 5: IoT Gateway & Kiosk Hardware Specs */}
