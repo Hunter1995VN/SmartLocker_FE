@@ -24,7 +24,9 @@ import {
   Ticket,
   X
 } from 'lucide-react';
-import { getStationById, type StationDetail } from '../api/stationService';
+import { getStationById, calcDistance, type StationDetail } from '../api/stationService';
+import InteractiveStationMap from '../components/map/InteractiveStationMap';
+import { useUserLocation } from '../utils/useUserLocation';
 import { createBooking } from '../api/bookingService';
 import adminPromotionService, {
   type AvailableVoucherItemDto,
@@ -49,6 +51,7 @@ interface StationBookingPageProps {
 const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, stationId, initialBookingData }) => {
     const t = useT();
   const [stationDetail, setStationDetail] = useState<StationDetail | null>(null);
+  const { location: userLocation, setLocation: setUserLocation, locating, message: geoMessage, locate } = useUserLocation();
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [isRefreshing, setIsRefreshing] = useState(true);
@@ -454,6 +457,42 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
             </div>
           </div>
         </div>
+
+        {/* Bản đồ: vị trí tủ và vị trí của bạn */}
+        {stationDetail && Number.isFinite(Number(stationDetail.latitude)) && Number.isFinite(Number(stationDetail.longitude)) && (
+          <div className="mb-8 bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <div className="px-6 pt-5 pb-3 flex items-center justify-between gap-3 flex-wrap">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-blue-600" /> {t('Vị trí tủ và vị trí của bạn')}
+              </h2>
+              {userLocation && (
+                <span className="text-xs font-bold text-red-600 bg-red-50 px-2.5 py-1 rounded-full">
+                  {t('Cách bạn')} {(() => {
+                    const d = calcDistance(userLocation.lat, userLocation.lng, Number(stationDetail.latitude), Number(stationDetail.longitude));
+                    return d < 1 ? `${Math.round(d * 1000)}m` : `${d.toFixed(1)}km`;
+                  })()}
+                </span>
+              )}
+            </div>
+            <div className="h-64 relative">
+              <InteractiveStationMap
+                stations={[stationDetail]}
+                selectedStation={null}
+                userLocation={userLocation}
+                center={{ lat: Number(stationDetail.latitude), lng: Number(stationDetail.longitude) }}
+                zoom={16}
+                fitUserAndStations
+                onLocateMe={locate}
+                locating={locating}
+                geoMessage={geoMessage}
+                onChangeUserLocation={setUserLocation}
+                onSelectStation={() => {}}
+                onViewDetail={() => {}}
+                onBookStation={() => {}}
+              />
+            </div>
+          </div>
+        )}
 
         {/* 3. Two-Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">

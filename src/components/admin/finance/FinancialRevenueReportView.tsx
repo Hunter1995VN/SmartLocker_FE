@@ -150,7 +150,30 @@ export default function FinancialRevenueReportView({
         }, 5000);
     }, []);
 
+    // Validate kỳ báo cáo ở FE (BE âm thầm hoán đổi / mặc định 30 ngày nên dễ lệch với nhãn đang hiển thị)
+    const dateError = useMemo<string | null>(() => {
+        if (!fromDate || !toDate) return 'Vui lòng chọn đầy đủ "Từ ngày" và "Đến ngày".';
+        const f = Date.parse(`${fromDate}T00:00:00Z`);
+        const t = Date.parse(`${toDate}T00:00:00Z`);
+        if (Number.isNaN(f) || Number.isNaN(t)) return 'Ngày không hợp lệ.';
+        const maxYear = new Date().getFullYear() + 1;
+        const yearOf = (iso: string) => Number(iso.slice(0, 4));
+        if (yearOf(fromDate) < 2020 || yearOf(toDate) < 2020 || yearOf(fromDate) > maxYear || yearOf(toDate) > maxYear) {
+            return `Năm phải nằm trong khoảng 2020–${maxYear}. Kiểm tra lại ngày vừa nhập.`;
+        }
+        if (f > t) return '"Từ ngày" phải nhỏ hơn hoặc bằng "Đến ngày".';
+        const spanDays = Math.round((t - f) / 86_400_000) + 1;
+        if (spanDays > 366) return `Kỳ báo cáo tối đa 366 ngày (đang chọn ${spanDays} ngày). Hãy thu hẹp khoảng thời gian.`;
+        return null;
+    }, [fromDate, toDate]);
+
+    const isFuturePeriod = useMemo(() => !dateError && toDate > toInputDateString(new Date()), [dateError, toDate]);
+
     const fetchReport = useCallback(async () => {
+        if (dateError) {
+            setIsLoading(false);
+            return;
+        }
         setIsLoading(true);
         setErrorMsg(null);
         try {
@@ -178,7 +201,7 @@ export default function FinancialRevenueReportView({
         } finally {
             setIsLoading(false);
         }
-    }, [fromDate, toDate, stationId, paymentKind, granularity]);
+    }, [fromDate, toDate, stationId, paymentKind, granularity, dateError]);
 
     useEffect(() => {
         void fetchReport();
@@ -212,7 +235,44 @@ export default function FinancialRevenueReportView({
         setGranularity(nextGranularity);
     };
 
+    // Chọn kỳ đối soát theo năm / quý / tháng (vd: cả năm 2025, Quý 3/2025, Tháng 11/2026)
+    const currentYear = new Date().getFullYear();
+    const yearOptions = useMemo(
+        () => Array.from({ length: 6 }, (_, i) => currentYear - i),
+        [currentYear]
+    );
+    const [periodYear, setPeriodYear] = useState<number>(currentYear);
+    const [periodSlice, setPeriodSlice] = useState<string>('YEAR'); // YEAR | Q1..Q4 | M1..M12
+
+    const applyFiscalPeriod = (year: number, slice: string) => {
+        let startMonth = 0;
+        let endMonth = 11;
+        let nextGranularity: ReportGranularity = 'MONTH';
+        if (slice.startsWith('Q')) {
+            const q = Number(slice.slice(1));
+            startMonth = (q - 1) * 3;
+            endMonth = startMonth + 2;
+            nextGranularity = 'WEEK';
+        } else if (slice.startsWith('M')) {
+            startMonth = Number(slice.slice(1)) - 1;
+            endMonth = startMonth;
+            nextGranularity = 'DAY';
+        }
+        const start = new Date(year, startMonth, 1);
+        const end = new Date(year, endMonth + 1, 0); // ngày cuối của tháng kết thúc
+        setPeriodYear(year);
+        setPeriodSlice(slice);
+        setActivePreset(`FISCAL:${year}:${slice}`);
+        setFromDate(toInputDateString(start));
+        setToDate(toInputDateString(end));
+        setGranularity(nextGranularity);
+    };
+
     const handleExport = async (format: ReportExportFormat) => {
+        if (dateError) {
+            showToast('error', dateError);
+            return;
+        }
         setExportingFormat(format);
         try {
             const fileName = await adminFinancialReportService.downloadExportFile(format, {
@@ -481,6 +541,74 @@ export default function FinancialRevenueReportView({
                         ))}
                     </div>
                 </div>
+
+                {/* Kỳ đối soát theo Năm / Quý / Tháng */}
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                    <span className="text-xs font-bold text-slate-500 flex items-center gap-1 mr-1">
+                        <Calendar className="w-3.5 h-3.5 text-indigo-500" />
+                        Kỳ đối soát:
+                    </span>
+                    <select
+                        aria-label="Chọn năm đối soát"
+                        value={periodYear}
+                        onChange={(e) => applyFiscalPeriod(Number(e.target.value), periodSlice)}
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                    >
+                        {yearOptions.map((y) => (
+                            <option key={y} value={y}>
+                                Năm {y}
+                            </option>
+                        ))}
+                    </select>
+                    <select
+                        aria-label="Chọn quý hoặc tháng"
+                        value={periodSlice}
+                        onChange={(e) => applyFiscalPeriod(periodYear, e.target.value)}
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                    >
+                        <option value="YEAR">Cả năm</option>
+                        <optgroup label="Theo quý">
+                            {[1, 2, 3, 4].map((q) => (
+                                <option key={q} value={`Q${q}`}>
+                                    Quý {q}
+                                </option>
+                            ))}
+                        </optgroup>
+                        <optgroup label="Theo tháng">
+                            {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                                <option key={m} value={`M${m}`}>
+                                    Tháng {m}
+                                </option>
+                            ))}
+                        </optgroup>
+                    </select>
+                    <button
+                        type="button"
+                        onClick={() => applyFiscalPeriod(periodYear, periodSlice)}
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                            activePreset.startsWith('FISCAL:')
+                                ? 'bg-indigo-600 text-white shadow-xs'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                        }`}
+                    >
+                        Áp dụng kỳ
+                    </button>
+                    <span className="text-xs text-slate-500">
+                        Đang xem: <strong className="text-slate-800">{fromDate}</strong> →{' '}
+                        <strong className="text-slate-800">{toDate}</strong>
+                    </span>
+                </div>
+
+                {dateError && (
+                    <p role="alert" className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+                        {dateError}
+                    </p>
+                )}
+                {isFuturePeriod && (
+                    <p className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                        Kỳ này chưa kết thúc: số liệu chỉ tính đến hiện tại, phần còn lại của kỳ là 0.
+                    </p>
+                )}
 
                 {/* Custom Date Inputs + Station + PaymentKind */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
