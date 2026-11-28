@@ -7,6 +7,7 @@ import { bookingQuote } from '../../utils/bookingQuote';
 import { QRCodeSVG } from 'qrcode.react';
 import apiClient from '../../api/client';
 import type { CreateBookingResponse } from '../../api/bookingService';
+import ProhibitedItemsNotice from './ProhibitedItemsNotice';
 
 export default function WalkInBooking({ stationId, onReady, onCancel, lang }: {
   lang: KioskLanguage; stationId: string; onReady: (pin: string) => Promise<void>; onCancel: () => void;
@@ -18,6 +19,7 @@ export default function WalkInBooking({ stationId, onReady, onCancel, lang }: {
   const [cancelled, setCancelled] = useState(false);
   const [ticket, setTicket] = useState<{ accessCode?: string; status: string }>();
   const [message, setMessage] = useState(''); const [busy, setBusy] = useState(false);
+  const [consentAccepted, setConsentAccepted] = useState(false);
   const pollingRef = useRef(false);
   const [station,setStation]=useState<StationDetail | null>(null);
   const [readFailed,setReadFailed]=useState(false);
@@ -61,7 +63,7 @@ export default function WalkInBooking({ stationId, onReady, onCancel, lang }: {
     <h2 className="text-2xl font-bold">{x('walkTitle')}</h2>
     <p role="status">{message}</p>
     {!session ? <form className="space-y-4" onSubmit={async e => {
-      e.preventDefault(); if (busy || quote===null || available<=0) return; setBusy(true); setMessage('');
+      e.preventDefault(); if (busy || quote===null || available<=0 || !consentAccepted) return; setBusy(true); setMessage('');
       try { setSession((await apiClient.post('/api/kiosk/walk-in', { stationId, size, hours, phone })).data); }
       catch (error) { setMessage((error as { response?: { data?: { message?: string } } }).response?.data?.message || x('submitError')); }
       finally { setBusy(false); }
@@ -71,7 +73,8 @@ export default function WalkInBooking({ stationId, onReady, onCancel, lang }: {
       <label className="block">{x('phone')}<input className="border p-3 block w-full" required minLength={8} maxLength={20} value={phone} onChange={e => setPhone(e.target.value)} /></label>
       <p>{x('quoteLabel')}: {quote===null?'—':quote.toLocaleString('vi-VN')+' VND'}</p>
       {(readFailed || available<=0) && <p role="status">{readFailed?x('networkError'):x('sizeUnavailable')}</p>}
-      <button className="bg-blue-700 text-white p-4 rounded-xl disabled:opacity-50" disabled={busy || quote===null || available<=0}>{x('create')}</button>
+      <ProhibitedItemsNotice lang={lang} mode="consent" checked={consentAccepted} onChange={setConsentAccepted} outdoorMode={true} />
+      <button className="bg-blue-700 text-white p-4 rounded-xl disabled:opacity-50 cursor-pointer" disabled={busy || quote===null || available<=0 || !consentAccepted}>{x('create')}</button>
     </form> : cancelled ? <p role="status">{x('cancelled')}</p>
     : expired ? <p role="alert">{x('sessionExpired')}</p>
     : ticket?.status === 'CONFIRMED' && !/^\d{8}$/.test(ticket.accessCode || '') ? <p role="alert">{x('paidMissingPin')}</p>

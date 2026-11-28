@@ -7,6 +7,7 @@ import { kioskSignalR } from '../../services/kioskSignalR';
 import WalkInBooking from '../../components/kiosk/WalkInBooking';
 import SensorPhotoConfirmation from '../../components/kiosk/SensorPhotoConfirmation';
 import KioskLockerStatus from '../../components/kiosk/KioskLockerStatus';
+import ProhibitedItemsNotice from '../../components/kiosk/ProhibitedItemsNotice';
 import { sounds } from '../../utils/soundEffects';
 import { QRCodeSVG } from 'qrcode.react';
 import type { CreateBookingResponse } from '../../api/bookingService';
@@ -94,6 +95,10 @@ export default function KioskPage() {
   const [showSensorModal, setShowSensorModal] = useState<boolean>(false);
   const [showHelpModal, setShowHelpModal] = useState<boolean>(false);
   const [doorTimerSeconds, setDoorTimerSeconds] = useState<number>(0);
+
+  // Prohibited items consent for CHECK_IN
+  const [depositConsentAccepted, setDepositConsentAccepted] = useState<boolean>(false);
+  const [consentErrorHighlight, setConsentErrorHighlight] = useState<boolean>(false);
 
   // Success auto-return countdown timer
   const [successCountdown, setSuccessCountdown] = useState<number>(6);
@@ -332,6 +337,8 @@ export default function KioskPage() {
     activeLockerCodeRef.current = '';
     setWalkInPin('');
     setOfflineNotice('');
+    setDepositConsentAccepted(false);
+    setConsentErrorHighlight(false);
     setLang('VI');
     setStep('WELCOME');
     setAccessCode('');
@@ -348,8 +355,18 @@ export default function KioskPage() {
   };
 
   // Process QR or PIN
-  const handleProcessCredential = async (type: 'QR' | 'ACCESS_CODE', rawValue: string) => {
+  const handleProcessCredential = async (
+    type: 'QR' | 'ACCESS_CODE',
+    rawValue: string,
+    consentConfirmedFromWalkIn = false
+  ) => {
     if (submittingRef.current) return;
+    if (opMode === 'CHECK_IN' && !depositConsentAccepted && !consentConfirmedFromWalkIn) {
+      setConsentErrorHighlight(true);
+      setErrorMessage(x('prohibitedConsentRequired'));
+      if (soundEnabled) sounds.playWarningAlert();
+      return;
+    }
     submittingRef.current = true;
     accessGrantedRef.current = false;
     if (credentialRef.current.credentialType !== type || credentialRef.current.payload !== rawValue) {
@@ -389,6 +406,7 @@ export default function KioskPage() {
           stationId: targetStationId,
           credentialType: type,
           payload: rawValue,
+          prohibitedItemsAccepted: depositConsentAccepted || consentConfirmedFromWalkIn,
         });
 
         if (res.success && res.data) {
@@ -672,7 +690,7 @@ export default function KioskPage() {
           2. MAIN VIEWPORT WORKSPACE (STRICTLY FITS 100VH WITHOUT SCROLLBAR)
          ========================================================================= */}
       <main className="flex-1 min-h-0 flex flex-col items-center justify-center p-3 md:p-5 max-w-6xl mx-auto w-full z-10 overflow-hidden">
-                {step === 'WALK_IN' && <div className="w-full max-h-full overflow-y-auto"><WalkInBooking lang={lang} stationId={stationId} onCancel={handleReturnToWelcome} onReady={async pin => { setWalkInPin(pin); await handleProcessCredential('ACCESS_CODE', pin); }}/></div>}
+                {step === 'WALK_IN' && <div className="w-full max-h-full overflow-y-auto"><WalkInBooking lang={lang} stationId={stationId} onCancel={handleReturnToWelcome} onReady={async pin => { setWalkInPin(pin); setDepositConsentAccepted(true); await handleProcessCredential('ACCESS_CODE', pin, true); }}/></div>}
         {walkInPin && step === 'LOCKER_ACTIVE' && <section className="rounded-xl bg-blue-50 p-3 text-center text-slate-900"><p>{x('savePin')}</p><strong className="text-2xl font-mono">{walkInPin.slice(0,4)} {walkInPin.slice(4)}</strong></section>}
 
 
@@ -751,6 +769,8 @@ export default function KioskPage() {
                       setOpMode(mode);
                       setStep('AUTH');
                       setErrorMessage('');
+                      setDepositConsentAccepted(false);
+                      setConsentErrorHighlight(false);
                       setAuthMethod('QR');
                     }}
                     style={{ animationDelay: `${index * 80}ms` }}
@@ -869,6 +889,25 @@ export default function KioskPage() {
                 </button>
               ))}
             </div>
+
+            {opMode === 'CHECK_IN' && (
+              <div className="mb-4">
+                <ProhibitedItemsNotice
+                  lang={lang}
+                  mode="consent"
+                  checked={depositConsentAccepted}
+                  onChange={(val) => {
+                    setDepositConsentAccepted(val);
+                    if (val) {
+                      setConsentErrorHighlight(false);
+                      setErrorMessage('');
+                    }
+                  }}
+                  outdoorMode={outdoorMode}
+                  highlightError={consentErrorHighlight}
+                />
+              </div>
+            )}
 
             {authMethod === 'QR' && (
               <div key="qr" className="kiosk-enter flex flex-col items-center gap-3">
@@ -1016,6 +1055,14 @@ export default function KioskPage() {
               <p className="text-lg font-bold leading-snug">
                 {activeDoorState === 'OPEN' ? t.doorCloseInstruction : x('waitingDoor')}
               </p>
+
+              {opMode === 'CHECK_IN' && (
+                <ProhibitedItemsNotice
+                  lang={lang}
+                  mode="reminder"
+                  outdoorMode={outdoorMode}
+                />
+              )}
 
               {/* UC-T13: Offline Notice & Confirm Pickup moved cleanly into LOCKER_ACTIVE */}
               {offlineNotice && (

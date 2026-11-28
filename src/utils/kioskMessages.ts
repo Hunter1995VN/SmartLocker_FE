@@ -58,6 +58,69 @@ const messages = {
     "{s}초 후 초기화면으로 이동",
     "{s}秒后返回首页"
   ],
+  "prohibitedNoticeTitle": [
+    "Lưu ý an toàn & Hàng cấm gửi tủ",
+    "Safety Notice & Prohibited Items",
+    "安全上の注意・預け入れ禁止品",
+    "안전 안내 및 보관 금지 물품",
+    "安全须知与违禁物品提醒"
+  ],
+  "prohibitedConsentLabel": [
+    "Tôi cam kết hành lý không chứa vũ khí, chất cháy nổ, ma túy, hàng cấm theo quy định pháp luật Việt Nam",
+    "I confirm my luggage contains no weapons, explosives, narcotics, or prohibited items under Vietnamese law",
+    "荷物に武器・爆発物・麻薬・ベトナム法で禁止されている物品が含まれていないことを誓約します",
+    "수하물에 무기, 폭발물, 마약 및 베트남 법률상 금지 물품이 포함되어 있지 않음을 확약합니다",
+    "本人承诺行李中不含武器、易燃易爆品、毒品及越南法律禁止的违禁物品"
+  ],
+  "prohibitedViewList": [
+    "Xem danh mục",
+    "View list",
+    "一覧を見る",
+    "목록 보기",
+    "查看清单"
+  ],
+  "prohibitedConsentRequired": [
+    "Vui lòng tick vào ô cam kết không chứa hàng cấm trước khi mở tủ gửi đồ.",
+    "Please check the prohibited items commitment box before opening the locker.",
+    "ロッカーを開ける前に禁止品に関する誓約にチェックを入れてください。",
+    "보관함을 열기 전에 금지 물품 미포함 확약 체크박스를 선택해 주세요.",
+    "开柜寄存前，请先勾选不含违禁物品承诺框。"
+  ],
+  "prohibitedFire": [
+    "Chất cháy nổ / Gas / Pin lớn",
+    "Flammables / Gas / Large batteries",
+    "可燃物・ガス・大容量電池",
+    "인화성 물질 / 가스 / 대용량 배터리",
+    "易燃易爆物 / 燃气 / 大容量电池"
+  ],
+  "prohibitedWeapon": [
+    "Vũ khí, dao kéo, vật sắc nhọn",
+    "Weapons, knives, sharp objects",
+    "武器・刃物・鋭利物",
+    "무기, 칼, 날카로운 물건",
+    "武器、刀具及尖锐物品"
+  ],
+  "prohibitedIllegal": [
+    "Ma túy & Hàng cấm (Luật VN)",
+    "Narcotics & Illegal goods (VN Law)",
+    "麻薬・違法物品（ベトナム法）",
+    "마약 및 불법 물품 (베트남 법)",
+    "毒品及违法物品（越南法律）"
+  ],
+  "prohibitedPerishable": [
+    "Đồ tươi sống, rò rỉ, mùi nặng",
+    "Perishables, leaks, strong odors",
+    "生鮮食品・液体漏れ・強い臭気",
+    "신선식품, 누수, 악취 물품",
+    "生鲜食品、易漏液体及重气味物品"
+  ],
+  "prohibitedModalDesc": [
+    "Theo quy định an toàn trạm SmartLocker và pháp luật Việt Nam, Ban quản lý có quyền phối hợp cơ quan chức năng kiểm tra hoặc niêm phong ngăn tủ nếu phát hiện dấu hiệu bất thường, mùi lạ, rò rỉ hoặc quá hạn quy định.",
+    "Under SmartLocker safety rules and Vietnamese law, management reserves the right to inspect or seal compartments with authorities if abnormal signs, odors, leaks, or severe overdue occur.",
+    "SmartLockerの安全規定およびベトナム法に基づき、異常・異臭・液漏れ・長期超過が検知された場合、管理者は関係機関と連携して確認・封印する権利を有します。",
+    "SmartLocker 안전 규정 및 베트남 법률에 따라 이상 징후, 악취, 누수 또는 장기 연체 시 관리자는 관계 기관과 협력하여 보관함을 점검하거나 봉인할 수 있습니다.",
+    "根据 SmartLocker 安全规定及越南法律，如发现异常迹象、异味、泄漏或严重逾期，管理方有权配合主管部门检查或封存柜位。"
+  ],
   "chooseAction": [
     "Chọn thao tác để bắt đầu",
     "Select an action to begin",
