@@ -3,7 +3,7 @@ import PickupDelegationPanel from '../components/booking/PickupDelegationPanel';
 import StationReviewPanel from '../components/booking/StationReviewPanel';
 import LostItemPanel from '../components/booking/LostItemPanel';
 import { parseServerTime } from '../utils/serverTime';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   MapPin,
   ShieldCheck,
@@ -118,10 +118,38 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
     ? `Locker ${rawBayCode}`
     : `Auto-assigned at Kiosk (Size ${size})`;
 
+  // Realtime tick timer every second so hold & storage countdown update live
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const status = booking?.status || '';
+  const scheduledStartMs = booking?.startAt ? parseServerTime(booking.startAt) : 0;
+  const isBeforeStart = status === 'CONFIRMED' && scheduledStartMs > 0 && nowMs < scheduledStartMs;
+  const ticketEligible = booking?.id === bookingId && ['CONFIRMED', 'STORED'].includes(status) && !isBeforeStart;
+  const validPin = ticketEligible && /^\d{8}$/.test(booking?.accessCode || '') ? booking!.accessCode! : null;
+
+  // Khi đồng hồ chạm đúng giờ StartAt (từ isBeforeStart -> false), tự động fetch lại booking để mở khóa QR & PIN
+  const wasBeforeStartRef = useRef<boolean>(false);
+  useEffect(() => {
+    if (wasBeforeStartRef.current && !isBeforeStart && bookingId && status === 'CONFIRMED') {
+      getBookingById(bookingId)
+        .then(res => { if (res.success && res.data) setBooking(res.data); })
+        .catch(() => { /* retry on next tick */ });
+    }
+    wasBeforeStartRef.current = isBeforeStart;
+  }, [isBeforeStart, bookingId, status]);
+
   // Only a valid eight-digit PIN returned for the current booking may be copied.
   const getDisplayPin = () => {
     if (booking?.status === 'PENDING_PAYMENT') {
       return t('Chờ thanh toán');
+    }
+    if (isBeforeStart) {
+      const startTimeStr = new Date(scheduledStartMs).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      return `${t('Mở lúc')} ${startTimeStr}`;
     }
     if (!booking || !['CONFIRMED', 'STORED'].includes(booking.status)) return t('Vé không còn hiệu lực');
     const raw = booking.accessCode;
@@ -138,18 +166,7 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
   };
   const passcode = getDisplayPin();
 
-  const status = booking?.status || '';
-  const ticketEligible = booking?.id === bookingId && ['CONFIRMED', 'STORED'].includes(status);
-  const validPin = ticketEligible && /^\d{8}$/.test(booking?.accessCode || '') ? booking!.accessCode! : null;
-
   const formatCurrency = (val: number) => new Intl.NumberFormat('vi-VN').format(val);
-
-  // Realtime tick timer every second so hold & storage countdown update live
-  const [, setClockTick] = useState<number>(0);
-  useEffect(() => {
-    const timer = setInterval(() => setClockTick(t => t + 1), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   // Offline Ticket Modal state
   const [isOfflineModalOpen, setIsOfflineModalOpen] = useState<boolean>(false);
@@ -192,16 +209,39 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
     }
   };
 
-  // Time calculations: 2 Giai đoạn (Hold 30 phút vs Lưu trữ thật)
+  // Time calculations: 3 Giai đoạn (Chờ đến giờ hẹn -> Hold 30 phút -> Lưu trữ thật)
   const calculateTimeInfo = () => {
-    const now = new Date().getTime();
+    const now = nowMs;
 
-    // 1. Giai đoạn HOLD (CONFIRMED - chưa nhận tủ)
+    // 0. Chưa đến giờ hẹn mở tủ (Đặt lịch trước - SCHEDULE)
+    if (isBeforeStart && scheduledStartMs > 0) {
+      const waitMs = Math.max(0, scheduledStartMs - now);
+      const hrs = Math.floor(waitMs / 3600000);
+      const mins = Math.floor((waitMs % 3600000) / 60000);
+      const secs = Math.floor((waitMs % 60000) / 1000);
+      const startTimeLabel = new Date(scheduledStartMs).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+        + ' ' + new Date(scheduledStartMs).toLocaleDateString('vi-VN');
+      const countdown = hrs > 0
+        ? `${hrs}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`
+        : `${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
+      return {
+        isHoldPeriod: true,
+        remainingText: `Mở khóa sau ${countdown}`,
+        remainingMinutes: Math.max(1, Math.ceil(waitMs / 60000)),
+        progress: 0,
+        startedText: `Giờ hẹn: ${startTimeLabel}`,
+        expiresText: `Mở khóa lúc ${startTimeLabel}`,
+        holdMinutes: mins,
+      };
+    }
+
+    // 1. Giai đoạn HOLD (CONFIRMED - đã đến giờ, đang trong 30 phút nhận tủ)
     if (status === 'CONFIRMED') {
       const confirmedTime = booking?.createdAt ? new Date(parseServerTime(booking.createdAt)).getTime() : now;
+      const holdBase = Math.max(confirmedTime, scheduledStartMs);
       const holdExpiresTime = booking?.holdExpiresAt
         ? new Date(parseServerTime(booking.holdExpiresAt)).getTime()
-        : confirmedTime + 30 * 60 * 1000;
+        : holdBase + 30 * 60 * 1000;
 
       const holdTotal = 30 * 60 * 1000;
       const holdRemaining = Math.max(0, holdExpiresTime - now);
@@ -454,7 +494,28 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
                 <div className="relative group">
                   {/* QR Frame */}
                   <div className="relative p-5 bg-white rounded-2xl border-2 border-primary/20 shadow-md flex items-center justify-center">
-                    {ticketEligible && booking?.qrPayload && tokenSeconds > 0 ? (
+                    {isBeforeStart ? (
+                      <div className="w-[280px] sm:w-[300px] py-8 px-4 text-center space-y-3">
+                        <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
+                          <Clock className="w-7 h-7" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-slate-900">
+                            {t('Chưa đến giờ mở tủ')}
+                          </p>
+                          <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                            {t('Mã QR và mã PIN 8 số sẽ tự động hiển thị đúng lúc')}{' '}
+                            <strong className="text-blue-600">
+                              {new Date(scheduledStartMs).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}{' '}
+                              {new Date(scheduledStartMs).toLocaleDateString('vi-VN')}
+                            </strong>
+                          </p>
+                        </div>
+                        <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-mono text-sm font-bold">
+                          {remainingText}
+                        </div>
+                      </div>
+                    ) : ticketEligible && booking?.qrPayload && tokenSeconds > 0 ? (
                       <QRCodeSVG
                         role="img"
                         aria-label={t('Mã QR mở tủ trực tuyến')}
@@ -478,7 +539,11 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
                 {/* Optical Scanner Cue */}
                 <div className="flex items-center justify-center gap-2 text-on-surface-variant text-xs pt-1">
                   <QrCode className="w-4 h-4 text-primary" />
-                  <span>{t('Đưa mã cách camera kiosk 10–15 cm')}</span>
+                  <span>
+                    {status === 'STORED'
+                      ? t('Bạn có thể đến Kiosk quét mã lấy đồ sớm bất cứ lúc nào trước khi hết hạn')
+                      : t('Đưa mã cách camera kiosk 10–15 cm')}
+                  </span>
                 </div>
 
                 {/* Real-time Refresh Pulse Indicator */}

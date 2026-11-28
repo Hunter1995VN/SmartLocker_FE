@@ -749,14 +749,28 @@ const BookingPaymentPage: React.FC<BookingPaymentPageProps> = ({ onNavigate, boo
                 )}
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-xs text-slate-500">{t('Mã PIN mở tủ một lần:')}</span>
-                <span className="font-mono text-xl font-extrabold text-slate-900 tracking-wider">
-                  {successData?.accessCode ? (successData.accessCode.replace(/\s+/g, '').length === 6 ? `${successData.accessCode.replace(/\s+/g, '').slice(0, 3)} ${successData.accessCode.replace(/\s+/g, '').slice(3)}` : successData.accessCode) : t('Chưa cấp')}
-                </span>
+                <span className="text-xs text-slate-500">{t('Mã PIN mở tủ:')}</span>
+                {bookingData?.bookingMode === 'SCHEDULE' && !successData?.accessCode ? (
+                  <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200">
+                    {t('Mở khóa đúng giờ hẹn')} ({bookingData?.dropOffTime})
+                  </span>
+                ) : (
+                  <span className="font-mono text-xl font-extrabold text-slate-900 tracking-wider">
+                    {successData?.accessCode
+                      ? (successData.accessCode.replace(/\s+/g, '').length === 8
+                          ? `${successData.accessCode.replace(/\s+/g, '').slice(0, 4)} ${successData.accessCode.replace(/\s+/g, '').slice(4)}`
+                          : successData.accessCode)
+                      : t('Xem tại chi tiết đơn')}
+                  </span>
+                )}
               </div>
               <div className="pt-2 border-t border-blue-200/60 space-y-1 text-xs text-blue-900 leading-relaxed">
-                <p>⏱️ <strong>{t('Giữ chỗ 30 phút:')}</strong> {t('Bạn có 30 phút để đến trạm nhận tủ.')}</p>
-                <p>🔒 <strong>{t('Tính giờ:')}</strong> {t('Thời gian thuê')} <strong>{duration} {t('tiếng')}</strong> {t('chỉ bắt đầu đếm khi bạn quét mã QR/nhập PIN mở tủ tại trạm.')}</p>
+                {bookingData?.bookingMode === 'SCHEDULE' ? (
+                  <p>🕒 <strong>{t('Đặt lịch trước:')}</strong> {t('Mã QR & PIN sẽ tự động mở khóa đúng giờ hẹn')} <strong>{bookingData?.dropOffTime}</strong>. {t('Bạn có 30 phút kể từ giờ hẹn để nhận tủ.')}</p>
+                ) : (
+                  <p>⏱️ <strong>{t('Giữ chỗ 30 phút:')}</strong> {t('Bạn có 30 phút để đến trạm nhận tủ.')}</p>
+                )}
+                <p>🔒 <strong>{t('Linh hoạt lấy đồ:')}</strong> {t('Thời gian thuê')} <strong>{duration} {t('tiếng')}</strong> {t('bắt đầu đếm khi mở tủ tại trạm. Bạn có thể lấy đồ sớm bất cứ lúc nào trước hạn.')}</p>
               </div>
             </div>
 
@@ -777,8 +791,8 @@ const BookingPaymentPage: React.FC<BookingPaymentPageProps> = ({ onNavigate, boo
                     duration,
                     amount,
                     orderCode,
-                    accessCode: successData?.accessCode || ('LK-' + orderCode.substring(2, 7) + 'A'),
-                    bayCode: successData?.lockerCode || (size === 'S' ? t('Ngăn S-02') : size === 'M' ? t('Ngăn M-04') : t('Ngăn L-02')),
+                    accessCode: successData?.accessCode,
+                    bayCode: successData?.lockerCode,
                   }
                 });
               }}

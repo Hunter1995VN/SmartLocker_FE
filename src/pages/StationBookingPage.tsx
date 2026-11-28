@@ -61,16 +61,27 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
     initialBookingData?.bookingMode || 'NOW'
   );
 
+  // Helper format ngày theo giờ địa phương (tránh lệch UTC lúc 00:00–06:59 giờ VN)
+  const formatLocalDate = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+  // Ticker mỗi 30s để đồng hồ ở chế độ "Gửi ngay" luôn đúng thời điểm thực tế
+  const [clockNow, setClockNow] = useState<Date>(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setClockNow(new Date()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
+
   // Date, Time, Duration
-  const todayStr = new Date().toISOString().split('T')[0];
-  const maxDateObj = new Date(Date.now() + 30 * 24 * 3600 * 1000);
-  const maxDateStr = maxDateObj.toISOString().split('T')[0];
+  const todayStr = formatLocalDate(clockNow);
+  const maxDateObj = new Date(clockNow.getTime() + 30 * 24 * 3600 * 1000);
+  const maxDateStr = formatLocalDate(maxDateObj);
 
   const [dropOffDate, setDropOffDate] = useState<string>(
-    initialBookingData?.dropOffDate || todayStr
+    initialBookingData?.dropOffDate || formatLocalDate(new Date())
   );
   const [dropOffTime, setDropOffTime] = useState<string>(
-    initialBookingData?.dropOffTime || '15:00'
+    initialBookingData?.dropOffTime || ''
   );
   const initialDuration = initialBookingData?.duration ?? 3;
   const [selectedDuration, setSelectedDuration] = useState<number>(initialDuration);
@@ -83,31 +94,13 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
     initialBookingData?.size ?? 'M'
   );
 
-  // Compute start and end Dates based on selected mode
-  const getBookingDates = () => {
-    if (bookingMode === 'NOW') {
-      const start = new Date();
-      const end = new Date(start.getTime() + selectedDuration * 3600 * 1000);
-      return { start, end };
-    }
-    const [hStr, mStr] = (dropOffTime || '15:00').split(':');
-    const hours = parseInt(hStr || '15', 10);
-    const minutes = parseInt(mStr || '0', 10);
-    const [y, m, d] = (dropOffDate || todayStr).split('-').map(Number);
-    const start = new Date(y, m - 1, d, hours, minutes, 0, 0);
-    const end = new Date(start.getTime() + selectedDuration * 3600 * 1000);
-    return { start, end };
-  };
-
-  const { start: startDateObj, end: endDateObj } = getBookingDates();
-
   const currentStation = stationDetail || {
     id: '', name: '', address: '', latitude: 0, longitude: 0,
     status: 'INACTIVE' as const, opensAt: '', closesAt: '',
     totalS: 0, totalM: 0, totalL: 0, availableS: 0, availableM: 0, availableL: 0,
   };
 
-  // Generate available time slots based on station operating hours
+  // Generate available time slots based on station operating hours (filter past slots if today)
   const generateAvailableTimeSlots = () => {
     const slots: string[] = [];
     const opens = currentStation.opensAt || '06:00';
@@ -116,17 +109,56 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
     let [endH] = closes.split(':').map(Number);
     if (endH === 0 || endH < startH) endH = 23;
 
+    const isSelectedToday = dropOffDate === todayStr;
+    const minMinutes = isSelectedToday ? clockNow.getHours() * 60 + clockNow.getMinutes() + 10 : -1;
+
     for (let h = startH; h <= endH; h++) {
       const hStr = String(h).padStart(2, '0');
-      slots.push(`${hStr}:00`);
-      if (h < endH) {
+      if (h * 60 >= minMinutes) slots.push(`${hStr}:00`);
+      if (h < endH && h * 60 + 30 >= minMinutes) {
         slots.push(`${hStr}:30`);
       }
     }
-    return slots.length > 0 ? slots : ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00', '22:00'];
+    return slots;
   };
 
   const availableTimeSlots = generateAvailableTimeSlots();
+
+  // Tự động chọn khung giờ hợp lệ đầu tiên (hoặc chuyển sang ngày mai nếu hôm nay đã hết giờ mở cửa)
+  useEffect(() => {
+    if (bookingMode !== 'SCHEDULE') return;
+    if (availableTimeSlots.length === 0) {
+      if (dropOffDate === todayStr) {
+        const tomorrow = new Date(clockNow.getTime() + 24 * 3600 * 1000);
+        setDropOffDate(formatLocalDate(tomorrow));
+      }
+      return;
+    }
+    if (!dropOffTime || !availableTimeSlots.includes(dropOffTime)) {
+      setDropOffTime(availableTimeSlots[0]);
+    }
+  }, [bookingMode, dropOffDate, dropOffTime, availableTimeSlots.join(','), todayStr]);
+
+  // Compute start and end Dates based on selected mode
+  const getBookingDates = () => {
+    if (bookingMode === 'NOW') {
+      const start = new Date();
+      const end = new Date(start.getTime() + selectedDuration * 3600 * 1000);
+      return { start, end };
+    }
+    const effectiveTime = (dropOffTime && availableTimeSlots.includes(dropOffTime))
+      ? dropOffTime
+      : (availableTimeSlots[0] || '08:00');
+    const [hStr, mStr] = effectiveTime.split(':');
+    const hours = parseInt(hStr || '8', 10);
+    const minutes = parseInt(mStr || '0', 10);
+    const [y, m, d] = (dropOffDate || todayStr).split('-').map(Number);
+    const start = new Date(y, m - 1, d, hours, minutes, 0, 0);
+    const end = new Date(start.getTime() + selectedDuration * 3600 * 1000);
+    return { start, end };
+  };
+
+  const { start: startDateObj, end: endDateObj } = getBookingDates();
 
   useEffect(() => {
     let cancelled = false;
@@ -678,7 +710,17 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                 <div className="pt-3 border-t border-blue-200/60 flex items-start text-xs text-blue-900 leading-relaxed bg-white/80 p-3 rounded-xl border border-blue-100">
                   <Info className="w-4 h-4 mr-2 mt-0.5 shrink-0 text-blue-600" />
                   <span>
-                    <strong>{t('Chính sách giữ tủ mới:')}</strong> {t('Bạn có 30 phút giữ tủ miễn phí sau khi thanh toán để di chuyển đến trạm. Thời gian thuê')} <strong>{selectedDuration} {t('tiếng')}</strong> {t('chỉ chính thức bắt đầu đếm ngược từ lúc bạn quét mã QR/nhập PIN mở tủ tại trạm.')}
+                    {bookingMode === 'SCHEDULE' ? (
+                      <>
+                        <strong>{t('Quy định đặt lịch trước:')}</strong> {t('Mã QR & PIN mở tủ sẽ tự động kích hoạt đúng lúc')}{' '}
+                        <strong>{dropOffTime || availableTimeSlots[0]}</strong> ({displayStorageDate}). {t('Bạn có 30 phút kể từ giờ hẹn để nhận tủ và có thể lấy đồ sớm bất cứ lúc nào trước khi hết hạn.')}
+                      </>
+                    ) : (
+                      <>
+                        <strong>{t('Chính sách giữ tủ:')}</strong> {t('Bạn có 30 phút giữ tủ miễn phí sau khi thanh toán để đến trạm. Thời gian thuê')}{' '}
+                        <strong>{selectedDuration} {t('tiếng')}</strong> {t('chỉ bắt đầu đếm khi mở tủ và bạn được lấy đồ sớm bất cứ lúc nào trước hạn.')}
+                      </>
+                    )}
                   </span>
                 </div>
               </div>
