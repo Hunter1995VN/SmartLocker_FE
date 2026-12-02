@@ -44,6 +44,14 @@ export interface IoTDeviceDto {
     lastSeenAt?: string | null;
     createdAt?: string;
     isProvisioned?: boolean;
+    // Vị trí theo router Wi-Fi (cuối cùng đã biết; cũ khi connectivityStatus là OFFLINE)
+    lastBssid?: string | null;
+    lastSsid?: string | null;
+    locationName?: string | null;
+    locationLatitude?: number | null;
+    locationLongitude?: number | null;
+    locationUpdatedAt?: string | null;
+    locationChangedWhileOffline?: boolean;
 }
 
 export interface SwapSpareLockerRequest {
@@ -307,6 +315,17 @@ export const adminStationService = {
      */
     async getIoTDevices(): Promise<ApiResponse<IoTDeviceDto[]>> {
         const res = await apiClient.get<ApiResponse<IoTDeviceDto[]>>('/api/admin/stations/devices');
+        return res.data;
+    },
+
+    /**
+     * Đăng ký router Wi-Fi (BSSID -> địa điểm + tọa độ) để định vị tủ theo router.
+     * POST /api/admin/wifi-access-points
+     */
+    async registerWifiAccessPoint(body: {
+        bssid: string; name: string; latitude: number; longitude: number; stationId?: string | null;
+    }): Promise<ApiResponse<unknown>> {
+        const res = await apiClient.post<ApiResponse<unknown>>('/api/admin/wifi-access-points', body);
         return res.data;
     },
 

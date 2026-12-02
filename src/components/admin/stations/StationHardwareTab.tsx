@@ -22,6 +22,7 @@ import adminStationService, {
     type IoTDeviceDto,
     type DoorTelemetryItemDto,
 } from '../../../api/adminStationService';
+import DeviceLocationCard from './DeviceLocationCard';
 
 interface StationHardwareTabProps {
     station: StationAdminDetailDto;
@@ -110,7 +111,19 @@ export default function StationHardwareTab({ station, onShowToast }: StationHard
         void loadDevice();
         void loadThresholds();
         void loadDoors();
-        return () => { isMounted = false; };
+
+        // Làm mới trạng thái & vị trí router của tủ gần thời gian thực (heartbeat ESP32 mỗi 30 giây).
+        const refreshTimer = window.setInterval(async () => {
+            try {
+                const res = await adminStationService.getIoTDevices();
+                if (res.success && res.data && isMounted) {
+                    setDevice(res.data.find(d => d.stationId === station.id) || null);
+                }
+            } catch {
+                // Giữ dữ liệu cũ nếu lần làm mới thất bại.
+            }
+        }, 15000);
+        return () => { isMounted = false; window.clearInterval(refreshTimer); };
     }, [station.id, station.name]);
 
     // UC-S03: Refresh Door Telemetry
@@ -353,6 +366,9 @@ export default function StationHardwareTab({ station, onShowToast }: StationHard
                     </div>
                 )}
             </div>
+
+            {/* Vị trí tủ theo router Wi-Fi */}
+            {device && !isUnprovisioned && <DeviceLocationCard device={device} />}
 
             {/* Self-Test Diagnostics Results (UC-S07) */}
             <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
