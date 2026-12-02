@@ -31,7 +31,8 @@ export default function DeviceLocationCard({ device, onRegistered }: DeviceLocat
     const [stations, setStations] = useState<StationAdminDetailDto[]>([]);
     const [stationId, setStationId] = useState('');
 
-    const needsRegistration = !!device.lastBssid && typeof device.locationLatitude !== 'number';
+    // Đăng ký tay luôn dùng được và ghi đè vị trí tự động; ẩn khi router đã được đăng ký.
+    const needsRegistration = !!device.lastBssid && device.locationSource !== 'ROUTER';
     useEffect(() => {
         if (!needsRegistration) return;
         let alive = true;
@@ -97,7 +98,11 @@ export default function DeviceLocationCard({ device, onRegistered }: DeviceLocat
                     <div>
                         <h3 className="text-sm font-bold text-slate-900">Vị trí tủ (theo router Wi-Fi)</h3>
                         <p className="text-xs text-slate-500">
-                            {hasLocation ? device.locationName : hasRouter ? 'Router chưa đăng ký — chưa xác định được vị trí' : 'Chưa nhận thông tin router từ ESP32'}
+                            {hasLocation
+                                ? `${device.locationName ?? ''} · ${device.locationSource === 'AUTO'
+                                    ? `tự động theo WiFi${device.locationAccuracyMeters ? ` (sai số ~${device.locationAccuracyMeters} m)` : ''}`
+                                    : 'router đã đăng ký'}`
+                                : hasRouter ? 'Chưa xác định được vị trí — hãy đăng ký router bên dưới' : 'Chưa nhận thông tin router từ ESP32'}
                         </p>
                     </div>
                 </div>
@@ -130,9 +135,11 @@ export default function DeviceLocationCard({ device, onRegistered }: DeviceLocat
                 </div>
             )}
 
-            {hasRouter && !hasLocation && (
+            {needsRegistration && (
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                    <p className="text-xs font-semibold text-slate-700">Đăng ký router này ({device.lastBssid})</p>
+                    <p className="text-xs font-semibold text-slate-700">
+                        {hasLocation ? 'Ghi đè vị trí tự động bằng cách đăng ký router này' : 'Đăng ký router này'} ({device.lastBssid})
+                    </p>
                     <p className="text-xs text-slate-500">
                         Chọn trạm mà router này phục vụ. Tủ nối vào router sẽ thuộc trạm đó, và khách đặt được tủ ở đó
                         (tủ đang có đơn đặt chỗ thì không bị chuyển trạm).

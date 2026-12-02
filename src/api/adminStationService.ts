@@ -52,6 +52,9 @@ export interface IoTDeviceDto {
     locationLongitude?: number | null;
     locationUpdatedAt?: string | null;
     locationChangedWhileOffline?: boolean;
+    /** ROUTER = admin đã đăng ký router; AUTO = tự ước lượng từ các WiFi xung quanh. */
+    locationSource?: 'ROUTER' | 'AUTO' | null;
+    locationAccuracyMeters?: number | null;
 }
 
 export interface SwapSpareLockerRequest {
