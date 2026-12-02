@@ -14,6 +14,7 @@ export interface DeviceControlResultDto {
     command: string;
     message: string;
     sentAt: string;
+    diagnostics?: DiagnosticsResultDto;
 }
 
 export interface DiagnosticsResultDto {
@@ -101,6 +102,7 @@ export interface DoorTelemetryItemDto {
     doorState: string;
     lastDoorEventAt?: string | null;
     gpioPin?: number | null;
+    sensorGpioPin?: number | null;
     healthStatus: string;
     deviceCode: string;
 }
