@@ -28,6 +28,9 @@ interface StationHardwareTabProps {
     onShowToast?: (message: string, type?: 'success' | 'error') => void;
 }
 
+import { listenForSelfTestResult } from '../../../services/selfTestSignalR';
+import DeviceLocationCard from './DeviceLocationCard';
+
 export default function StationHardwareTab({ station, onShowToast }: StationHardwareTabProps) {
     const [device, setDevice] = useState<IoTDeviceDto | null>(null);
     const [isRebooting, setIsRebooting] = useState<boolean>(false);
@@ -110,7 +113,19 @@ export default function StationHardwareTab({ station, onShowToast }: StationHard
         void loadDevice();
         void loadThresholds();
         void loadDoors();
-        return () => { isMounted = false; };
+
+        // Làm mới trạng thái & vị trí router của tủ gần thời gian thực (heartbeat ESP32 mỗi 30 giây).
+        const refreshTimer = window.setInterval(async () => {
+            try {
+                const res = await adminStationService.getIoTDevices();
+                if (res.success && res.data && isMounted) {
+                    setDevice(res.data.find(d => d.stationId === station.id) || null);
+                }
+            } catch {
+                // Giữ dữ liệu cũ nếu lần làm mới thất bại.
+            }
+        }, 15000);
+        return () => { isMounted = false; window.clearInterval(refreshTimer); };
     }, [station.id, station.name]);
 
     // UC-S03: Refresh Door Telemetry
@@ -188,40 +203,37 @@ export default function StationHardwareTab({ station, onShowToast }: StationHard
         setIsTesting(true);
         addLog(`Bắt đầu kích hoạt chu trình Self-Test phần cứng (Relay & Cảm biến)...`, 'info');
 
+        // Nghe trước khi gửi lệnh để không bỏ lỡ kết quả thật do ESP32 gửi về.
+        const listener = await listenForSelfTestResult(station.id);
         try {
             const res = await adminStationService.triggerSelfTest(station.id);
-            if (res.success) {
-                addLog(`Đã gửi lệnh SELF_TEST tới ESP32. Đang chờ kết quả chẩn đoán...`, 'info');
-                if (onShowToast) onShowToast(res.data?.message || 'Đang thực hiện tự chẩn đoán...', 'success');
-
-                // Mô phỏng kết quả trả về tức thời nếu broker phản hồi
-                setTimeout(() => {
-                    const mockDiag: DiagnosticsResultDto = {
-                        schemaVersion: 1,
-                        deviceCode: deviceCode,
-                        status: 'HEALTHY',
-                        durationMs: 820,
-                        relays: { S: 'OK (200ms)', M: 'OK (200ms)', L: 'OK (200ms)' },
-                        doors: { S: 'CLOSED', M: 'OPEN', L: 'CLOSED' },
-                        wifiRssi: -54,
-                        freeHeapBytes: 184320,
-                        uptimeSeconds: 1420,
-                        timestamp: new Date().toISOString(),
-                    };
-                    setLastDiagnostics(mockDiag);
-                    setIsTesting(false);
-                    addLog(`Chu trình chẩn đoán hoàn tất trong ${mockDiag.durationMs}ms: Tất cả Relay & Cảm biến bình thường!`, 'success');
-                }, 1500);
-            } else {
-                setIsTesting(false);
+            if (!res.success) {
                 addLog(`Không thể kích hoạt Self-Test: ${res.message}`, 'warn');
                 if (onShowToast) onShowToast(res.message || 'Không thể kích hoạt Self-Test', 'error');
+                return;
+            }
+            addLog(`Đã gửi lệnh SELF_TEST tới ESP32. Đang chờ kết quả chẩn đoán...`, 'info');
+            if (onShowToast) onShowToast(res.data?.message || 'Đang thực hiện tự chẩn đoán...', 'success');
+
+            const diag = await listener.result;
+            if (diag) {
+                setLastDiagnostics(diag);
+                const bad = diag.status !== 'HEALTHY';
+                addLog(
+                    `Chẩn đoán xong trong ${diag.durationMs}ms: ${bad ? `Trạng thái ${diag.status} - kiểm tra relay/cảm biến bên dưới` : 'Relay & Cảm biến bình thường'}`,
+                    bad ? 'warn' : 'success'
+                );
+            } else {
+                addLog('ESP32 không trả kết quả self-test trong 20 giây (kiểm tra thiết bị online và backend nhận topic diagnostics).', 'warn');
+                if (onShowToast) onShowToast('ESP32 chưa trả kết quả self-test.', 'error');
             }
         } catch (err: unknown) {
-            setIsTesting(false);
             const msg = err instanceof Error ? err.message : 'Lỗi kết nối';
             addLog(`Lỗi thực hiện Self-Test: ${msg}`, 'warn');
             if (onShowToast) onShowToast(msg, 'error');
+        } finally {
+            await listener.dispose();
+            setIsTesting(false);
         }
     };
 
@@ -332,6 +344,9 @@ export default function StationHardwareTab({ station, onShowToast }: StationHard
                     </div>
                 )}
             </div>
+
+            {/* Vị trí tủ theo router Wi-Fi */}
+            {device && !isUnprovisioned && <DeviceLocationCard device={device} />}
 
             {/* Self-Test Diagnostics Results (UC-S07) */}
             <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">

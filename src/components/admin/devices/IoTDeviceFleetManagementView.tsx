@@ -23,6 +23,7 @@ import adminStationService, {
 } from '../../../api/adminStationService';
 import ModalOverlay from '../../ui/ModalOverlay';
 import Pagination, { usePagination } from '../Pagination';
+import { listenForSelfTestResult } from '../../../services/selfTestSignalR';
 
 interface IoTDeviceFleetManagementViewProps {
     onShowToast?: (message: string, type?: 'success' | 'error') => void;
@@ -125,36 +126,28 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
     const handleRunSelfTest = async (device: IoTDeviceDto) => {
         setTestingDeviceId(device.id);
 
+        // Nghe trước khi gửi lệnh để không bỏ lỡ kết quả thật do ESP32 gửi về.
+        const listener = await listenForSelfTestResult(device.stationId);
         try {
             const res = await adminStationService.triggerSelfTest(device.stationId);
-            if (res.success) {
-                if (onShowToast) onShowToast(res.data?.message || 'Đang thực hiện tự chẩn đoán...', 'success');
-
-                // Mô phỏng kết quả chẩn đoán trả về tức thời
-                setTimeout(() => {
-                    const mockResult: DiagnosticsResultDto = {
-                        schemaVersion: 1,
-                        deviceCode: device.deviceCode,
-                        status: 'HEALTHY',
-                        durationMs: 780,
-                        relays: { S: 'OK (200ms)', M: 'OK (200ms)', L: 'OK (200ms)' },
-                        doors: { S: 'CLOSED', M: 'OPEN', L: 'CLOSED' },
-                        wifiRssi: device.wifiRssi || -54,
-                        freeHeapBytes: 184320,
-                        uptimeSeconds: device.uptimeSeconds || 1420,
-                        timestamp: new Date().toISOString(),
-                    };
-                    setDiagnosticsModal({ device, result: mockResult });
-                    setTestingDeviceId(null);
-                }, 1200);
-            } else {
-                setTestingDeviceId(null);
+            if (!res.success) {
                 if (onShowToast) onShowToast(res.message || 'Không thể kích hoạt Self-Test', 'error');
+                return;
+            }
+            if (onShowToast) onShowToast(res.data?.message || 'Đã gửi lệnh, đang chờ ESP32 trả kết quả...', 'success');
+
+            const result = await listener.result;
+            if (result) {
+                setDiagnosticsModal({ device, result });
+            } else if (onShowToast) {
+                onShowToast('ESP32 chưa trả kết quả self-test (quá 20 giây). Kiểm tra thiết bị còn online và backend có nhận topic diagnostics không.', 'error');
             }
         } catch (err: unknown) {
-            setTestingDeviceId(null);
             const msg = err instanceof Error ? err.message : 'Lỗi kết nối';
             if (onShowToast) onShowToast(msg, 'error');
+        } finally {
+            await listener.dispose();
+            setTestingDeviceId(null);
         }
     };
 
