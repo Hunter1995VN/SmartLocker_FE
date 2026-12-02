@@ -325,6 +325,21 @@ export const adminStationService = {
      * Đăng ký router Wi-Fi (BSSID -> địa điểm + tọa độ) để định vị tủ theo router.
      * POST /api/admin/wifi-access-points
      */
+    async listWifiAccessPoints(): Promise<ApiResponse<Array<{
+        id: string; bssid: string; name: string; latitude: number; longitude: number; stationId: string | null;
+    }>>> {
+        const res = await apiClient.get('/api/admin/wifi-access-points');
+        return res.data;
+    },
+
+    /** PUT /api/admin/wifi-access-points/{id} — sửa tên/tọa độ/trạm của router đã đăng ký. */
+    async updateWifiAccessPoint(id: string, body: {
+        bssid: string; name: string; latitude: number; longitude: number; stationId?: string | null;
+    }): Promise<ApiResponse<unknown>> {
+        const res = await apiClient.put<ApiResponse<unknown>>(`/api/admin/wifi-access-points/${id}`, body);
+        return res.data;
+    },
+
     async registerWifiAccessPoint(body: {
         bssid: string; name: string; latitude: number; longitude: number; stationId?: string | null;
     }): Promise<ApiResponse<unknown>> {

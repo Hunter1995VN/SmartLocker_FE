@@ -20,9 +20,37 @@ function formatApiDateTime(value?: string | null): string {
     return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('vi-VN');
 }
 
-const DELTA = 0.003; // ~300 m mỗi phía quanh điểm đánh dấu
+/**
+ * Điền tọa độ từ vị trí hiện tại của thiết bị đang mở trang này (GPS/WiFi của điện thoại hoặc trình duyệt).
+ * Chỉ điền vào hai ô, không tự gửi; admin kiểm tra rồi mới bấm lưu.
+ */
+function fillFromCurrentLocation(
+    setLat: (v: string) => void, setLng: (v: string) => void, setMsg: (v: string | null) => void,
+    setBusy: (v: boolean) => void,
+) {
+    if (!navigator.geolocation) { setMsg('Trình duyệt không hỗ trợ lấy vị trí.'); return; }
+    setBusy(true);
+    setMsg('Đang lấy vị trí hiện tại...');
+    navigator.geolocation.getCurrentPosition(
+        pos => {
+            setLat(pos.coords.latitude.toFixed(6));
+            setLng(pos.coords.longitude.toFixed(6));
+            const acc = Math.round(pos.coords.accuracy);
+            setMsg(`Đã điền vị trí hiện tại (sai số ~${acc} m).${acc > 200 ? ' Sai số lớn: dùng điện thoại có GPS hoặc nhập tay sẽ chính xác hơn.' : ''} Hãy kiểm tra rồi bấm lưu.`);
+            setBusy(false);
+        },
+        err => {
+            setMsg(err.code === err.PERMISSION_DENIED
+                ? 'Trình duyệt đang chặn quyền vị trí. Bấm biểu tượng ổ khóa cạnh địa chỉ để cho phép rồi thử lại.'
+                : 'Không lấy được vị trí. Thử lại hoặc nhập tay.');
+            setBusy(false);
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
+}
 
 export default function DeviceLocationCard({ device, onRegistered }: DeviceLocationCardProps) {
+    const [locating, setLocating] = useState(false);
     const [name, setName] = useState('');
     const [latText, setLatText] = useState('');
     const [lngText, setLngText] = useState('');
@@ -45,10 +73,49 @@ export default function DeviceLocationCard({ device, onRegistered }: DeviceLocat
     const handleStationChange = (id: string) => {
         setStationId(id);
         const st = stations.find(s => s.id === id);
-        if (st) { // gợi ý tên + tọa độ theo trạm, admin vẫn sửa được
+        if (st) { // gợi ý tên theo trạm; admin vẫn sửa được
             if (!name.trim()) setName(st.name);
-            setLatText(String(st.latitude));
-            setLngText(String(st.longitude));
+            // Tọa độ trạm hiện tại của thiết bị (nhất là trạm di động) có thể chỉ là số tạm, không phải vị trí router.
+            // Chỉ gợi ý tọa độ khi chọn một trạm khác với trạm đang chứa tủ.
+            if (st.id !== device.stationId) {
+                setLatText(String(st.latitude));
+                setLngText(String(st.longitude));
+            }
+        }
+    };
+
+    // Sửa tọa độ của router đã đăng ký (khi đăng ký nhầm hoặc router được dời chỗ).
+    const [editLat, setEditLat] = useState('');
+    const [editLng, setEditLng] = useState('');
+    const [editMsg, setEditMsg] = useState<string | null>(null);
+    const [editSaving, setEditSaving] = useState(false);
+    const isRegisteredRouter = device.locationSource === 'ROUTER' && !!device.lastBssid;
+
+    const handleSaveCoordinates = async () => {
+        const latitude = Number(editLat.replace(',', '.'));
+        const longitude = Number(editLng.replace(',', '.'));
+        if (!editLat.trim() || !editLng.trim() || Number.isNaN(latitude) || Number.isNaN(longitude)) {
+            setEditMsg('Nhập vĩ độ và kinh độ hợp lệ (copy từ Google Maps).');
+            return;
+        }
+        setEditSaving(true);
+        setEditMsg(null);
+        try {
+            const list = await adminStationService.listWifiAccessPoints();
+            const ap = list.data?.find(a => a.bssid.toUpperCase() === device.lastBssid?.toUpperCase());
+            if (!ap) { setEditMsg('Không tìm thấy router đã đăng ký.'); return; }
+            const res = await adminStationService.updateWifiAccessPoint(ap.id, {
+                bssid: ap.bssid, name: ap.name, latitude, longitude, stationId: ap.stationId,
+            });
+            setEditMsg(res.success
+                ? 'Đã lưu tọa độ. Vị trí và ghim trạm di động sẽ cập nhật ở heartbeat kế tiếp (tối đa 30 giây).'
+                : (res.message || 'Không lưu được tọa độ.'));
+            if (res.success) onRegistered?.();
+        } catch (err: unknown) {
+            const e = err as { response?: { data?: { message?: string } } };
+            setEditMsg(e?.response?.data?.message || 'Lỗi kết nối khi lưu tọa độ.');
+        } finally {
+            setEditSaving(false);
         }
     };
 
@@ -86,9 +153,8 @@ export default function DeviceLocationCard({ device, onRegistered }: DeviceLocat
     const hasLocation = typeof lat === 'number' && typeof lng === 'number';
     const hasRouter = !!device.lastBssid;
 
-    const mapSrc = hasLocation
-        ? `https://www.openstreetmap.org/export/embed.html?bbox=${lng - DELTA}%2C${lat - DELTA}%2C${lng + DELTA}%2C${lat + DELTA}&layer=mapnik&marker=${lat}%2C${lng}`
-        : null;
+    // Khung nhúng Google Maps (không cần API key); OpenStreetMap embed hay bị trình duyệt chặn ("Kết nối đã được đặt lại").
+    const mapSrc = hasLocation ? `https://maps.google.com/maps?q=${lat},${lng}&z=17&output=embed` : null;
 
     return (
         <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-3">
@@ -135,6 +201,34 @@ export default function DeviceLocationCard({ device, onRegistered }: DeviceLocat
                 </div>
             )}
 
+            {isRegisteredRouter && (
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <p className="text-xs font-semibold text-slate-700">Sửa tọa độ router này ({device.lastBssid})</p>
+                    <p className="text-xs text-slate-500">
+                        Trên Google Maps bấm chuột phải đúng chỗ router, sao chép <b>vĩ độ, kinh độ</b> rồi dán vào hai ô.
+                        Trạm di động sẽ đi theo tọa độ này.
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input value={editLat} onChange={e => setEditLat(e.target.value)} placeholder="Vĩ độ, vd 16.0439"
+                            aria-label="Vĩ độ router" inputMode="decimal" className="px-3 py-2 text-xs rounded-lg border border-slate-300" />
+                        <input value={editLng} onChange={e => setEditLng(e.target.value)} placeholder="Kinh độ, vd 108.1993"
+                            aria-label="Kinh độ router" inputMode="decimal" className="px-3 py-2 text-xs rounded-lg border border-slate-300" />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <button type="button" disabled={locating}
+                            onClick={() => fillFromCurrentLocation(setEditLat, setEditLng, setEditMsg, setLocating)}
+                            className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 bg-white text-slate-700 disabled:opacity-60">
+                            Dùng vị trí hiện tại của tôi
+                        </button>
+                        <button type="button" onClick={handleSaveCoordinates} disabled={editSaving}
+                            className="px-3 py-1.5 text-xs font-bold rounded-lg bg-blue-600 text-white disabled:opacity-60">
+                            {editSaving ? 'Đang lưu...' : 'Lưu tọa độ'}
+                        </button>
+                        {editMsg && <span className="text-xs text-slate-600" role="status">{editMsg}</span>}
+                    </div>
+                </div>
+            )}
+
             {needsRegistration && (
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                     <p className="text-xs font-semibold text-slate-700">
@@ -157,7 +251,12 @@ export default function DeviceLocationCard({ device, onRegistered }: DeviceLocat
                         <input value={lngText} onChange={e => setLngText(e.target.value)} placeholder="Kinh độ, vd 108.1993"
                             aria-label="Kinh độ" inputMode="decimal" className="px-3 py-2 text-xs rounded-lg border border-slate-300" />
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <button type="button" disabled={locating}
+                            onClick={() => fillFromCurrentLocation(setLatText, setLngText, setFormMsg, setLocating)}
+                            className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-300 bg-white text-slate-700 disabled:opacity-60">
+                            Dùng vị trí hiện tại của tôi
+                        </button>
                         <button type="button" onClick={handleRegister} disabled={saving}
                             className="px-3 py-1.5 text-xs font-bold rounded-lg bg-blue-600 text-white disabled:opacity-60">
                             {saving ? 'Đang lưu...' : 'Đăng ký router'}
