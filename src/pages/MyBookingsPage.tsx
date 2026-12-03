@@ -258,11 +258,11 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
              <div key={`notice-${b.id}`} className="p-4 rounded-xl bg-amber-50/90 border border-amber-200/80 flex items-start gap-3.5 shadow-xs">
                <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5 shrink-0" />
                <div className="flex-1">
-                 <p className="text-sm text-amber-900 font-bold">Locker {b.lockerCode} Session Active</p>
+                 <p className="text-sm text-amber-900 font-bold">{t('Ngăn tủ {code} đang hoạt động', { code: b.lockerCode ?? '' })}</p>
                  <p className="text-sm text-amber-800 mt-0.5">{t('Có thể áp dụng thời gian ân hạn miễn phí. Xem chi tiết trong vé mở tủ.')}</p>
                </div>
-               <button onClick={() => alert('Chính sách lưu trữ: Miễn phí 15 phút ân hạn sau giờ kết thúc. Sau 15 phút, tính phí 15,000 VND mỗi 30 phút.')} className="text-xs text-amber-900 underline hover:text-amber-950 self-center hidden sm:block cursor-pointer">
-                 View Policies
+               <button onClick={() => alert(t('Chính sách lưu trữ: Miễn phí 15 phút ân hạn sau giờ kết thúc. Sau 15 phút, tính phí 15,000 VND mỗi 30 phút.'))} className="text-xs text-amber-900 underline hover:text-amber-950 self-center hidden sm:block cursor-pointer">
+                 {t('Xem chính sách')}
                </button>
              </div>
           ))}
@@ -575,7 +575,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
               onClick={() => onNavigate('find-station')}
               className="mt-2 px-5 py-2.5 bg-primary-container text-white text-xs font-bold rounded-xl shadow-xs hover:bg-on-primary-fixed-variant cursor-pointer"
             >
-              Find Stations &amp; Book Now
+              {t('Tìm trạm & Đặt tủ ngay')}
             </button>
           </div>
         )}
@@ -656,13 +656,13 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                               onClick={() => showToast(t('Đang tải hóa đơn VAT cho đơn {code}...', { code: item.bookingCode }))}
                               className="px-3 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
                             >
-                              View Receipt / VAT
+                              {t('Xem biên lai / VAT')}
                             </button>
                             <button
                               onClick={() => onNavigate('find-station')}
                               className="px-3.5 py-2 bg-surface-container-low text-primary-container hover:bg-blue-100 text-xs font-bold rounded-xl transition-colors cursor-pointer"
                             >
-                              Book Again
+                              {t('Đặt lại')}
                             </button>
                           </>
                         )}
@@ -671,7 +671,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                             onClick={() => setCancelledDetailBooking(item)}
                             className="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
                           >
-                            Cancellation Details
+                            {t('Chi tiết hủy đơn')}
                           </button>
                         )}
                       </div>
@@ -904,7 +904,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                 onClick={() => setCancelledDetailBooking(null)}
                 className="w-full py-2.5 rounded-xl bg-primary-container hover:bg-on-primary-fixed-variant text-white text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
               >
-                Close Receipt
+                {t('Đóng biên lai')}
               </button>
             </div>
           </div>

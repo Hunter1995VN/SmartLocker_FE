@@ -2,6 +2,7 @@ import { openSupport } from '../../utils/contact';
 import { useState, useEffect, useRef } from 'react';
 import { Mail, ArrowRight, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react';
 import { tokenStore } from '../../api/client';
+import { useT } from '../../i18n';
 
 type ViewMode = 'login' | 'register' | 'verify-otp' | 'forgot-password';
 
@@ -16,6 +17,7 @@ interface VerifyOtpPageProps {
  * Đếm ngược 5 phút + cho phép gửi lại sau 60s.
  */
 export default function VerifyOtpPage({ onNavigate, email }: VerifyOtpPageProps) {
+    const t = useT();
     const [code, setCode] = useState(['', '', '', '', '', '']);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
@@ -163,7 +165,7 @@ export default function VerifyOtpPage({ onNavigate, email }: VerifyOtpPageProps)
                         <div className="w-16 h-16 rounded-2xl bg-primary-container/10 flex items-center justify-center mx-auto mb-4">
                             <Mail className="w-8 h-8 text-primary" />
                         </div>
-                        <h2 className="text-2xl font-bold text-on-surface mb-2">Xác thực Email</h2>
+                        <h2 className="text-2xl font-bold text-on-surface mb-2">{t('Xác thực Email')}</h2>
                         <p className="text-sm text-secondary">
                             Mã OTP đã được gửi tới{' '}
                             <strong className="text-on-surface">{email}</strong>

@@ -779,7 +779,7 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
               <div className="flex items-center justify-between border-b border-outline-variant/20 pb-3">
                 <div>
                   <h3 className="text-base font-bold text-on-surface">
-                    {isLockerAssigned ? 'Assigned Locker Location' : 'Station Locker Layout'}
+                    {isLockerAssigned ? t('Vị trí ngăn tủ đã gán') : t('Sơ đồ ngăn tủ tại trạm')}
                   </h3>
                   <p className="text-sm text-on-surface-variant">
                     {isLockerAssigned ? t('Ô tủ {code}', { code: rawBayCode ?? '' }) : t('Cỡ {size} · Được gán khi gửi đồ tại kiosk', { size: size ?? '' })}
