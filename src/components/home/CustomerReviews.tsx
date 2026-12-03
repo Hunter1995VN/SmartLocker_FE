@@ -32,6 +32,8 @@ export default function CustomerReviews({ initialPage = 1, onLogin }: { initialP
   const [paused, setPaused] = useState(false);
   const [hovering, setHovering] = useState(false);
   const [focusInCards, setFocusInCards] = useState(false);
+  const [starFilter, setStarFilter] = useState<number | 'all'>('all');
+  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'highest'>('newest');
   const reducedMotion = useSyncExternalStore(subscribeToMotionPreference, prefersReducedMotion);
 
   const locale = lang === 'EN' ? 'en-US' : 'vi-VN';
@@ -49,7 +51,7 @@ export default function CustomerReviews({ initialPage = 1, onLogin }: { initialP
       setAverage(firstPage.average);
       setCount(firstPage.count);
 
-      const totalPages = Math.min(4, Math.ceil(firstPage.count / Math.max(1, firstPage.pageSize)));
+      const totalPages = Math.min(10, Math.ceil(firstPage.count / Math.max(1, firstPage.pageSize)));
       if (totalPages <= 1) {
         setItems(firstPage.items);
         setLoading(false);
@@ -87,9 +89,21 @@ export default function CustomerReviews({ initialPage = 1, onLogin }: { initialP
     setReportId(id);
   }
 
-  const shouldMarquee = !reducedMotion && items.length > 1;
+  const filteredItems = useMemo(() => {
+    const baseList = starFilter === 'all' ? items : items.filter((r) => r.stars === starFilter);
+    return [...baseList].sort((a, b) => {
+      if (sortBy === 'highest') {
+        if (b.stars !== a.stars) return b.stars - a.stars;
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      }
+      const diff = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      return sortBy === 'oldest' ? -diff : diff;
+    });
+  }, [items, starFilter, sortBy]);
+
+  const shouldMarquee = !reducedMotion && filteredItems.length > 1;
   const isTrackPaused = paused || hovering || focusInCards || Boolean(reportId);
-  const marqueeDurationSec = Math.max(24, items.length * 6);
+  const marqueeDurationSec = Math.max(24, filteredItems.length * 6);
 
   const renderCard = (review: PublicReview, keySuffix: string, isDuplicate = false) => (
     <li
@@ -191,9 +205,79 @@ export default function CustomerReviews({ initialPage = 1, onLogin }: { initialP
             {t('Chưa có đánh giá công khai.')}
           </p>
         )}
+
+        {!loading && !error && count > 0 && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('Lọc theo số sao')}>
+              <button
+                type="button"
+                onClick={() => setStarFilter('all')}
+                aria-pressed={starFilter === 'all'}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                  starFilter === 'all'
+                    ? 'bg-primary-container text-white shadow-xs'
+                    : 'bg-white border border-outline-variant/60 text-on-surface-variant hover:border-primary/40 hover:text-on-surface'
+                }`}
+              >
+                {t('Tất cả')} ({items.length})
+              </button>
+              {[5, 4, 3, 2, 1].map((star) => {
+                const starCount = items.filter((r) => r.stars === star).length;
+                return (
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() => setStarFilter(star)}
+                    aria-pressed={starFilter === star}
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                      starFilter === star
+                        ? 'bg-primary-container text-white shadow-xs'
+                        : 'bg-white border border-outline-variant/60 text-on-surface-variant hover:border-primary/40 hover:text-on-surface'
+                    }`}
+                  >
+                    <span>{star}</span>
+                    <Star className={`h-3 w-3 ${starFilter === star ? 'fill-amber-300 text-amber-300' : 'fill-amber-400 text-amber-400'}`} aria-hidden="true" />
+                    <span className="opacity-75">({starCount})</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label htmlFor="reviews-sort" className="text-xs font-semibold text-on-surface-variant">
+                {t('Sắp xếp:')}
+              </label>
+              <select
+                id="reviews-sort"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as 'newest' | 'oldest' | 'highest')}
+                className="rounded-xl border border-outline-variant/60 bg-white px-3 py-1.5 text-xs font-semibold text-on-surface outline-none focus:border-primary cursor-pointer"
+              >
+                <option value="newest">{t('Mới nhất')}</option>
+                <option value="highest">{t('Sao cao nhất')}</option>
+                <option value="oldest">{t('Cũ nhất')}</option>
+              </select>
+            </div>
+          </div>
+        )}
+
+        {!loading && !error && count > 0 && filteredItems.length === 0 && (
+          <div className="rounded-2xl border border-outline-variant/50 bg-white p-6 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-on-surface-variant">
+              {t('Chưa có đánh giá {n} sao.', { n: starFilter === 'all' ? 5 : starFilter })}
+            </p>
+            <button
+              type="button"
+              onClick={() => setStarFilter('all')}
+              className="text-xs font-bold text-primary hover:underline cursor-pointer"
+            >
+              {t('Xem tất cả đánh giá')}
+            </button>
+          </div>
+        )}
       </div>
 
-      {!loading && !error && items.length > 0 && (
+      {!loading && !error && filteredItems.length > 0 && (
         shouldMarquee ? (
           <div
             className="relative mx-auto max-w-[1440px] overflow-hidden py-2 [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]"
@@ -206,14 +290,14 @@ export default function CustomerReviews({ initialPage = 1, onLogin }: { initialP
               className={`review-marquee-track review-marquee-animate ${isTrackPaused ? 'review-marquee-paused' : ''}`}
               style={{ ['--marquee-duration' as string]: `${marqueeDurationSec}s` }}
             >
-              {items.map((review) => renderCard(review, 'a', false))}
-              {items.map((review) => renderCard(review, 'b', true))}
+              {filteredItems.map((review) => renderCard(review, 'a', false))}
+              {filteredItems.map((review) => renderCard(review, 'b', true))}
             </ul>
           </div>
         ) : (
           <div className="mx-auto max-w-7xl px-4 md:px-8">
             <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {items.map((review) => renderCard(review, 'static', false))}
+              {filteredItems.map((review) => renderCard(review, 'static', false))}
             </ul>
           </div>
         )
