@@ -155,7 +155,7 @@ const Security = () => {
                   <ShieldCheck className="w-4 h-4 shrink-0" />
                   <span>{t('Cam kết minh bạch tài chính tuyệt đối')}</span>
                 </div>
-                <a href="#support" onClick={(e) => { e.preventDefault(); openLegal('privacy'); }} className="text-sm font-bold text-primary hover:underline inline-flex items-center gap-1 py-2">
+                <a href="#support" onClick={(e) => { e.preventDefault(); openLegal('refund'); }} className="text-sm font-bold text-primary hover:underline inline-flex items-center gap-1 py-2">
                   {t('Tìm hiểu thêm')}
                   <ArrowRight className="w-3.5 h-3.5" />
                 </a>
