@@ -93,22 +93,40 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
     const [open, setOpen] = useState(false);
     const [filter, setFilter] = useState<'all' | 'unread'>('all');
     const [items, setItems] = useState<NotificationItem[]>([]);
-    const [unreadCount, setUnreadCount] = useState(0);
+    const [unreadCount, setUnreadCount] = useState<number>(() => {
+        try {
+            return Number(sessionStorage.getItem('smartlocker_unread_count') || '0') || 0;
+        } catch {
+            return 0;
+        }
+    });
     const [loading, setLoading] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
+
+    const updateUnreadCount = useCallback((next: number | ((prev: number) => number)) => {
+        setUnreadCount((prev) => {
+            const resolved = typeof next === 'function' ? next(prev) : next;
+            try {
+                sessionStorage.setItem('smartlocker_unread_count', String(resolved));
+            } catch {
+                // Ignore storage error
+            }
+            return resolved;
+        });
+    }, []);
 
     const loadNotifications = useCallback(async (silent = false) => {
         if (!silent) setLoading(true);
         try {
             const feed = await notificationService.getNotifications(lang);
             setItems(feed.items);
-            setUnreadCount(feed.unreadCount);
+            updateUnreadCount(feed.unreadCount);
         } catch {
             // Keep previous state silently on network hiccup
         } finally {
             if (!silent) setLoading(false);
         }
-    }, [lang]);
+    }, [lang, updateUnreadCount]);
 
     useEffect(() => {
         void loadNotifications(false);
@@ -124,10 +142,11 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
     const closeDropdown = useCallback(() => {
         setOpen(false);
         setItems((prev) => prev.map((x) => (x.isRead ? x : { ...x, isRead: true })));
-        setUnreadCount(0);
-    }, []);
+        updateUnreadCount(0);
+    }, [updateUnreadCount]);
 
     useEffect(() => {
+        if (!open) return;
         const onClickOutside = (e: MouseEvent) => {
             if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
                 closeDropdown();
@@ -135,7 +154,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         };
         document.addEventListener('mousedown', onClickOutside);
         return () => document.removeEventListener('mousedown', onClickOutside);
-    }, [closeDropdown]);
+    }, [open, closeDropdown]);
 
     const handleToggleOpen = async () => {
         if (open) {
@@ -146,14 +165,14 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         await loadNotifications(true);
         // Opening the bell means the user is reading their feed:
         // clear badge & persist read state in DB while keeping unread dots visible until dropdown closes.
-        setUnreadCount(0);
+        updateUnreadCount(0);
         notificationService.markAllAsRead().catch(() => {});
     };
 
     const handleItemClick = async (item: NotificationItem) => {
         if (!item.isRead) {
             setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, isRead: true } : x)));
-            setUnreadCount((c) => Math.max(0, c - 1));
+            updateUnreadCount((c) => Math.max(0, c - 1));
             notificationService.markAsRead(item.id).catch(() => {});
         }
         closeDropdown();
@@ -177,7 +196,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
     const handleMarkAllRead = async () => {
         if (unreadCount === 0) return;
         setItems((prev) => prev.map((x) => ({ ...x, isRead: true })));
-        setUnreadCount(0);
+        updateUnreadCount(0);
         try {
             await notificationService.markAllAsRead();
         } catch {
