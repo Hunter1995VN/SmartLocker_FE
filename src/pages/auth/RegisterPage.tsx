@@ -26,6 +26,7 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [fullName, setFullName] = useState('');
     const [email, setEmail] = useState('');
+    const [countryCode, setCountryCode] = useState('+84');
     const [phone, setPhone] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
@@ -76,7 +77,20 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
 
         if (!fullName.trim()) { setError(t('Vui lòng nhập họ và tên')); return; }
         if (!email.includes('@')) { setError(t('Email không hợp lệ')); return; }
-        if (!/^0\d{9,10}$/.test(phone)) { setError(t('Số điện thoại phải 10-11 số bắt đầu bằng 0')); return; }
+        let normalizedPhone = phone.trim();
+        if (countryCode === '+84') {
+            if (!/^0?\d{9,10}$/.test(normalizedPhone)) {
+                setError(t('Số điện thoại phải 9-11 số hợp lệ'));
+                return;
+            }
+            if (!normalizedPhone.startsWith('0')) normalizedPhone = `0${normalizedPhone}`;
+        } else {
+            if (!/^\d{7,15}$/.test(normalizedPhone)) {
+                setError(t('Số điện thoại quốc tế phải từ 7 đến 15 chữ số'));
+                return;
+            }
+            normalizedPhone = `${countryCode}${normalizedPhone.replace(/^0+/, '')}`;
+        }
         if (password.length < 8) { setError(t('Mật khẩu phải có ít nhất 8 ký tự')); return; }
         if (password !== confirmPassword) { setError(t('Mật khẩu xác nhận không khớp')); return; }
         if (!agreeTerms) { setError(t('Bạn cần đồng ý với điều khoản dịch vụ')); return; }
@@ -85,7 +99,7 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
         try {
             const { default: authService } = await import('../../api/authService');
             const response = await authService.register({
-                fullName, email, phone, password, confirmPassword, agreeTerms
+                fullName, email, phone: normalizedPhone, password, confirmPassword, agreeTerms
             });
             if (response.success && response.data) {
                 onNavigate('verify-otp', { email });
@@ -285,19 +299,35 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
                                     <label htmlFor="phone" className="block text-sm font-semibold text-gray-700 mb-1.5">
                                         {t('Số điện thoại')} <span className="text-red-500">*</span>
                                     </label>
-                                    <div className="relative">
-                                        <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-500 text-xs font-bold pointer-events-none select-none">
-                                            +84
-                                        </span>
+                                    <div className="flex items-center h-11 rounded-xl border-2 border-gray-100 bg-gray-50 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-blue-50 transition-all overflow-hidden">
+                                        <select
+                                            aria-label={t('Mã quốc gia')}
+                                            value={countryCode}
+                                            onChange={(e) => setCountryCode(e.target.value)}
+                                            disabled={isLoading}
+                                            className="h-full pl-2.5 pr-1 bg-transparent text-gray-700 text-xs font-bold outline-none cursor-pointer border-r border-gray-200 shrink-0"
+                                        >
+                                            <option value="+84">🇻🇳 +84</option>
+                                            <option value="+1">🇺🇸 +1</option>
+                                            <option value="+44">🇬🇧 +44</option>
+                                            <option value="+81">🇯🇵 +81</option>
+                                            <option value="+82">🇰🇷 +82</option>
+                                            <option value="+65">🇸🇬 +65</option>
+                                            <option value="+66">🇹🇭 +66</option>
+                                            <option value="+61">🇦🇺 +61</option>
+                                            <option value="+86">🇨🇳 +86</option>
+                                            <option value="+33">🇫🇷 +33</option>
+                                            <option value="+49">🇩🇪 +49</option>
+                                        </select>
                                         <input
                                             id="phone"
                                             type="tel"
                                             value={phone}
-                                            onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))}
-                                            placeholder="901 234 567"
+                                            onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 15))}
+                                            placeholder={countryCode === '+84' ? '901 234 567' : '123 456 789'}
                                             autoComplete="tel"
                                             disabled={isLoading}
-                                            className="w-full h-11 pl-11 pr-4 rounded-xl border-2 border-gray-100 bg-gray-50 text-gray-900 text-sm placeholder:text-gray-500 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50 outline-none transition-all disabled:opacity-50"
+                                            className="w-full h-full px-3 bg-transparent text-gray-900 text-sm placeholder:text-gray-500 outline-none disabled:opacity-50"
                                         />
                                     </div>
                                 </div>
@@ -332,7 +362,7 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
                                 </div>
                                 <div>
                                     <label htmlFor="confirmPassword" className="block text-sm font-semibold text-gray-700 mb-1.5">
-                                        {t('Xác nhận MK')} <span className="text-red-500">*</span>
+                                        {t('Xác nhận mật khẩu')} <span className="text-red-500">*</span>
                                     </label>
                                     <div className="relative">
                                         <input
