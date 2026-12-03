@@ -110,9 +110,9 @@ const Stations = () => {
 
   return (
     <>
-      <section className="py-20 md:py-28 bg-surface-container-lowest" id="stations">
+      <section className="py-14 md:py-20 bg-surface-container-lowest" id="stations">
         <div className="max-w-7xl mx-auto px-4 md:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-6">
             <div className="max-w-2xl">
               <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-on-surface tracking-tight leading-tight">
                 {t('Mạng Lưới Trạm Tủ')}<br className="hidden md:block" />
