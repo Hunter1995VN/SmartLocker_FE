@@ -9,6 +9,7 @@ import CustomerHeader from '../components/layout/CustomerHeader';
 import profileService from '../api/profileService';
 import type { UserProfileDto, UserOverdueDebtResponse } from '../api/profileService';
 import { getApiErrorMessage, resolveAssetUrl } from '../api/client';
+import { validateFullName } from '../utils/nameValidation';
 import { useT } from '../i18n';
 
 export const PROFILE_UPDATED_EVENT = 'smartlocker:profile-updated';
@@ -180,10 +181,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
         setProfileSuccessMsg('');
         setProfileErrorMsg('');
 
-        if (!fullName.trim() || fullName.trim().length < 2) {
-            setProfileErrorMsg(t('Họ và tên phải có ít nhất 2 ký tự.'));
+        const nameCheck = validateFullName(fullName);
+        if (!nameCheck.isValid) {
+            setProfileErrorMsg(t(nameCheck.errorKey!));
             return;
         }
+        setFullName(nameCheck.normalized);
 
         if (!phone.trim()) {
             setProfileErrorMsg(t('Vui lòng nhập số điện thoại.'));
@@ -194,7 +197,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
         try {
             // Không gửi avatarUrl: ảnh đại diện được đổi riêng bằng nút tải ảnh lên.
             const res = await profileService.updateProfile({
-                fullName: fullName.trim(),
+                fullName: nameCheck.normalized,
                 phone: phone.trim(),
             });
 

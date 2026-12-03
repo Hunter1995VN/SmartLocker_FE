@@ -4,6 +4,7 @@ import { Lock, Eye, EyeOff, ChevronLeft, ArrowRight, AlertCircle, Check, X, Pack
 import { useState } from 'react';
 import { useGoogleLogin } from '@react-oauth/google';
 import { describeGoogleNonOAuthError, describeGoogleOAuthError } from '../../utils/googleAuthError';
+import { validateFullName } from '../../utils/nameValidation';
 import { useT } from '../../i18n';
 import LanguageSwitcher from '../../components/ui/LanguageSwitcher';
 
@@ -75,7 +76,8 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
         e.preventDefault();
         setError('');
 
-        if (!fullName.trim()) { setError(t('Vui lòng nhập họ và tên')); return; }
+        const nameCheck = validateFullName(fullName);
+        if (!nameCheck.isValid) { setError(t(nameCheck.errorKey!)); return; }
         if (!email.includes('@')) { setError(t('Email không hợp lệ')); return; }
         let normalizedPhone = phone.trim();
         if (countryCode === '+84') {
@@ -99,7 +101,7 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
         try {
             const { default: authService } = await import('../../api/authService');
             const response = await authService.register({
-                fullName, email, phone: normalizedPhone, password, confirmPassword, agreeTerms
+                fullName: nameCheck.normalized, email, phone: normalizedPhone, password, confirmPassword, agreeTerms
             });
             if (response.success && response.data) {
                 onNavigate('verify-otp', { email });
