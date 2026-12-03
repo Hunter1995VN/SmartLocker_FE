@@ -71,7 +71,7 @@ const Header = ({ onNavigate }: HeaderProps) => {
                 key={index}
                 href={link.href}
                 onClick={link.href === '#support' ? (e) => { e.preventDefault(); openSupport(); } : undefined}
-                className="relative px-2 2xl:px-3 py-2 text-[13px] 2xl:text-sm font-semibold text-secondary hover:text-primary transition-colors rounded-lg hover:bg-surface-container-low whitespace-nowrap shrink-0"
+                className="relative px-2.5 2xl:px-3 py-2 text-[13px] 2xl:text-sm font-semibold text-secondary hover:text-primary transition-colors rounded-lg hover:bg-surface-container-low whitespace-nowrap shrink-0"
               >
                 {link.label}
               </a>
@@ -80,15 +80,6 @@ const Header = ({ onNavigate }: HeaderProps) => {
 
           {/* Right Action Cluster */}
           <div className="flex items-center gap-2 md:gap-2.5 shrink-0">
-            {/* Live Status Pill (only on wide >=1536px screens to prevent nav collision) */}
-            <div className="hidden 2xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold whitespace-nowrap shrink-0">
-              <span className="relative flex items-center justify-center shrink-0">
-                <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span className="absolute w-2 h-2 rounded-full bg-emerald-500 animate-ping opacity-75"></span>
-              </span>
-              <span>{stations != null ? t('{n} trạm đang hoạt động', { n: stations }) : t('Trạm đang hoạt động')}</span>
-            </div>
-
             {/* Secondary Sign In */}
             <LanguageSwitcher className="hidden md:inline-flex shrink-0" />
             <a 
