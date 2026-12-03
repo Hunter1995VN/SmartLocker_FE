@@ -1,5 +1,5 @@
 /**
- * UC-T22: Thiết lập tùy chọn kênh nhận thông báo (SMS, Email, WebPush)
+ * UC-T22: Thiết lập tùy chọn kênh nhận thông báo (Email, WebPush)
  * Kết nối với Backend endpoint /api/notifications/preferences và lưu dự phòng localStorage.
  */
 import client from './client';
@@ -63,6 +63,7 @@ const notificationPreferenceService = {
     ): Promise<{ success: boolean; data: NotificationPreferenceDto; message: string }> => {
         const updated = {
             ...prefs,
+            enableSms: false,
             overduePenaltyAlert: true,
             updatedAt: new Date().toISOString(),
         };
@@ -88,7 +89,7 @@ const notificationPreferenceService = {
         return {
             success: true,
             data: updated,
-            message: 'Đã lưu tùy chọn kênh nhận thông báo (Email, SMS, WebPush) thành công!',
+            message: 'Đã lưu tùy chọn kênh nhận thông báo (Email, WebPush) thành công!',
         };
     },
 };

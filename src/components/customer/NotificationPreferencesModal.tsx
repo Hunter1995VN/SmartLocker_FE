@@ -1,12 +1,11 @@
 /**
- * THIẾT LẬP THÔNG BÁO: Thiết lập tùy chọn kênh nhận thông báo (SMS, Email, WebPush)
+ * THIẾT LẬP THÔNG BÁO: Thiết lập tùy chọn kênh nhận thông báo (Email, WebPush)
  * Modal cấu hình kênh nhận thông báo & loại cảnh báo cho Traveler.
  */
 import React, { useState, useEffect } from 'react';
 import {
     Bell,
     Mail,
-    MessageSquare,
     Globe,
     CheckCircle2,
     ShieldAlert,
@@ -60,7 +59,7 @@ export const NotificationPreferencesModal: React.FC<NotificationPreferencesModal
 
     if (!isOpen) return null;
 
-    const handleToggleChannel = async (key: 'enableEmail' | 'enableSms' | 'enableWebPush') => {
+    const handleToggleChannel = async (key: 'enableEmail' | 'enableWebPush') => {
         if (key === 'enableWebPush' && !prefs.enableWebPush && 'Notification' in window) {
             try {
                 await Notification.requestPermission();
@@ -82,7 +81,7 @@ export const NotificationPreferencesModal: React.FC<NotificationPreferencesModal
     const handleSave = async () => {
         setIsSaving(true);
         setSaveMessage(null);
-        const res = await notificationPreferenceService.updatePreferences(prefs);
+        const res = await notificationPreferenceService.updatePreferences({ ...prefs, enableSms: false });
         setPrefs(res.data);
         setSaveMessage(res.message);
         setIsSaving(false);
@@ -127,7 +126,7 @@ export const NotificationPreferencesModal: React.FC<NotificationPreferencesModal
                         </div>
                     ) : (
                         <>
-                            {/* Section 1: 3 Kênh nhận thông báo (Email, SMS, WebPush) */}
+                            {/* Section 1: 2 Kênh nhận thông báo (Email, WebPush) */}
                             <div>
                                 <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">
                                     {t('1. Kênh Nhận Thông Báo (Channels)')}
@@ -164,42 +163,6 @@ export const NotificationPreferencesModal: React.FC<NotificationPreferencesModal
                                         <input
                                             type="checkbox"
                                             checked={prefs.enableEmail}
-                                            onChange={() => {}}
-                                            className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
-                                        />
-                                    </div>
-
-                                    {/* SMS Channel */}
-                                    <div
-                                        onClick={() => void handleToggleChannel('enableSms')}
-                                        className={`p-3.5 rounded-2xl border transition flex items-center justify-between cursor-pointer ${
-                                            prefs.enableSms
-                                                ? 'border-blue-500 bg-blue-50/40'
-                                                : 'border-slate-200 bg-white hover:bg-slate-50'
-                                        }`}
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <div
-                                                className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-                                                    prefs.enableSms
-                                                        ? 'bg-blue-600 text-white'
-                                                        : 'bg-slate-100 text-slate-500'
-                                                }`}
-                                            >
-                                                <MessageSquare className="w-4 h-4" />
-                                            </div>
-                                            <div>
-                                                <p className="text-xs font-bold text-slate-900">
-                                                    {t('Tin Nhắn SMS Di Động')}
-                                                </p>
-                                                <p className="text-xs text-slate-500">
-                                                    {t('Nhận mã mở tủ khẩn cấp khi đi vào vùng mất kết nối 4G/Wi-Fi')}
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <input
-                                            type="checkbox"
-                                            checked={prefs.enableSms}
                                             onChange={() => {}}
                                             className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
                                         />
