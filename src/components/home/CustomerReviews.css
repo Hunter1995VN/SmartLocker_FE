@@ -1,18 +1,25 @@
 @media (prefers-reduced-motion: no-preference) {
-  .customer-review-enter {
-    animation: customer-review-enter 360ms ease-out both;
-  }
-
-  .customer-review-enter:nth-child(2) {
-    animation-delay: 55ms;
-  }
-
-  .customer-review-enter:nth-child(3) {
-    animation-delay: 110ms;
+  .review-marquee-animate {
+    animation: review-marquee var(--marquee-duration, 38s) linear infinite;
   }
 }
 
-@keyframes customer-review-enter {
-  from { opacity: 0; transform: translateX(12px); }
-  to { opacity: 1; transform: translateX(0); }
+.review-marquee-track {
+  display: flex;
+  width: max-content;
+  gap: 1.25rem;
+  will-change: transform;
+}
+
+.review-marquee-paused {
+  animation-play-state: paused !important;
+}
+
+@keyframes review-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
 }
