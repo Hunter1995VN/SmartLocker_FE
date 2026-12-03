@@ -1245,4 +1245,11 @@ export const EN: Record<string, string> = {
   "Cầu Rồng – Bạch Đằng": "Dragon Bridge – Bach Dang",
   "Biển Mỹ Khê – Võ Nguyên Giáp": "My Khe Beach – Vo Nguyen Giap",
   "Khu đô thị FPT City, Ngũ Hành Sơn, Đà Nẵng": "FPT City Urban Area, Ngu Hanh Son, Da Nang",
+  "Chính sách hoàn tiền": "Refund Policy",
+  "Mốc hoàn tiền theo thời gian hủy": "Time-tiered refund rates",
+  "Hủy trước giờ gửi dự kiến từ 2 giờ trở lên: hoàn 100% giá trị đơn. Hủy trong khoảng 30 phút đến dưới 2 giờ: hoàn 50% giá trị đơn. Hủy dưới 30 phút hoặc không đến nhận tủ trong 30 phút giữ chỗ: không hoàn tiền.": "Cancel 2+ hours before scheduled drop-off: 100% refund. Cancel 30 minutes to under 2 hours before: 50% refund. Cancel under 30 minutes or no-show after the 30-minute hold: non-refundable.",
+  "Giới hạn chống lạm dụng": "Anti-abuse daily limit",
+  "Để đảm bảo công bằng cho khách khác, khách hàng đã hủy 2 đơn trong ngày sẽ không được hoàn tiền ở các lần hủy tiếp theo trong cùng ngày.": "To keep lockers available for everyone, customers who cancel 2 bookings in a day are not eligible for refunds on further cancellations that same day.",
+  "Quy trình đối soát & hoàn tiền": "Reconciliation & refund process",
+  "Yêu cầu hoàn tiền được bộ phận vận hành kiểm tra, đối soát giao dịch VietQR / PayOS và chuyển hoàn trực tiếp về đúng tài khoản ngân hàng đã thanh toán, không thu thêm phí ẩn.": "Refund requests are reviewed and reconciled by our operations team against VietQR / PayOS records and transferred back to the original paying bank account with zero hidden fees.",
 };
