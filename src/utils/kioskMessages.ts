@@ -121,6 +121,83 @@ const messages = {
     "SmartLocker 안전 규정 및 베트남 법률에 따라 이상 징후, 악취, 누수 또는 장기 연체 시 관리자는 관계 기관과 협력하여 보관함을 점검하거나 봉인할 수 있습니다.",
     "根据 SmartLocker 安全规定及越南法律，如发现异常迹象、异味、泄漏或严重逾期，管理方有权配合主管部门检查或封存柜位。"
   ],
+  "safetyConsentSubtitle": [
+    "Vui lòng đọc kỹ quy định an toàn và xác nhận trước khi mở tủ gửi hành lý",
+    "Please review the safety rules and confirm before opening a locker",
+    "ロッカーを開ける前に安全規定をご確認の上、同意してください",
+    "보관함을 열기 전에 안전 규정을 확인하고 동의해 주세요",
+    "开柜寄存前请仔细阅读安全须知并勾选确认"
+  ],
+  "consentPrefix": [
+    "Tôi cam kết hành lý không chứa hàng cấm/nguy hiểm theo quy định pháp luật Việt Nam và đồng ý với ",
+    "I confirm my luggage contains no prohibited/dangerous items under Vietnamese law and agree to SmartLocker's ",
+    "荷物にベトナム法で禁止された危険物等が含まれないことを誓約し、SmartLockerの",
+    "수하물에 베트남 법률상 금지·위험 물품이 포함되지 않음을 확약하며 SmartLocker의 ",
+    "本人承诺行李中不含越南法律规定的违禁/危险物品，并同意 SmartLocker 的"
+  ],
+  "termsLink": [
+    "Điều khoản dịch vụ",
+    "Terms of Service",
+    "利用規約",
+    "서비스 이용약관",
+    "服务条款"
+  ],
+  "consentAnd": [
+    " và ",
+    " and ",
+    "および",
+    " 및 ",
+    "及"
+  ],
+  "privacyLink": [
+    "Chính sách bảo mật",
+    "Privacy Policy",
+    "プライバシーポリシー",
+    "개인정보 처리방침",
+    "隐私政策"
+  ],
+  "consentSuffix": [
+    " của SmartLocker.",
+    ".",
+    "に同意します。",
+    "에 동의합니다.",
+    "。"
+  ],
+  "back": [
+    "Quay lại",
+    "Back",
+    "戻る",
+    "뒤로",
+    "返回"
+  ],
+  "continue": [
+    "Tiếp tục",
+    "Continue",
+    "次へ進む",
+    "계속하기",
+    "继续"
+  ],
+  "closeModal": [
+    "Đóng",
+    "Close",
+    "閉じる",
+    "닫기",
+    "关闭"
+  ],
+  "termsContent": [
+    "1. Khách hàng chịu hoàn toàn trách nhiệm pháp lý đối với toàn bộ vật phẩm gửi trong tủ SmartLocker.\n2. Tuyệt đối không gửi vũ khí, chất cháy nổ, ma túy, hàng cấm theo pháp luật Việt Nam, thực phẩm tươi sống hoặc vật phẩm dễ rò rỉ/mùi nặng.\n3. Ban quản lý có quyền kiểm tra, mở khẩn cấp hoặc phối hợp cơ quan chức năng xử lý nếu phát hiện dấu hiệu mất an toàn hoặc quá hạn lưu trữ theo quy định (72 giờ).\n4. Thanh toán đầy đủ phí thuê và phụ phí quá hạn (nếu có) trước khi nhận lại hành lý.",
+    "1. Users bear full legal responsibility for all items stored inside SmartLocker compartments.\n2. Weapons, explosives, narcotics, illegal goods under Vietnamese law, perishables, and leaking/odorous items are strictly prohibited.\n3. Management reserves the right to inspect, perform emergency unlock, or coordinate with authorities in case of safety anomalies or severe overdue (72 hours).\n4. All rental and applicable overdue fees must be settled prior to retrieval.",
+    "1. 利用者はロッカー内のすべての預け入れ品について法的責任を負います。\n2. 武器、爆発物、麻薬、ベトナム法上の違法物品、生鮮品、液漏れ・悪臭の恐れがある物品の保管は厳禁です。\n3. 安全上の異常や規定超過（72時間）が確認された場合、管理者は緊急解錠・確認・関係機関との連携を行う権利を有します。\n4. 取り出し前に利用料金および超過料金（該当する場合）の精算が必要です。",
+    "1. 이용자는 보관함에 보관된 모든 물품에 대해 전적인 법적 책임을 집니다.\n2. 무기, 폭발물, 마약, 베트남 법률상 금지 물품, 신선식품 및 누수·악취 우려 물품 보관은 엄격히 금지됩니다.\n3. 안전 이상 징후 또는 규정 초과(72시간) 발생 시 관리자는 긴급 개방 및 관계 기관 협조 조치를 취할 수 있습니다.\n4. 물품 회수 전 대여 요금 및 연체료(해당 시)를 정산해야 합니다.",
+    "1. 用户须对存入 SmartLocker 柜内的所有物品承担全部法律责任。\n2. 严禁存放武器、易燃易爆品、毒品、越南法律禁止物品以及生鲜、易漏液或有强烈异味的物品。\n3. 如发现安全异常或逾期超过规定时间（72小时），管理方有权开柜检查并配合有关部门处理。\n4. 取件前须结清全部租用费用及逾期费用（如有）。"
+  ],
+  "privacyContent": [
+    "1. SmartLocker thu thập dữ liệu phiên giao dịch (mã đặt tủ, thời gian đóng/mở cửa, nhật ký xác thực cam kết an toàn) nhằm bảo vệ tài sản và đảm bảo vận hành trạm.\n2. Camera an ninh khu vực Kiosk chỉ phục vụ mục đích an ninh, xử lý sự cố và xác minh bàn giao đồ.\n3. Dữ liệu cá nhân (số điện thoại, email) được mã hóa, bảo mật và không chia sẻ cho bên thứ ba ngoại trừ trường hợp có yêu cầu hợp pháp từ cơ quan chức năng.",
+    "1. SmartLocker records session data (booking code, door open/close timestamps, safety consent audit logs) to protect belongings and ensure station security.\n2. Kiosk area security cameras are used solely for safety, incident resolution, and handover verification.\n3. Personal data (phone, email) is encrypted and never shared with third parties except when legally required by authorities.",
+    "1. SmartLockerは資産保護および安全運用のため、取引セッション情報（予約番号、開閉履歴、安全誓約ログ）を記録します。\n2. キオスク周辺の防犯カメラは安全確保・障害対応・引き渡し確認のみに使用されます。\n3. 個人情報（電話番号・メール等）は暗号化して保護され、法令に基づく要請がある場合を除き第三者に提供されません。",
+    "1. SmartLocker는 자산 보호와 안전한 운영을 위해 거래 기록(예약 번호, 문 개폐 시각, 안전 확약 로그)을 저장합니다.\n2. 키오스크 주변 보안 카메라는 안전 유지, 장애 처리 및 물품 인계 확인 목적으로만 사용됩니다.\n3. 개인정보(전화번호, 이메일)는 암호화되어 보호되며, 법적 요구가 있는 경우를 제외하고 제3자에게 제공되지 않습니다.",
+    "1. SmartLocker 记录交易会话信息（订单号、开关门时间、安全承诺审计日志）以保障财物及站点安全。\n2. 自助终端区域监控仅用于安全防护、故障处理及取件核验。\n3. 个人资料（手机号、邮箱）经加密保护，除依法配合主管部门外绝不向第三方共享。"
+  ],
   "chooseAction": [
     "Chọn thao tác để bắt đầu",
     "Select an action to begin",

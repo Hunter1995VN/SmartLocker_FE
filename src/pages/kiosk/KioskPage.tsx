@@ -26,7 +26,7 @@ import {
   type KioskLanguage
 } from '../../utils/kioskI18n';
 
-type KioskStep = 'WELCOME' | 'IDLE' | 'AUTH' | 'LOCKER_ACTIVE' | 'OVERDUE' | 'SUCCESS' | 'REVIEW_PENDING' | 'WALK_IN';
+type KioskStep = 'WELCOME' | 'IDLE' | 'SAFETY_CONSENT' | 'AUTH' | 'LOCKER_ACTIVE' | 'OVERDUE' | 'SUCCESS' | 'REVIEW_PENDING' | 'WALK_IN';
 type OperationMode = 'CHECK_IN' | 'CHECK_OUT';
 type AuthMethod = 'QR' | 'ACCESS_CODE';
 
@@ -98,7 +98,6 @@ export default function KioskPage() {
 
   // Prohibited items consent for CHECK_IN
   const [depositConsentAccepted, setDepositConsentAccepted] = useState<boolean>(false);
-  const [consentErrorHighlight, setConsentErrorHighlight] = useState<boolean>(false);
 
   // Success auto-return countdown timer
   const [successCountdown, setSuccessCountdown] = useState<number>(6);
@@ -291,9 +290,9 @@ export default function KioskPage() {
     setStep('IDLE');
   };
 
-  // Inactivity auto-reset for public kiosk screens (IDLE / AUTH / OVERDUE / WALK_IN)
+  // Inactivity auto-reset for public kiosk screens (IDLE / SAFETY_CONSENT / AUTH / OVERDUE / WALK_IN)
   useEffect(() => {
-    const resetSteps: KioskStep[] = ['IDLE', 'AUTH', 'OVERDUE', 'WALK_IN'];
+    const resetSteps: KioskStep[] = ['IDLE', 'SAFETY_CONSENT', 'AUTH', 'OVERDUE', 'WALK_IN'];
     if (!resetSteps.includes(step)) {
       setInactivitySecondsLeft(INACTIVITY_TIMEOUT_SEC);
       return;
@@ -338,7 +337,6 @@ export default function KioskPage() {
     setWalkInPin('');
     setOfflineNotice('');
     setDepositConsentAccepted(false);
-    setConsentErrorHighlight(false);
     setLang('VI');
     setStep('WELCOME');
     setAccessCode('');
@@ -362,7 +360,6 @@ export default function KioskPage() {
   ) => {
     if (submittingRef.current) return;
     if (opMode === 'CHECK_IN' && !depositConsentAccepted && !consentConfirmedFromWalkIn) {
-      setConsentErrorHighlight(true);
       setErrorMessage(x('prohibitedConsentRequired'));
       if (soundEnabled) sounds.playWarningAlert();
       return;
@@ -767,11 +764,10 @@ export default function KioskPage() {
                     onClick={() => {
                       if (soundEnabled) sounds.playKeypadTap();
                       setOpMode(mode);
-                      setStep('AUTH');
                       setErrorMessage('');
                       setDepositConsentAccepted(false);
-                      setConsentErrorHighlight(false);
                       setAuthMethod('QR');
+                      setStep(mode === 'CHECK_IN' ? 'SAFETY_CONSENT' : 'AUTH');
                     }}
                     style={{ animationDelay: `${index * 80}ms` }}
                     className={`kiosk-enter group relative overflow-hidden p-6 rounded-[28px] border-2 transition-all duration-200 flex flex-col items-start justify-center gap-6 text-left cursor-pointer active:scale-[0.98] hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-4 ${
@@ -837,7 +833,34 @@ export default function KioskPage() {
         )}
 
         {/* =========================================================================
-            STATE 2: AUTHENTICATION (SCANNER & VAULT KEYPAD)
+            STATE 1.5: SAFETY NOTICE & TERMS CONSENT (STEP 1 FOR CHECK_IN)
+           ========================================================================= */}
+        {step === 'SAFETY_CONSENT' && (
+          <ProhibitedItemsNotice
+            lang={lang}
+            mode="step"
+            checked={depositConsentAccepted}
+            onChange={(val) => {
+              setDepositConsentAccepted(val);
+              if (val) setErrorMessage('');
+            }}
+            onBack={() => {
+              if (soundEnabled) sounds.playKeypadTap();
+              setErrorMessage('');
+              setStep('IDLE');
+            }}
+            onContinue={() => {
+              if (soundEnabled) sounds.playKeypadTap();
+              setErrorMessage('');
+              setAuthMethod('QR');
+              setStep('AUTH');
+            }}
+            outdoorMode={outdoorMode}
+          />
+        )}
+
+        {/* =========================================================================
+            STATE 2: AUTHENTICATION (SCANNER & VAULT KEYPAD - STEP 2)
            ========================================================================= */}
         {step === 'AUTH' && (
           <div className={`kiosk-enter w-full max-w-lg border rounded-[28px] p-5 shadow-xl relative my-auto max-h-full overflow-y-auto ${
@@ -889,25 +912,6 @@ export default function KioskPage() {
                 </button>
               ))}
             </div>
-
-            {opMode === 'CHECK_IN' && (
-              <div className="mb-4">
-                <ProhibitedItemsNotice
-                  lang={lang}
-                  mode="consent"
-                  checked={depositConsentAccepted}
-                  onChange={(val) => {
-                    setDepositConsentAccepted(val);
-                    if (val) {
-                      setConsentErrorHighlight(false);
-                      setErrorMessage('');
-                    }
-                  }}
-                  outdoorMode={outdoorMode}
-                  highlightError={consentErrorHighlight}
-                />
-              </div>
-            )}
 
             {authMethod === 'QR' && (
               <div key="qr" className="kiosk-enter flex flex-col items-center gap-3">
@@ -1233,7 +1237,7 @@ export default function KioskPage() {
           : 'bg-[#101622] border-slate-800/80 text-slate-400'
       }`}>
         <span>SmartLocker</span>
-        {['IDLE', 'AUTH', 'OVERDUE', 'WALK_IN'].includes(step) && inactivitySecondsLeft <= 20 && (
+        {['IDLE', 'SAFETY_CONSENT', 'AUTH', 'OVERDUE', 'WALK_IN'].includes(step) && inactivitySecondsLeft <= 20 && (
           <span className="font-mono font-bold text-amber-600">
             {x('autoResetIn').replace('{s}', String(inactivitySecondsLeft))}
           </span>
