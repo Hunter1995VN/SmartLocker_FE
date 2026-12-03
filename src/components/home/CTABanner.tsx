@@ -17,7 +17,7 @@ const CTABanner = ({ onNavigate }: CTABannerProps) => {
   return (
     <>
       {/* CTA Banner Section */}
-      <section className="py-20 md:py-28 relative overflow-hidden">
+      <section className="py-14 md:py-20 relative overflow-hidden">
         {/* Background */}
  <div className="absolute inset-0 bg-primary-container"></div>
         

@@ -77,13 +77,13 @@ const Hero = () => {
   return (
     <>
       {/* Hero Section - Improved */}
- <section className="relative pt-12 pb-20 md:pt-20 md:pb-32 overflow-hidden bg-surface-bright">
+      <section className="relative pt-10 pb-14 md:pt-14 md:pb-20 overflow-hidden bg-surface-bright">
         {/* Layered Background Effects */}
         <div className="absolute inset-0 grid-pattern opacity-30 -z-10"></div>
         
         <div className="max-w-7xl mx-auto px-4 md:px-8">
           {/* Top Badges & Main Copy */}
-          <div className="max-w-5xl mx-auto text-center mb-12">
+          <div className="max-w-5xl mx-auto text-center mb-9">
             {/* Headline */}
             <h1 className="max-w-5xl mx-auto text-3xl sm:text-4xl md:text-[44px] lg:text-[52px] xl:text-6xl font-bold text-on-surface tracking-tight mb-6 leading-[1.15]">
               <span className="sm:whitespace-nowrap block">{t('Gửi Hành Lý Thông Minh 24/7 —')}</span>
@@ -115,25 +115,25 @@ const Hero = () => {
 
           {/* Floating Quick Booking & Search Bar Widget */}
           <div 
-            className="max-w-6xl mx-auto bg-white rounded-3xl border border-outline-variant/50 shadow-elevation-4 p-6 md:p-8 relative z-20 hover-lift"
+            className="max-w-6xl mx-auto bg-white rounded-2xl border border-outline-variant/50 shadow-elevation-3 p-5 md:p-6 relative z-20 hover-lift"
             id="booking-widget"
           >
-            <div className="flex items-center gap-2 mb-5">
+            <div className="flex items-center gap-2 mb-4">
               <MapPinned className="w-5 h-5 text-primary" />
               <h2 className="text-base font-bold text-on-surface">{t('Tìm tủ trống gần bạn')}</h2>
               <span className="text-xs text-secondary">{t('(theo vị trí thời gian thực)')}</span>
             </div>
 
-            <form className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5 items-end" onSubmit={(e) => { e.preventDefault(); handleSearch(); }}>
+            <form className="grid grid-cols-1 md:grid-cols-12 gap-3.5 md:gap-4 items-end" onSubmit={(e) => { e.preventDefault(); handleSearch(); }}>
               {/* Input 1: Location Dropdown */}
-              <div className="md:col-span-4 flex flex-col gap-2">
+              <div className="md:col-span-4 flex flex-col gap-1.5">
                 <label htmlFor="hero-station" className="text-xs font-bold text-on-surface uppercase tracking-wider flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-primary" />
                   {t('Chọn trạm gửi')}
                 </label>
                 <div className="relative">
                   <select 
-                    className="w-full h-14 bg-surface-container-low/40 border border-outline-variant/60 rounded-xl px-4 pr-10 text-on-surface text-sm font-semibold focus:ring-2 focus:ring-primary-container focus:border-primary-container outline-none transition-all cursor-pointer appearance-none hover:border-primary/40"
+                    className="w-full h-12 bg-surface-container-low/40 border border-outline-variant/60 rounded-xl px-3.5 pr-10 text-on-surface text-sm font-semibold focus:ring-2 focus:ring-primary-container focus:border-primary-container outline-none transition-all cursor-pointer appearance-none hover:border-primary/40"
                     id="hero-station"
                     value={selectedStation}
                     onChange={(e) => setSelectedStation(e.target.value)}
@@ -148,21 +148,21 @@ const Hero = () => {
               </div>
 
               {/* Input 2: Time Range Selector */}
-              <div className="md:col-span-3 flex flex-col gap-2">
+              <div className="md:col-span-3 flex flex-col gap-1.5">
                 <span className="text-xs font-bold text-on-surface uppercase tracking-wider flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-primary" />
                   {t('Thời gian gửi')}
                 </span>
-                <div className="h-14 bg-surface-container-low/40 border border-outline-variant/60 rounded-xl px-4 flex items-center justify-between text-on-surface text-sm font-semibold">
+                <div className="h-12 bg-surface-container-low/40 border border-outline-variant/60 rounded-xl px-3.5 flex items-center justify-between text-on-surface text-sm font-semibold">
                   <div className="flex items-center gap-2 truncate">
                     <span className="truncate">{t('Hôm nay, 14:00 - 19:00')}</span>
                   </div>
-                  <span className="px-2.5 py-1 text-xs font-bold bg-primary-container/10 text-primary rounded-md shrink-0">5h</span>
+                  <span className="px-2 py-0.5 text-xs font-bold bg-primary-container/10 text-primary rounded-md shrink-0">5h</span>
                 </div>
               </div>
 
               {/* Input 3: Locker Size Selector Pills */}
-              <div className="md:col-span-5 flex flex-col gap-2">
+              <div className="md:col-span-5 flex flex-col gap-1.5">
                 <span className="text-xs font-bold text-on-surface uppercase tracking-wider flex items-center gap-1.5">
                   <Package className="w-3.5 h-3.5 text-primary" />
                   {t('Kích thước ngăn tủ')}
@@ -182,19 +182,19 @@ const Hero = () => {
                         className="peer sr-only"
                       />
                       <div 
-                        className={`relative h-14 rounded-xl border-2 text-center flex flex-col justify-center items-center px-2 transition-all hover:border-primary/40 ${
+                        className={`relative h-12 rounded-xl border-2 text-center flex flex-col justify-center items-center px-2 transition-all hover:border-primary/40 ${
                           size.selected 
                             ? 'border-primary-container bg-primary-container/5 shadow-elevation-1' 
                             : 'border-outline-variant/60 bg-surface-container-low/40'
                         }`}
                       >
                         {size.popular && !size.selected && (
-                          <span className="absolute -top-2 right-2 px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container text-xs font-bold uppercase">Hot</span>
+                          <span className="absolute -top-2 right-2 px-1.5 py-0.5 rounded-full bg-warning-container text-on-warning-container text-[10px] font-bold uppercase">Hot</span>
                         )}
-                        <span className={`font-bold text-sm ${size.selected ? 'text-primary' : 'text-on-surface'}`}>
+                        <span className={`font-bold text-xs sm:text-sm leading-tight ${size.selected ? 'text-primary' : 'text-on-surface'}`}>
                           {size.name} {size.popular && '★'}
                         </span>
-                        <span className="text-xs text-secondary truncate">{size.desc}</span>
+                        <span className="text-[11px] text-secondary truncate leading-tight">{size.desc}</span>
                       </div>
                     </label>
                   ))}
@@ -202,7 +202,7 @@ const Hero = () => {
               </div>
 
               {/* Submit Action Button */}
-              <div className="md:col-span-12 flex flex-col sm:flex-row items-center justify-between pt-5 border-t border-outline-variant/30 gap-4">
+              <div className="md:col-span-12 flex flex-col sm:flex-row items-center justify-between pt-4 border-t border-outline-variant/30 gap-3">
                 <div className="flex items-center gap-2 text-sm font-semibold text-secondary">
                   <span className="relative flex items-center justify-center">
                     <span className="w-2.5 h-2.5 rounded-full bg-tertiary-container"></span>
@@ -212,9 +212,9 @@ const Hero = () => {
                 </div>
                 <button 
                   type="submit"
-                  className="w-full sm:w-auto px-8 h-14 bg-primary-container hover:bg-on-primary-fixed-variant active:bg-on-primary-fixed-variant text-on-primary rounded-xl text-base font-bold flex items-center justify-center gap-2 shadow-elevation-2 hover:shadow-elevation-3 transition-all active:scale-[0.98] cursor-pointer"
+                  className="w-full sm:w-auto px-7 h-12 bg-primary-container hover:bg-on-primary-fixed-variant active:bg-on-primary-fixed-variant text-on-primary rounded-xl text-sm sm:text-base font-bold flex items-center justify-center gap-2 shadow-elevation-2 hover:shadow-elevation-3 transition-all active:scale-[0.98] cursor-pointer"
                 >
-                  <Search className="w-5 h-5" />
+                  <Search className="w-4 h-4" />
                   <span>{t('Tìm tủ trống ngay')}</span>
                 </button>
               </div>
@@ -222,7 +222,7 @@ const Hero = () => {
           </div>
 
           {/* Trust Bar Below Widget */}
-          <div className="max-w-6xl mx-auto mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-secondary">
+          <div className="max-w-6xl mx-auto mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-2.5 text-sm text-secondary">
             <div className="flex items-center gap-2">
               <QrCode className="w-4 h-4 text-primary" />
               <span>{t('Mở tức thì với QR Code')}</span>
@@ -242,25 +242,25 @@ const Hero = () => {
           </div>
 
           {/* Hero Visual Showcase */}
-          <div className="mt-16 max-w-6xl mx-auto">
-            <div className="relative rounded-3xl overflow-hidden bg-white border border-outline-variant/40 shadow-elevation-4">
-              <div className="relative aspect-video max-h-[560px]">
+          <div className="mt-10 max-w-6xl mx-auto">
+            <div className="relative rounded-2xl overflow-hidden bg-white border border-outline-variant/40 shadow-elevation-3">
+              <div className="relative h-[280px] sm:h-[320px] md:h-[350px]">
                 {/* Hero Image Placeholder với thiết kế đẹp */}
- <div className="absolute inset-0 bg-primary-container">
+                <div className="absolute inset-0 bg-primary-container">
                   {/* Decorative circles */}
                   <div className="absolute top-10 left-10 w-40 h-40 rounded-full bg-white/10 blur-2xl"></div>
                   <div className="absolute bottom-10 right-10 w-60 h-60 rounded-full bg-white/5 blur-3xl"></div>
                   <div className="absolute inset-0 dot-pattern opacity-20"></div>
                   
                   {/* Content overlay */}
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-white p-8">
-                    <div className="w-32 h-32 rounded-3xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center mb-6 shadow-2xl">
-                      <Package className="w-16 h-16" />
+                  <div className="absolute inset-0 flex flex-col items-center justify-center text-white p-6">
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center mb-4 shadow-xl">
+                      <Package className="w-8 h-8 sm:w-10 sm:h-10" />
                     </div>
-                    <h3 className="text-2xl md:text-3xl font-bold mb-2 text-center text-balance">
+                    <h3 className="text-xl md:text-2xl font-bold mb-1.5 text-center text-balance">
                       {t('Trạm tủ thông minh SmartLocker')}
                     </h3>
-                    <p className="text-base md:text-lg text-white/80 text-center max-w-md">
+                    <p className="text-sm md:text-base text-white/80 text-center max-w-md">
                       {t('Hệ thống kiosk hiện đại đặt tại các điểm nóng du lịch & giao thông công cộng')}
                     </p>
                   </div>
