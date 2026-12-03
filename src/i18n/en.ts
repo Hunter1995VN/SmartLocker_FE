@@ -1294,4 +1294,11 @@ export const EN: Record<string, string> = {
   "để đến lấy hành lý.": "to retrieve your luggage.",
   "Hỗ trợ 24/7, kể cả ngày lễ": "24/7 support, including holidays",
   "Khi cửa tủ không mở, mất mã PIN hoặc cần lấy đồ khẩn cấp, hãy gọi hotline và đọc mã đơn (dạng BK…).": "If the locker door fails to open, you lose your PIN, or need urgent pickup, call our hotline and provide your booking code (BK…).",
+  "Lọc theo số sao": "Filter by rating",
+  "Sắp xếp:": "Sort by:",
+  "Mới nhất": "Newest",
+  "Sao cao nhất": "Highest rated",
+  "Cũ nhất": "Oldest",
+  "Chưa có đánh giá {n} sao.": "No {n}-star reviews yet.",
+  "Xem tất cả đánh giá": "Show all reviews",
 };
