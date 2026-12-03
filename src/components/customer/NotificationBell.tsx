@@ -121,15 +121,34 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         };
     }, [loadNotifications]);
 
+    const closeDropdown = useCallback(() => {
+        setOpen(false);
+        setItems((prev) => prev.map((x) => (x.isRead ? x : { ...x, isRead: true })));
+        setUnreadCount(0);
+    }, []);
+
     useEffect(() => {
         const onClickOutside = (e: MouseEvent) => {
             if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-                setOpen(false);
+                closeDropdown();
             }
         };
         document.addEventListener('mousedown', onClickOutside);
         return () => document.removeEventListener('mousedown', onClickOutside);
-    }, []);
+    }, [closeDropdown]);
+
+    const handleToggleOpen = async () => {
+        if (open) {
+            closeDropdown();
+            return;
+        }
+        setOpen(true);
+        await loadNotifications(true);
+        // Opening the bell means the user is reading their feed:
+        // clear badge & persist read state in DB while keeping unread dots visible until dropdown closes.
+        setUnreadCount(0);
+        notificationService.markAllAsRead().catch(() => {});
+    };
 
     const handleItemClick = async (item: NotificationItem) => {
         if (!item.isRead) {
@@ -137,7 +156,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
             setUnreadCount((c) => Math.max(0, c - 1));
             notificationService.markAsRead(item.id).catch(() => {});
         }
-        setOpen(false);
+        closeDropdown();
 
         const link = item.deepLink || '';
         if (link.startsWith('/booking-detail')) {
@@ -172,11 +191,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         <div className="relative" ref={containerRef}>
             <button
                 type="button"
-                onClick={() => {
-                    const next = !open;
-                    setOpen(next);
-                    if (next) void loadNotifications(true);
-                }}
+                onClick={() => void handleToggleOpen()}
                 aria-label={t('Thông báo')}
                 aria-expanded={open}
                 className={`relative p-2 rounded-xl border transition-all cursor-pointer ${
