@@ -3,6 +3,7 @@
  * Hiển thị toàn bộ nội dung trang landing page
  */
 import Header from '../components/layout/Header';
+import CustomerHeader from '../components/layout/CustomerHeader';
 import Hero from '../components/home/Hero';
 import Stations from '../components/home/Stations';
 import HowItWorks from '../components/home/HowItWorks';
@@ -16,15 +17,22 @@ type ViewMode = 'login' | 'register' | 'verify-otp' | 'forgot-password';
 
 interface HomepageProps {
     onNavigate: (mode: ViewMode) => void;
+    onCustomerNavigate?: (page: string, data?: any) => void;
+    onLogout?: () => void;
     onReviewLogin: (page: number) => void;
     initialReviewPage?: number;
 }
 
-const Homepage = ({ onNavigate, onReviewLogin, initialReviewPage }: HomepageProps) => {
+const Homepage = ({ onNavigate, onCustomerNavigate, onLogout, onReviewLogin, initialReviewPage }: HomepageProps) => {
+  const isLoggedIn = Boolean(localStorage.getItem('smartlocker_user'));
   return (
     <div className="min-h-screen bg-background text-on-surface antialiased flex flex-col">
-      {/* Header Navigation */}
-      <Header onNavigate={onNavigate} />
+      {/* Header Navigation: keep logged-in CustomerHeader when viewing reviews while signed in */}
+      {isLoggedIn && onCustomerNavigate ? (
+        <CustomerHeader currentPage="dashboard" onNavigate={onCustomerNavigate} onLogout={onLogout} />
+      ) : (
+        <Header onNavigate={onNavigate} />
+      )}
       
       {/* Main Content */}
       <main className="flex-1">
