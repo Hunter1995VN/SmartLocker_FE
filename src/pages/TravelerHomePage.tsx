@@ -217,7 +217,7 @@ export default function TravelerHomePage({ onLogout, onNavigateLogin, onNavigate
                                 <a
                                     key={link.label}
                                     href={link.href}
-                                    className={`px-4 py-2 text-sm font-semibold rounded-lg transition-colors ${
+                                    className={`px-3 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                                         link.active
                                             ? 'bg-blue-50 text-blue-700'
                                             : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
@@ -229,10 +229,10 @@ export default function TravelerHomePage({ onLogout, onNavigateLogin, onNavigate
                         </nav>
 
                         {/* Right actions */}
-                        <div className="flex items-center gap-2 md:gap-3">
+                        <div className="flex items-center gap-2 md:gap-3 shrink-0">
                             {/* Live status pill */}
-                            <div className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-                                <span className="relative flex items-center justify-center">
+                            <div className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold whitespace-nowrap shrink-0">
+                                <span className="relative flex items-center justify-center shrink-0">
                                     <span className="w-2 h-2 rounded-full bg-emerald-500" />
                                     <span className="absolute w-2 h-2 rounded-full bg-emerald-500 animate-ping opacity-75" />
                                 </span>
@@ -240,7 +240,7 @@ export default function TravelerHomePage({ onLogout, onNavigateLogin, onNavigate
                             </div>
 
                             {/* Language pill */}
-                            <button className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 text-gray-500 hover:text-gray-900 hover:bg-gray-50 transition-all text-xs font-bold">
+                            <button className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 text-gray-500 hover:text-gray-900 hover:bg-gray-50 transition-all text-xs font-bold whitespace-nowrap shrink-0">
                                 <span className="text-base leading-none">🇻🇳</span>
                                 <span>VND</span>
                                 <span className="text-gray-300">|</span>
@@ -250,7 +250,7 @@ export default function TravelerHomePage({ onLogout, onNavigateLogin, onNavigate
                             {/* Đăng nhập */}
                             <button
                                 onClick={() => onNavigateLogin?.()}
-                                className="hidden md:inline-flex text-gray-600 hover:text-gray-900 px-4 py-2 text-sm font-semibold transition-colors rounded-lg hover:bg-gray-50"
+                                className="hidden md:inline-flex items-center text-gray-600 hover:text-gray-900 px-3 py-2 text-sm font-semibold transition-colors rounded-lg hover:bg-gray-50 whitespace-nowrap shrink-0"
                             >
                                 {t('Đăng nhập')}
                             </button>
@@ -258,7 +258,7 @@ export default function TravelerHomePage({ onLogout, onNavigateLogin, onNavigate
                             {/* Đặt tủ ngay */}
                             <button
                                 onClick={() => onNavigateRegister?.()}
-                                className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 sm:px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm hover:shadow-md transition-all duration-200"
+                                className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 sm:px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm hover:shadow-md transition-all duration-200 whitespace-nowrap shrink-0"
                             >
                                 <Zap className="w-4 h-4 hidden sm:block" />
                                 <span>{t('Đặt tủ ngay')}</span>

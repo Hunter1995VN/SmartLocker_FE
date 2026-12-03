@@ -115,8 +115,8 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
   const rawBayCode = booking?.lockerCode;
   const isLockerAssigned = Boolean(rawBayCode);
   const bayCode = isLockerAssigned
-    ? `Locker ${rawBayCode}`
-    : `Auto-assigned at Kiosk (Size ${size})`;
+    ? t('Ngăn tủ {code}', { code: rawBayCode ?? '' })
+    : t('Tự động gán tại Kiosk (Cỡ {size})', { size });
 
   // Realtime tick timer every second so hold & storage countdown update live
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
@@ -226,11 +226,11 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
         : `${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
       return {
         isHoldPeriod: true,
-        remainingText: `Mở khóa sau ${countdown}`,
+        remainingText: t('Mở khóa sau {countdown}', { countdown }),
         remainingMinutes: Math.max(1, Math.ceil(waitMs / 60000)),
         progress: 0,
-        startedText: `Giờ hẹn: ${startTimeLabel}`,
-        expiresText: `Mở khóa lúc ${startTimeLabel}`,
+        startedText: t('Giờ hẹn: {time}', { time: startTimeLabel }),
+        expiresText: t('Mở khóa lúc {time}', { time: startTimeLabel }),
         holdMinutes: mins,
       };
     }
@@ -255,11 +255,11 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
 
       return {
         isHoldPeriod: true,
-        remainingText: holdRemaining > 0 ? `${minutes}m ${seconds}s remaining` : 'Hold expired',
+        remainingText: holdRemaining > 0 ? t('Còn {m}p {s}s', { m: minutes, s: seconds }) : t('Hết thời gian giữ chỗ'),
         remainingMinutes: Math.max(0, Math.round(holdRemaining / 60000)),
         progress: holdProgress,
-        startedText: 'Booking confirmed',
-        expiresText: `Hold until ${holdExpiresText}`,
+        startedText: t('Đã xác nhận đặt tủ'),
+        expiresText: t('Giữ chỗ đến {time}', { time: holdExpiresText }),
         holdMinutes: minutes,
       };
     }
@@ -274,7 +274,7 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
     const expiresText = new Date(endTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + new Date(endTime).toLocaleDateString('vi-VN');
 
     if (now >= endTime) {
-      return { isHoldPeriod: false, remainingText: '0m remaining (Overdue)', remainingMinutes: 0, progress: 100, startedText, expiresText };
+      return { isHoldPeriod: false, remainingText: t('0p còn lại (Quá hạn)'), remainingMinutes: 0, progress: 100, startedText, expiresText };
     }
 
     const total = Math.max(1, endTime - startTime);
@@ -287,7 +287,7 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
 
     return {
       isHoldPeriod: false,
-      remainingText: `${hours}h ${minutes}m remaining`,
+      remainingText: t('Còn {h}g {m}p', { h: hours, m: minutes }),
       remainingMinutes: Math.max(0, Math.ceil(remaining / 60000)),
       progress,
       startedText,
@@ -479,8 +479,8 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
                   </div>
                   <p className="text-sm text-on-surface-variant">
                     {isLockerAssigned
-                      ? `Present this QR code to the Kiosk optical scanner or enter the passcode below to release ${bayCode}.`
-                      : `Present this QR code to the Kiosk optical scanner or enter the 8-digit passcode below on the touchpad to automatically assign your locker (Size ${size}) and release the door.`}
+                      ? t('Đưa mã QR này vào đầu đọc quang học tại Kiosk hoặc nhập mã PIN bên dưới để mở {bayCode}.', { bayCode })
+                      : t('Đưa mã QR này vào đầu đọc quang học tại Kiosk hoặc nhập mã PIN 8 số bên dưới trên bàn phím để hệ thống tự gán ngăn tủ (Cỡ {size}) và mở cửa.', { size })}
                   </p>
                 </div>
                 <div className="hidden sm:flex items-center gap-1 text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full text-xs font-semibold">
@@ -549,7 +549,7 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
                 {/* Real-time Refresh Pulse Indicator */}
                 <div className="inline-flex items-center gap-2 px-3 py-1 bg-surface-container-low rounded-full text-xs font-medium text-secondary">
                   <span className="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span>
-                  <span>{t('Mã đổi sau')} <strong className="text-on-surface">{tokenSeconds}s</strong> (Anti-screenshot security)</span>
+                  <span>{t('Mã đổi sau')} <strong className="text-on-surface">{tokenSeconds}s</strong> {t('(Bảo mật chống chụp màn hình)')}</span>
                 </div>
               </div>
 
@@ -577,7 +577,7 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
                     {copied ? (
                       <>
                         <Check className="w-4 h-4 text-emerald-600" />
-                        <span className="text-emerald-700 font-bold">Copied!</span>
+                        <span className="text-emerald-700 font-bold">{t('Đã sao chép!')}</span>
                       </>
                     ) : (
                       <>
