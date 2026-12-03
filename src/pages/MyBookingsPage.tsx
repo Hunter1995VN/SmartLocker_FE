@@ -368,10 +368,10 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                       <div className="h-4 w-px bg-slate-200 hidden sm:block"></div>
                       {/* Compartment Details */}
                       <h3 className="text-lg text-slate-900 font-bold">
-                        {booking.lockerCode ? `Locker ${booking.lockerCode}` : `Auto-assigned at Kiosk (Size ${booking.size})`}
+                        {booking.lockerCode ? t('Ngăn tủ {code}', { code: booking.lockerCode }) : t('Tự động gán tại Kiosk (Cỡ {size})', { size: booking.size })}
                       </h3>
                       <span className="text-xs text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-md font-semibold">
-                        {booking.size === 'S' ? 'Small' : booking.size === 'M' ? 'Medium' : 'Large'} Size
+                        {booking.size === 'S' ? t('Cỡ nhỏ (S)') : booking.size === 'M' ? t('Cỡ vừa (M)') : t('Cỡ lớn (L)')}
                       </span>
                     </div>
                     {/* Booking ID */}
@@ -423,7 +423,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                     <div className="md:col-span-4 space-y-3 md:border-l md:border-r border-outline-variant/30 md:px-5">
                       <div className="flex items-center justify-between">
                         <p className="text-xs uppercase tracking-wider text-secondary font-bold">
-                          {booking.status === 'CONFIRMED' ? 'Hold Reservation' : 'Session Timeline'}
+                          {booking.status === 'CONFIRMED' ? t('Giữ chỗ trước khi gửi') : t('Thời gian lưu trữ')}
                         </p>
                         <span className={`text-xs font-bold px-2 py-0.5 rounded ${
                           booking.status === 'CONFIRMED'
@@ -445,7 +445,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                             <p className="text-sm text-slate-900 font-semibold">
                               {new Date(parseServerTime(booking.checkedInAt || booking.startAt)).toLocaleString('vi-VN')} – {new Date(parseServerTime(booking.endAt)).toLocaleString('vi-VN')}
                             </p>
-                            <p className="text-sm text-secondary">{booking.durationHours} Hours Storage</p>
+                            <p className="text-sm text-secondary">{t('{n} giờ gửi đồ', { n: booking.durationHours ?? 1 })}</p>
                           </>
                         )}
                       </div>
@@ -844,7 +844,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                     <div className="flex items-center justify-between">
                       <span className="text-secondary font-medium">{t('Trạng thái')}</span>
                       <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${isRefunded ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-800'}`}>
-                        {isRefunded ? 'CANCELLED & REFUNDED' : 'CANCELLED (NO REFUND)'}
+                        {isRefunded ? t('ĐÃ HỦY & HOÀN TIỀN') : t('ĐÃ HỦY (KHÔNG HOÀN TIỀN)')}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
@@ -854,7 +854,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                     <div className="flex items-center justify-between">
                       <span className="text-secondary font-medium">{t('Hình thức đặt')}</span>
                       <span className="font-semibold text-slate-900">
-                        {hoursBeforeStart <= 0.1 ? 'Store Right Now' : 'Schedule in Advance'}
+                        {hoursBeforeStart <= 0.1 ? t('Gửi ngay') : t('Đặt lịch trước')}
                       </span>
                     </div>
                   </div>

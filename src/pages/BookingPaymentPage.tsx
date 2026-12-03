@@ -82,7 +82,7 @@ const BookingPaymentPage: React.FC<BookingPaymentPageProps> = ({ onNavigate, boo
         stationId: bookingData?.stationId,
         size: bookingData?.size || size,
         duration: bookingData?.duration || duration,
-        bookingMode: bookingData?.bookingMode || (bookingData?.storageDate === 'Right Now' ? 'NOW' : 'SCHEDULE'),
+        bookingMode: bookingData?.bookingMode || (bookingData?.storageDate === 'Right Now' || bookingData?.storageDate === t('Ngay bây giờ') ? 'NOW' : 'SCHEDULE'),
         dropOffDate: bookingData?.dropOffDate,
         dropOffTime: bookingData?.dropOffTime || dropOffTime,
       }

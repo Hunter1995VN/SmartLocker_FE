@@ -34,7 +34,7 @@ import adminPromotionService, {
 } from '../api/adminPromotionService';
 import CustomerHeader from '../components/layout/CustomerHeader';
 import { bookingQuote } from '../utils/bookingQuote';
-import { useT } from '../i18n';
+import { useLanguage, useT } from '../i18n';
 
 interface StationBookingPageProps {
   onNavigate: (page: string, props?: any) => void;
@@ -50,6 +50,7 @@ interface StationBookingPageProps {
 
 const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, stationId, initialBookingData }) => {
     const t = useT();
+    const { lang } = useLanguage();
   const [stationDetail, setStationDetail] = useState<StationDetail | null>(null);
   const { location: userLocation, setLocation: setUserLocation, locating, message: geoMessage, locate } = useUserLocation();
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -193,22 +194,22 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
     setSelectedDuration(num);
   };
 
-  // Formatted date string in English
+  // Formatted date string matching active language
   const now = new Date();
   const isToday = dropOffDate === `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  const dateFormatted = new Date(`${dropOffDate}T00:00:00`).toLocaleDateString('vi-VN', {
+  const dateFormatted = new Date(`${dropOffDate}T00:00:00`).toLocaleDateString(lang === 'EN' ? 'en-US' : 'vi-VN', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
     year: 'numeric'
   });
-  const displayStorageDate = isToday ? `Today, ${dateFormatted}` : dateFormatted;
+  const displayStorageDate = isToday ? t('Hôm nay, {date}', { date: dateFormatted }) : dateFormatted;
 
   const formatTimeStr = (d: Date) => {
     return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false });
   };
   const isDifferentDay = startDateObj.toDateString() !== endDateObj.toDateString();
-  const pickUpDisplay = `${formatTimeStr(endDateObj)} ${isDifferentDay ? '(Next Day)' : '(Today)'}`;
+  const pickUpDisplay = `${formatTimeStr(endDateObj)} ${isDifferentDay ? t('(Ngày hôm sau)') : t('(Hôm nay)')}`;
 
   const basePrices = { S: stationDetail?.priceS ?? 0, M: stationDetail?.priceM ?? 0, L: stationDetail?.priceL ?? 0 };
 
@@ -390,7 +391,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
               <div className="flex flex-col min-w-0">
                 <span className="text-xs uppercase font-bold text-blue-600 tracking-wider">{t('Bước 1 (đang thực hiện)')}</span>
                 <span className="text-sm font-semibold text-slate-900 truncate">
-                  Select Size &amp; Duration
+                  {t('Chọn cỡ tủ & thời lượng')}
                 </span>
               </div>
             </div>
@@ -403,7 +404,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
               <div className="flex flex-col min-w-0">
                 <span className="text-xs uppercase font-bold text-slate-500 tracking-wider">{t('Bước 2')}</span>
                 <span className="text-sm font-semibold text-slate-500 truncate">
-                  PayOS VietQR Payment
+                  {t('Thanh toán PayOS VietQR')}
                 </span>
               </div>
             </div>
@@ -416,7 +417,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
               <div className="flex flex-col min-w-0">
                 <span className="text-xs uppercase font-bold text-slate-500 tracking-wider">{t('Bước 3')}</span>
                 <span className="text-sm font-semibold text-slate-500 truncate">
-                  Unlock Digital Access Key
+                  {t('Nhận mã QR & PIN mở tủ')}
                 </span>
               </div>
             </div>
@@ -582,13 +583,13 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                     <div>
                       <p className="text-xs font-bold text-emerald-800 uppercase tracking-wider">{t('Giờ bắt đầu')}</p>
                       <p className="text-base font-extrabold text-slate-900">
-                        Starts Right Now <span className="text-slate-500 font-normal text-sm">({formatTimeStr(startDateObj)} Today)</span>
+                        {t('Bắt đầu ngay bây giờ')} <span className="text-slate-500 font-normal text-sm">({formatTimeStr(startDateObj)} {t('Hôm nay')})</span>
                       </p>
                       <p className="text-sm text-slate-500 mt-0.5">{t('Chỉ cần chọn thời lượng thuê bên dưới để tiếp tục')}</p>
                     </div>
                   </div>
                   <span className="hidden sm:inline-block text-xs font-bold text-emerald-700 bg-white px-3 py-1 rounded-full border border-emerald-200 shadow-xs">
-                    ⚡ Ready to Deposit
+                    ⚡ {t('Sẵn sàng gửi đồ')}
                   </span>
                 </div>
               ) : (
@@ -629,7 +630,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                     <div className="flex justify-between items-center mb-1">
                       <label className="text-xs font-semibold text-slate-500">{t('Giờ đến (giờ bắt đầu)')}</label>
                       <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
-                        Open: {currentStation.opensAt || '06:00'} - {currentStation.closesAt || '23:00'}
+                        {t('Mở cửa:')} {currentStation.opensAt || '06:00'} - {currentStation.closesAt || '23:00'}
                       </span>
                     </div>
                     <div className="flex items-center justify-between mt-1">
@@ -673,7 +674,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                           : 'bg-white text-slate-600 border border-slate-200 hover:border-blue-400 hover:bg-slate-50'
                       }`}
                     >
-                      {duration} {duration === 1 ? 'Hour' : 'Hours'}
+                      {t('{n} giờ', { n: duration })}
                     </button>
                   ))}
                   
@@ -689,7 +690,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                           if (e.key === 'Enter') handleApplyCustomDuration();
                         }}
                         onBlur={handleApplyCustomDuration}
-                        placeholder="Hours"
+                        placeholder={t('Số giờ')}
                         autoFocus
                         className="w-16 text-sm font-bold text-center outline-none text-blue-600"
                       />
@@ -699,7 +700,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                         onClick={handleApplyCustomDuration}
                         className="text-xs font-bold text-blue-600 hover:text-blue-800 px-2.5 py-1 bg-blue-50 rounded-full cursor-pointer hover:bg-blue-100 transition-colors"
                       >
-                        Done
+                        {t('Xong')}
                       </button>
                     </div>
                   ) : (
@@ -711,7 +712,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                       }}
                       className="px-5 py-2.5 rounded-full text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:border-blue-400 hover:bg-slate-50 flex items-center cursor-pointer transition-all"
                     >
-                      Custom <ArrowRight className="w-3.5 h-3.5 ml-1 text-slate-500" />
+                      {t('Tùy chỉnh')} <ArrowRight className="w-3.5 h-3.5 ml-1 text-slate-500" />
                     </button>
                   )}
                 </div>
@@ -725,14 +726,14 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                     <div>
                       <p className="text-xs font-bold text-amber-800 uppercase tracking-wider">{t('Thời gian giữ chỗ miễn phí')}</p>
                       <p className="text-sm font-extrabold text-slate-900">
-                        30 Minutes to Arrive
+                        {t('30 phút để đến trạm')}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 text-xs font-bold text-blue-700 bg-white px-3.5 py-1.5 rounded-full border border-blue-200 shadow-xs shrink-0">
                     <Timer className="w-3.5 h-3.5 text-blue-600" />
-                    <span>Duration: {selectedDuration} {selectedDuration === 1 ? 'Hour' : 'Hours'}</span>
+                    <span>{t('Thời lượng: {n} giờ', { n: selectedDuration })}</span>
                   </div>
 
                   <div className="flex items-center gap-3">
@@ -776,7 +777,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                   </div>
                 </div>
                 <div className="flex items-center text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
-                  <ShieldCheck className="w-4 h-4 mr-1.5 text-emerald-600" /> Real-time Capacity Sync
+                  <ShieldCheck className="w-4 h-4 mr-1.5 text-emerald-600" /> {t('Đồng bộ sức chứa trực tiếp')}
                 </div>
               </div>
 
@@ -806,7 +807,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                         <Backpack className="w-6 h-6" />
                       </div>
                       <span className={`text-xs font-bold px-2 py-1 rounded ${isSAvailable ? 'text-emerald-700 bg-emerald-50 border border-emerald-200' : 'text-rose-700 bg-rose-50 border border-rose-200'}`}>
-                        {isSAvailable ? `${availS}/${totalS} left` : t('Không khả dụng')}
+                        {isSAvailable ? t('Còn {avail}/{total} ô', { avail: availS, total: totalS }) : t('Không khả dụng')}
                       </span>
                     </div>
                     <h3 className={`text-lg font-bold ${!isSAvailable ? 'text-slate-500' : 'text-slate-900'}`}>{t('Nhỏ (S)')}</h3>
@@ -830,7 +831,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                         !isSAvailable ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : selectedSize === 'S' ? 'bg-blue-600 text-white cursor-pointer shadow-sm shadow-blue-500/30' : 'bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 cursor-pointer'
                       }`}
                     >
-                      {!isSAvailable ? t('Không khả dụng') : selectedSize === 'S' ? 'Selected' : 'Select'}
+                      {!isSAvailable ? t('Không khả dụng') : selectedSize === 'S' ? t('Đã chọn') : t('Chọn cỡ này')}
                     </button>
                   </div>
                 </div>
@@ -855,7 +856,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                     </div>
                   )}
                   <div className="absolute top-0 left-0 bg-amber-400 text-amber-950 text-xs font-bold px-2 py-0.5 rounded-br-lg uppercase z-20">
-                    Most Popular
+                    {t('Phổ biến nhất')}
                   </div>
                   <div className="p-5 flex-grow mt-2 relative z-0">
                     <div className="flex justify-between items-start mb-4">
@@ -863,7 +864,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                         <Package className="w-6 h-6" />
                       </div>
                       <span className={`text-xs font-bold px-2 py-1 rounded ${isMAvailable ? 'text-amber-700 bg-amber-50 border border-amber-200' : 'text-rose-700 bg-rose-50 border border-rose-200'}`}>
-                        {isMAvailable ? `${availM}/${totalM} left` : t('Không khả dụng')}
+                        {isMAvailable ? t('Còn {avail}/{total} ô', { avail: availM, total: totalM }) : t('Không khả dụng')}
                       </span>
                     </div>
                     <h3 className={`text-lg font-bold ${!isMAvailable ? 'text-slate-500' : 'text-slate-900'}`}>{t('Vừa (M)')}</h3>
@@ -887,7 +888,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                         !isMAvailable ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : selectedSize === 'M' ? 'bg-blue-600 text-white cursor-pointer shadow-sm shadow-blue-500/30' : 'bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 cursor-pointer'
                       }`}
                     >
-                      {!isMAvailable ? t('Không khả dụng') : selectedSize === 'M' ? 'Selected' : 'Select'}
+                      {!isMAvailable ? t('Không khả dụng') : selectedSize === 'M' ? t('Đã chọn') : t('Chọn cỡ này')}
                     </button>
                   </div>
                 </div>
@@ -917,7 +918,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                         <Package className="w-6 h-6" />
                       </div>
                       <span className={`text-xs font-bold px-2 py-1 rounded ${isLAvailable ? 'text-emerald-700 bg-emerald-50 border border-emerald-200' : 'text-rose-700 bg-rose-50 border border-rose-200'}`}>
-                        {isLAvailable ? `${availL}/${totalL} left` : t('Không khả dụng')}
+                        {isLAvailable ? t('Còn {avail}/{total} ô', { avail: availL, total: totalL }) : t('Không khả dụng')}
                       </span>
                     </div>
                     <h3 className={`text-lg font-bold ${!isLAvailable ? 'text-slate-500' : 'text-slate-900'}`}>{t('Lớn (L)')}</h3>
@@ -941,7 +942,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                         !isLAvailable ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : selectedSize === 'L' ? 'bg-blue-600 text-white cursor-pointer shadow-sm shadow-blue-500/30' : 'bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 cursor-pointer'
                       }`}
                     >
-                      {!isLAvailable ? t('Không khả dụng') : selectedSize === 'L' ? 'Selected' : 'Select'}
+                      {!isLAvailable ? t('Không khả dụng') : selectedSize === 'L' ? t('Đã chọn') : t('Chọn cỡ này')}
                     </button>
                   </div>
                 </div>
@@ -952,13 +953,24 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
               <h2 className="text-xl font-bold">{t('Các ngăn tủ tại trạm')}</h2>
               <p className="text-sm text-slate-500 my-3">{t('Chọn kích thước S, M hoặc L. Hệ thống gán ngăn đúng kích thước khi check-in, sau khi kiểm tra vé và thiết bị.')}</p>
               <div className="grid gap-3 sm:grid-cols-3">
-                {(stationDetail?.lockers ?? []).map(locker => (
-                  <div key={locker.lockerId} className="rounded-xl border border-slate-200 p-4">
-                    <strong>{locker.lockerCode} · {locker.size}</strong>
-                    <p className="text-sm">{locker.businessStatus} · {locker.healthStatus}</p>
-                    <p className="text-sm">{t('Cửa:')} {locker.doorState} · {locker.connectivityStatus}</p>
-                  </div>
-                ))}
+                {(stationDetail?.lockers ?? []).map(locker => {
+                  const statusLabel = locker.businessStatus === 'AVAILABLE' ? t('Sẵn sàng') : locker.businessStatus === 'OCCUPIED' ? t('Đang có đồ') : locker.businessStatus === 'RESERVED' ? t('Đã đặt') : locker.businessStatus === 'MAINTENANCE' ? t('Bảo trì') : locker.businessStatus;
+                  const healthLabel = locker.healthStatus === 'HEALTHY' ? t('Tốt') : locker.healthStatus === 'FAULTY' ? t('Lỗi') : locker.healthStatus;
+                  const doorLabel = locker.doorState === 'CLOSED' ? t('Đóng') : locker.doorState === 'OPEN' ? t('Mở') : locker.doorState;
+                  const connLabel = locker.connectivityStatus === 'ONLINE' ? t('Trực tuyến') : locker.connectivityStatus === 'OFFLINE' ? t('Mất kết nối') : locker.connectivityStatus;
+                  return (
+                    <div key={locker.lockerId} className="rounded-xl border border-slate-200 p-4 bg-slate-50/40">
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <strong className="text-slate-900">{locker.lockerCode} · {locker.size}</strong>
+                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${locker.businessStatus === 'AVAILABLE' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}`}>
+                          {statusLabel}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600">{t('Tình trạng:')} {healthLabel}</p>
+                      <p className="text-xs text-slate-600 mt-0.5">{t('Cửa:')} {doorLabel} · {connLabel}</p>
+                    </div>
+                  );
+                })}
               </div>
               {!stationDetail?.lockers?.length && <p>{t('Trạm chưa có ngăn tủ được kết nối.')}</p>}
             </section>
@@ -989,22 +1001,22 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                     <div>
                       <p className="text-sm text-slate-500 mb-0.5">{t('Kích thước đã chọn')}</p>
                       <p className="text-sm font-bold text-blue-600 flex items-center">
-                        {selectedSize === 'S' ? 'Small Unit (S)' : selectedSize === 'M' ? 'Medium Unit (M)' : selectedSize === 'L' ? 'Large Unit (L)' : 'None Selected'}
+                        {selectedSize === 'S' ? t('Ngăn nhỏ (S)') : selectedSize === 'M' ? t('Ngăn vừa (M)') : selectedSize === 'L' ? t('Ngăn lớn (L)') : t('Chưa chọn')}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex justify-between items-start pb-3 border-b border-slate-100">
                     <div>
-                      <p className="text-sm text-slate-500 mb-0.5">Schedule</p>
+                      <p className="text-sm text-slate-500 mb-0.5">{t('Lịch gửi')}</p>
                       <p className="text-sm font-semibold text-slate-900">
-                        {bookingMode === 'NOW' ? `Right Now (${formatTimeStr(startDateObj)})` : `${dropOffTime} (${displayStorageDate})`}
+                        {bookingMode === 'NOW' ? t('Ngay bây giờ ({time})', { time: formatTimeStr(startDateObj) }) : `${dropOffTime} (${displayStorageDate})`}
                       </p>
-                      <p className="text-sm text-slate-500 mt-0.5">Deadline: {pickUpDisplay}</p>
+                      <p className="text-sm text-slate-500 mt-0.5">{t('Hạn lấy đồ:')} {pickUpDisplay}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm text-slate-500 mb-0.5">Duration</p>
-                      <p className="text-sm font-bold text-blue-600">{selectedDuration} {selectedDuration === 1 ? 'Hour' : 'Hours'}</p>
+                      <p className="text-sm text-slate-500 mb-0.5">{t('Thời lượng')}</p>
+                      <p className="text-sm font-bold text-blue-600">{t('{n} giờ', { n: selectedDuration })}</p>
                     </div>
                   </div>
 
@@ -1017,16 +1029,16 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                   
                   <div className="flex justify-between items-center text-sm">
                     <p className="text-slate-500 flex items-center">
-                      <ShieldCheck className="w-3.5 h-3.5 mr-1.5 text-emerald-600" /> Physical Protection Seal
+                      <ShieldCheck className="w-3.5 h-3.5 mr-1.5 text-emerald-600" /> {t('Niêm phong bảo vệ vật lý')}
                     </p>
-                    <p className="font-semibold text-emerald-600">Included</p>
+                    <p className="font-semibold text-emerald-600">{t('Đã bao gồm')}</p>
                   </div>
 
                   <div className="flex justify-between items-center text-sm">
                     <p className="text-slate-500 flex items-center">
-                      <BadgeCheck className="w-3.5 h-3.5 mr-1.5 text-blue-600" /> Digital Access Key & PIN
+                      <BadgeCheck className="w-3.5 h-3.5 mr-1.5 text-blue-600" /> {t('Mã QR & PIN mở tủ')}
                     </p>
-                    <p className="font-semibold text-emerald-600">Included</p>
+                    <p className="font-semibold text-emerald-600">{t('Đã bao gồm')}</p>
                   </div>
 
                   {/* Promo Code & Voucher Selection */}
@@ -1034,7 +1046,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                         <Ticket className="w-3.5 h-3.5 text-emerald-600" />
-                        Promo Code / Voucher
+                        {t('Mã khuyến mãi / Voucher')}
                       </span>
                       {availableVouchers.filter(v => v.isEligibleNow).length > 0 && (
                         <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
@@ -1130,11 +1142,11 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                     {discountAmount > 0 && (
                       <>
                         <div className="flex justify-between items-center text-xs text-slate-500">
-                          <span>Subtotal</span>
+                          <span>{t('Tạm tính')}</span>
                           <span className="line-through">{formatCurrency(currentPrice)}</span>
                         </div>
                         <div className="flex justify-between items-center text-xs font-bold text-emerald-600">
-                          <span>Voucher ({appliedVoucher?.code})</span>
+                          <span>{t('Mã giảm giá')} ({appliedVoucher?.code})</span>
                           <span>-{formatCurrency(discountAmount)}</span>
                         </div>
                       </>
@@ -1149,7 +1161,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                   <div className="bg-emerald-50 p-3 rounded-lg flex items-start border border-emerald-200">
                     <CheckCircle className="w-4 h-4 text-emerald-600 mr-2 mt-0.5 shrink-0" />
                     <p className="text-sm text-emerald-800">
-                      <strong>{t('Hủy miễn phí')}</strong> up to 2 hours before scheduled drop-off time.
+                      <strong>{t('Hủy miễn phí')}</strong> {t('trước giờ gửi dự kiến tối thiểu 2 tiếng.')}
                     </p>
                   </div>
 
@@ -1182,7 +1194,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                               bookingMode: bookingMode,
                               dropOffDate: dropOffDate,
                               dropOffTime: dropOffTime,
-                              storageDate: bookingMode === 'NOW' ? 'Right Now' : displayStorageDate,
+                              storageDate: bookingMode === 'NOW' ? t('Ngay bây giờ') : displayStorageDate,
                               amount: res.data.amount,
                               originalAmount: res.data.originalAmount ?? currentPrice,
                               discountAmount: res.data.discountAmount ?? discountAmount,
@@ -1199,10 +1211,10 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                             }
                           });
                         } else {
-                          setApiError(res.message || 'Failed to create booking. Please try again.');
+                          setApiError(res.message || t('Không thể tạo đơn đặt tủ. Vui lòng thử lại.'));
                         }
                       } catch (error: any) {
-                        let errorMsg = 'Server connection error. Please try again.';
+                        let errorMsg = t('Lỗi kết nối máy chủ. Vui lòng thử lại.');
                         if (error.response?.data) {
                           const data = error.response.data;
                           if (data.message) {

@@ -46,32 +46,32 @@ const Header = ({ onNavigate }: HeaderProps) => {
             : 'bg-white/80 backdrop-blur-md border-b border-outline-variant/20'
         }`}
       >
-        <div className="w-full px-4 md:px-8 max-w-7xl mx-auto flex items-center justify-between h-[72px]">
+        <div className="w-full px-4 md:px-6 lg:px-8 max-w-[1440px] mx-auto flex items-center justify-between gap-4 h-[72px]">
           {/* Brand Logo */}
-          <a href="#" className="flex items-center gap-3 group shrink-0">
- <div className="relative w-11 h-11 rounded-xl bg-primary-container flex items-center justify-center text-white shadow-elevation-1 group-hover:scale-105 group-hover:shadow-elevation-2 transition-all duration-200">
+          <a href="#" className="flex items-center gap-2.5 group shrink-0">
+            <div className="relative w-10 h-10 rounded-xl bg-primary-container flex items-center justify-center text-white shadow-elevation-1 group-hover:scale-105 group-hover:shadow-elevation-2 transition-all duration-200">
               <Lock className="w-5 h-5" />
               <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white animate-pulse"></div>
             </div>
             <div className="flex flex-col">
-              <span className="text-lg font-bold text-on-surface flex items-center gap-2 tracking-tight leading-tight">
+              <span className="text-lg font-bold text-on-surface flex items-center gap-2 tracking-tight leading-tight whitespace-nowrap">
                 SmartLocker
- <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-xs font-bold bg-tertiary-fixed/30 text-emerald-700 border border-emerald-200 uppercase tracking-wider">
+                <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-tertiary-fixed/30 text-emerald-700 border border-emerald-200 uppercase tracking-wider whitespace-nowrap">
                   24/7 Online
                 </span>
               </span>
-              <span className="text-xs text-secondary leading-tight hidden sm:block">{t('Mạng lưới tủ thông minh')}</span>
+              <span className="text-xs text-secondary leading-tight hidden sm:block whitespace-nowrap">{t('Mạng lưới tủ thông minh')}</span>
             </div>
           </a>
 
           {/* Navigation Links (Desktop) */}
-          <nav className="hidden xl:flex items-center gap-1">
+          <nav className="hidden xl:flex items-center gap-0.5 2xl:gap-1 min-w-0">
             {navLinks.map((link, index) => (
               <a
                 key={index}
                 href={link.href}
                 onClick={link.href === '#support' ? (e) => { e.preventDefault(); openSupport(); } : undefined}
-                className="relative px-4 py-2 text-sm font-semibold text-secondary hover:text-primary transition-colors rounded-lg hover:bg-surface-container-low"
+                className="relative px-2.5 2xl:px-3.5 py-2 text-[13px] 2xl:text-sm font-semibold text-secondary hover:text-primary transition-colors rounded-lg hover:bg-surface-container-low whitespace-nowrap shrink-0"
               >
                 {link.label}
               </a>
@@ -79,10 +79,10 @@ const Header = ({ onNavigate }: HeaderProps) => {
           </nav>
 
           {/* Right Action Cluster */}
-          <div className="flex items-center gap-2 md:gap-3">
+          <div className="flex items-center gap-2 md:gap-2.5 shrink-0">
             {/* Live Status Pill */}
-            <div className="hidden min-[1440px]:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-              <span className="relative flex items-center justify-center">
+            <div className="hidden min-[1360px]:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold whitespace-nowrap shrink-0">
+              <span className="relative flex items-center justify-center shrink-0">
                 <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                 <span className="absolute w-2 h-2 rounded-full bg-emerald-500 animate-ping opacity-75"></span>
               </span>
@@ -90,10 +90,10 @@ const Header = ({ onNavigate }: HeaderProps) => {
             </div>
 
             {/* Secondary Sign In */}
-            <LanguageSwitcher className="hidden md:inline-flex" />
+            <LanguageSwitcher className="hidden md:inline-flex shrink-0" />
             <a 
               href="#login"
-              className="hidden md:inline-flex text-secondary hover:text-on-surface px-4 py-2 text-sm font-semibold transition-colors rounded-lg hover:bg-surface-container-low"
+              className="hidden md:inline-flex items-center text-secondary hover:text-on-surface px-3 py-2 text-sm font-semibold transition-colors rounded-lg hover:bg-surface-container-low whitespace-nowrap shrink-0"
               onClick={(e) => { e.preventDefault(); onNavigate?.('login'); }}
               role="button"
             >
@@ -103,7 +103,7 @@ const Header = ({ onNavigate }: HeaderProps) => {
             {/* Primary Action CTA */}
             <a 
               href="#booking-widget"
-              className="inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap bg-primary-container hover:bg-on-primary-fixed-variant text-white px-3 sm:px-5 py-2.5 rounded-xl text-sm font-bold shadow-elevation-1 hover:shadow-elevation-2 transition-all duration-200"
+              className="inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 bg-primary-container hover:bg-on-primary-fixed-variant text-white px-3.5 sm:px-4 py-2.5 rounded-xl text-sm font-bold shadow-elevation-1 hover:shadow-elevation-2 transition-all duration-200"
               onClick={(e) => { e.preventDefault(); onNavigate?.('register'); }}
               role="button"
             >
