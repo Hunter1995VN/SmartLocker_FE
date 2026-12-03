@@ -124,10 +124,10 @@ const Security = () => {
                 </div>
 
                 <h3 className="text-2xl md:text-3xl font-bold text-on-surface mb-3 leading-tight">
-                  {t('Chính sách hoàn tiền 100% tự động')}
+                  {t('Chính sách hoàn tiền linh hoạt lên đến 100%')}
                 </h3>
                 <p className="text-secondary leading-relaxed text-sm md:text-base mb-6">
-                  {t('Đổi lịch trình phút chót? Hệ thống hỗ trợ hủy đơn linh hoạt theo mốc giờ với quy trình hoàn tiền tự động, rõ ràng và không thu phí ẩn.')}
+                  {t('Đổi lịch trình phút chót? Hệ thống hỗ trợ hủy đơn linh hoạt theo mốc giờ với quy trình đối soát và hoàn tiền minh bạch, rõ ràng, không thu phí ẩn.')}
                 </p>
 
                 {/* 3 Refund Tiers */}
