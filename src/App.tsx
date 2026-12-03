@@ -138,6 +138,19 @@ const getUserRole = (rawUser: string | null): string => {
     }
 };
 
+const CUSTOMER_PROTECTED_PAGES: Page[] = [
+    'dashboard',
+    'my-bookings',
+    'profile',
+    'overdue-debt',
+    'find-station',
+    'map',
+    'station-booking',
+    'station-detail',
+    'booking-payment',
+    'booking-detail',
+];
+
 function App() {
     const savedUser = localStorage.getItem('smartlocker_user');
 
@@ -151,7 +164,7 @@ function App() {
         const isAdminOrStaff = userRole === 'admin' || userRole === 'staff';
 
         if (pageFromUrl !== 'home') {
-            if (['dashboard', 'my-bookings', 'profile', 'overdue-debt'].includes(pageFromUrl) && !savedUser) {
+            if (CUSTOMER_PROTECTED_PAGES.includes(pageFromUrl) && !savedUser) {
                 return 'login';
             }
             // Nếu người dùng có quyền Admin hoặc Staff truy cập /dashboard, ưu tiên chuyển về Admin Portal
@@ -177,8 +190,17 @@ function App() {
     const [currentPage, setCurrentPage] = useState<Page>(getInitialPage);
     const [pageData, setPageData] = useState<PageData>(parseQueryAndState);
 
-    // Đồng bộ URL ngay lần đầu nếu truy cập root '/' hoặc '/dashboard' (đối với admin/staff) khi đã đăng nhập
+    // Đồng bộ URL ngay lần đầu nếu truy cập root '/' hoặc '/dashboard' (đối với admin/staff) khi đã đăng nhập,
+    // hoặc chuyển URL về '/login' nếu chưa đăng nhập mà truy cập trang cần xác thực
     useEffect(() => {
+        if (!savedUser) {
+            const rawPage = pathToPage(window.location.pathname);
+            if (CUSTOMER_PROTECTED_PAGES.includes(rawPage)) {
+                window.history.replaceState({ page: 'login' }, '', '/login');
+                setCurrentPage('login');
+            }
+            return;
+        }
         if (savedUser) {
             const userRole = getUserRole(savedUser);
             const isAdminOrStaff = userRole === 'admin' || userRole === 'staff';
@@ -204,6 +226,13 @@ function App() {
     useEffect(() => {
         const handlePopState = () => {
             const page = pathToPage(window.location.pathname);
+            const currentUser = localStorage.getItem('smartlocker_user');
+            if (CUSTOMER_PROTECTED_PAGES.includes(page) && !currentUser) {
+                window.history.replaceState({ page: 'login' }, '', '/login');
+                setCurrentPage('login');
+                setPageData({});
+                return;
+            }
             const data = parseQueryAndState();
             setCurrentPage(page);
             setPageData(data);
@@ -214,6 +243,11 @@ function App() {
 
     /** Chuyển trang và thay đổi URL thật trên trình duyệt (chuẩn web 100%) */
     const navigateTo = (page: Page, data: PageData = {}) => {
+        const currentUser = localStorage.getItem('smartlocker_user');
+        if (CUSTOMER_PROTECTED_PAGES.includes(page) && !currentUser) {
+            page = 'login';
+            data = {};
+        }
         let targetUrl = page === 'home' ? '/' : page === 'admin-login' ? '/admin/login' : `/${page}`;
         const params = new URLSearchParams();
         if (data.stationId) params.set('stationId', data.stationId);
