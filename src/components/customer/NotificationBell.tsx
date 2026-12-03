@@ -8,6 +8,8 @@ import {
     XCircle,
     Sparkles,
     Settings,
+    KeyRound,
+    ShieldCheck,
     Clock,
 } from 'lucide-react';
 import notificationService, { type NotificationItem } from '../../api/notificationService';
@@ -62,6 +64,17 @@ function getNotificationStyle(type: string) {
             return {
                 icon: Sparkles,
                 bg: 'bg-indigo-50 text-indigo-600 border-indigo-200',
+            };
+        case 'SECURITY_PASSWORD_CHANGED':
+        case 'SECURITY_PASSWORD_RESET':
+            return {
+                icon: KeyRound,
+                bg: 'bg-amber-50 text-amber-600 border-amber-200',
+            };
+        case 'SECURITY_PROFILE_UPDATED':
+            return {
+                icon: ShieldCheck,
+                bg: 'bg-sky-50 text-sky-600 border-sky-200',
             };
         default:
             return {
@@ -137,6 +150,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
             onNavigate('my-bookings');
         } else if (link.startsWith('/find-station')) {
             onNavigate('find-station');
+        } else if (link.startsWith('/profile')) {
+            onNavigate('profile');
         }
     };
 
