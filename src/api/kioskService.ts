@@ -5,6 +5,7 @@ export interface KioskCheckInRequest {
   stationId: string;
   credentialType: 'QR' | 'ACCESS_CODE';
   payload: string;
+  prohibitedItemsAccepted?: boolean;
 }
 
 export interface KioskCheckInResponse {
