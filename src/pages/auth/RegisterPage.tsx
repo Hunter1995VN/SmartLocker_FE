@@ -6,6 +6,14 @@ import { useGoogleLogin } from '@react-oauth/google';
 import { describeGoogleNonOAuthError, describeGoogleOAuthError } from '../../utils/googleAuthError';
 import { useT } from '../../i18n';
 import LanguageSwitcher from '../../components/ui/LanguageSwitcher';
+import CountryCodeSelector, {
+    DEFAULT_COUNTRY,
+    getPhoneMaxInputLength,
+    normalizePhoneForSubmit,
+    type CountryCode,
+} from '../../components/ui/CountryCodeSelector';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 type ViewMode = 'login' | 'register' | 'verify-otp' | 'forgot-password';
 
@@ -26,7 +34,10 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [fullName, setFullName] = useState('');
     const [email, setEmail] = useState('');
+    const [emailTouched, setEmailTouched] = useState(false);
+    const [country, setCountry] = useState<CountryCode>(DEFAULT_COUNTRY);
     const [phone, setPhone] = useState('');
+    const [phoneTouched, setPhoneTouched] = useState(false);
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [agreeTerms, setAgreeTerms] = useState(false);
@@ -70,13 +81,46 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
     const strengthColors = ['#f87171', '#f87171', '#fbbf24', '#fbbf24', '#34d399'];
     const strengthLabels = ['', t('Yếu'), t('Trung bình'), t('Khá mạnh'), t('Mạnh')];
 
+    // Real-time email & phone validation
+    const trimmedEmail = email.trim();
+    const isEmailValid = EMAIL_REGEX.test(trimmedEmail);
+    const emailError =
+        trimmedEmail.length > 0
+            ? (isEmailValid ? '' : t('Email không đúng định dạng'))
+            : (emailTouched ? t('Vui lòng nhập email') : '');
+
+    const phoneValidation = normalizePhoneForSubmit(country, phone);
+    const getPhoneErrorMessage = () => {
+        if (!phone) return phoneTouched ? t('Vui lòng nhập số điện thoại') : '';
+        if (phoneValidation.valid) return '';
+        if (phoneValidation.reason === 'vn_prefix') {
+            return t('Đầu số VN phải là 03, 05, 07, 08 hoặc 09');
+        }
+        if (phoneValidation.reason === 'vn_length') {
+            return t('SĐT Việt Nam gồm 10 số (9 số sau +84)');
+        }
+        return t('Số điện thoại không hợp lệ cho mã vùng {code}', { code: country.dialCode });
+    };
+    const phoneError = getPhoneErrorMessage();
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
+        setEmailTouched(true);
+        setPhoneTouched(true);
 
         if (!fullName.trim()) { setError(t('Vui lòng nhập họ và tên')); return; }
-        if (!email.includes('@')) { setError(t('Email không hợp lệ')); return; }
-        if (!/^0\d{9,10}$/.test(phone)) { setError(t('Số điện thoại phải 10-11 số bắt đầu bằng 0')); return; }
+        if (!isEmailValid) { setError(t('Email không đúng định dạng')); return; }
+        if (!phoneValidation.valid) {
+            setError(
+                phoneValidation.reason === 'vn_prefix'
+                    ? t('Đầu số VN phải là 03, 05, 07, 08 hoặc 09')
+                    : phoneValidation.reason === 'vn_length'
+                    ? t('SĐT Việt Nam gồm 10 số (9 số sau +84)')
+                    : t('Số điện thoại không hợp lệ cho mã vùng {code}', { code: country.dialCode }),
+            );
+            return;
+        }
         if (password.length < 8) { setError(t('Mật khẩu phải có ít nhất 8 ký tự')); return; }
         if (password !== confirmPassword) { setError(t('Mật khẩu xác nhận không khớp')); return; }
         if (!agreeTerms) { setError(t('Bạn cần đồng ý với điều khoản dịch vụ')); return; }
@@ -85,10 +129,10 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
         try {
             const { default: authService } = await import('../../api/authService');
             const response = await authService.register({
-                fullName, email, phone, password, confirmPassword, agreeTerms
+                fullName, email: trimmedEmail, phone: phoneValidation.normalized, password, confirmPassword, agreeTerms
             });
             if (response.success && response.data) {
-                onNavigate('verify-otp', { email });
+                onNavigate('verify-otp', { email: trimmedEmail });
             } else {
                 setError(response.message || t('Đăng ký thất bại. Vui lòng thử lại.'));
             }
@@ -246,7 +290,7 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
                             </div>
                         </div>
 
-                        <form onSubmit={handleSubmit} className="space-y-4">
+                        <form onSubmit={handleSubmit} noValidate className="space-y-4">
                             {/* Row 1: Full Name (full width) */}
                             <div>
                                 <label htmlFor="fullName" className="block text-sm font-semibold text-gray-700 mb-1.5">
@@ -265,46 +309,102 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
                             </div>
 
                             {/* Row 2: Email + Phone (2 columns) */}
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
                                 <div>
                                     <label htmlFor="reg-email" className="block text-sm font-semibold text-gray-700 mb-1.5">
                                         Email <span className="text-red-500">*</span>
                                     </label>
-                                    <input
-                                        id="reg-email"
-                                        type="email"
-                                        value={email}
-                                        onChange={(e) => setEmail(e.target.value)}
-                                        placeholder="name@example.com"
-                                        autoComplete="email"
-                                        disabled={isLoading}
-                                        className="w-full h-11 px-4 rounded-xl border-2 border-gray-100 bg-gray-50 text-gray-900 text-sm placeholder:text-gray-500 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50 outline-none transition-all disabled:opacity-50"
-                                    />
+                                    <div className="relative">
+                                        <input
+                                            id="reg-email"
+                                            type="email"
+                                            value={email}
+                                            onChange={(e) => setEmail(e.target.value)}
+                                            onBlur={() => setEmailTouched(true)}
+                                            placeholder="name@example.com"
+                                            autoComplete="email"
+                                            aria-invalid={Boolean(emailError)}
+                                            disabled={isLoading}
+                                            className={`w-full h-11 pl-4 pr-9 rounded-xl border-2 text-gray-900 text-sm placeholder:text-gray-500 outline-none transition-all disabled:opacity-50 ${
+                                                emailError
+                                                    ? 'border-red-400 bg-red-50/30 focus:ring-4 focus:ring-red-50'
+                                                    : trimmedEmail && isEmailValid
+                                                    ? 'border-emerald-400 bg-white focus:ring-4 focus:ring-emerald-50'
+                                                    : 'border-gray-100 bg-gray-50 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50'
+                                            }`}
+                                        />
+                                        {trimmedEmail.length > 0 && (
+                                            <span className="absolute top-1/2 -translate-y-1/2 right-3 pointer-events-none">
+                                                {isEmailValid
+                                                    ? <Check className="w-3.5 h-3.5 text-emerald-500" />
+                                                    : <X className="w-3.5 h-3.5 text-red-400" />}
+                                            </span>
+                                        )}
+                                    </div>
+                                    {emailError && (
+                                        <p className="mt-1 text-xs text-red-500 font-medium leading-snug" role="alert">
+                                            {emailError}
+                                        </p>
+                                    )}
                                 </div>
                                 <div>
                                     <label htmlFor="phone" className="block text-sm font-semibold text-gray-700 mb-1.5">
                                         {t('Số điện thoại')} <span className="text-red-500">*</span>
                                     </label>
-                                    <div className="relative">
-                                        <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-500 text-xs font-bold pointer-events-none select-none">
-                                            +84
-                                        </span>
+                                    <div
+                                        className={`flex items-center w-full h-11 rounded-xl border-2 transition-all ${
+                                            phoneError
+                                                ? 'border-red-400 bg-red-50/30 focus-within:ring-4 focus-within:ring-red-50'
+                                                : phone && phoneValidation.valid
+                                                ? 'border-emerald-400 bg-white focus-within:ring-4 focus-within:ring-emerald-50'
+                                                : 'border-gray-100 bg-gray-50 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-blue-50'
+                                        } ${isLoading ? 'opacity-50' : ''}`}
+                                    >
+                                        <CountryCodeSelector
+                                            value={country}
+                                            onChange={(nextCountry) => {
+                                                setCountry(nextCountry);
+                                                if (phone) {
+                                                    const maxLen = getPhoneMaxInputLength(nextCountry, phone);
+                                                    setPhone(phone.slice(0, maxLen));
+                                                }
+                                            }}
+                                            disabled={isLoading}
+                                        />
                                         <input
                                             id="phone"
                                             type="tel"
                                             value={phone}
-                                            onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))}
-                                            placeholder="901 234 567"
-                                            autoComplete="tel"
+                                            onChange={(e) => {
+                                                const digits = e.target.value.replace(/\D/g, '');
+                                                const maxLen = getPhoneMaxInputLength(country, digits);
+                                                setPhone(digits.slice(0, maxLen));
+                                            }}
+                                            onBlur={() => setPhoneTouched(true)}
+                                            placeholder={country.placeholder}
+                                            autoComplete="tel-national"
+                                            aria-invalid={Boolean(phoneError)}
                                             disabled={isLoading}
-                                            className="w-full h-11 pl-11 pr-4 rounded-xl border-2 border-gray-100 bg-gray-50 text-gray-900 text-sm placeholder:text-gray-500 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50 outline-none transition-all disabled:opacity-50"
+                                            className="flex-1 min-w-0 h-full pl-3 pr-2 bg-transparent text-gray-900 text-sm placeholder:text-gray-500 outline-none disabled:cursor-not-allowed"
                                         />
+                                        {phone.length > 0 && (
+                                            <span className="pr-2.5 shrink-0 pointer-events-none">
+                                                {phoneValidation.valid
+                                                    ? <Check className="w-3.5 h-3.5 text-emerald-500" />
+                                                    : <X className="w-3.5 h-3.5 text-red-400" />}
+                                            </span>
+                                        )}
                                     </div>
+                                    {phoneError && (
+                                        <p className="mt-1 text-xs text-red-500 font-medium leading-snug" role="alert">
+                                            {phoneError}
+                                        </p>
+                                    )}
                                 </div>
                             </div>
 
                             {/* Row 3: Password + Confirm (2 columns) */}
-                            <div className="grid grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label htmlFor="reg-password" className="block text-sm font-semibold text-gray-700 mb-1.5">
                                         {t('Mật khẩu')} <span className="text-red-500">*</span>
@@ -332,7 +432,7 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
                                 </div>
                                 <div>
                                     <label htmlFor="confirmPassword" className="block text-sm font-semibold text-gray-700 mb-1.5">
-                                        {t('Xác nhận MK')} <span className="text-red-500">*</span>
+                                        {t('Xác nhận mật khẩu')} <span className="text-red-500">*</span>
                                     </label>
                                     <div className="relative">
                                         <input

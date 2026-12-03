@@ -1,4 +1,3 @@
-import { ArrowRight } from 'lucide-react';
 import { useNetworkStats } from '../../utils/useNetworkStats';
 import { useT } from '../../i18n';
 
@@ -30,8 +29,7 @@ const CTABanner = ({ onNavigate }: CTABannerProps) => {
             {/* Left: CTA Content */}
             <div className="lg:col-span-8 text-white">
               {/* Badge */}
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-xs font-bold mb-5">
-                <span>✈️</span>
+              <div className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-xs font-bold mb-5">
                 <span>{t('Tận Hưởng Kỳ Nghỉ Trọn Vẹn')}</span>
               </div>
 
@@ -65,18 +63,11 @@ const CTABanner = ({ onNavigate }: CTABannerProps) => {
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                 <a 
                   href="#booking-widget"
-                  className="px-8 py-4 bg-white hover:bg-surface-bright text-primary rounded-xl text-base font-bold flex items-center justify-center gap-2 shadow-elevation-3 hover:shadow-elevation-4 transition-all active:scale-[0.98] cursor-pointer"
+                  className="px-8 py-4 bg-white hover:bg-surface-bright text-primary rounded-xl text-base font-bold flex items-center justify-center shadow-elevation-3 hover:shadow-elevation-4 transition-all active:scale-[0.98] cursor-pointer"
                   onClick={(e) => { e.preventDefault(); onNavigate?.('register'); }}
                   role="button"
                 >
-                  <span>{t('🚀 Tìm trạm & Đặt tủ ngay')}</span>
-                  <ArrowRight className="w-5 h-5" />
-                </a>
-                <a 
-                  href="#how-it-works"
-                  className="px-6 py-4 rounded-xl border-2 border-white/40 hover:bg-white/10 text-white text-base font-semibold text-center transition-all"
-                >
-                  {t('Xem video hướng dẫn 60s')}
+                  <span>{t('Tìm trạm & Đặt tủ ngay')}</span>
                 </a>
               </div>
             </div>
