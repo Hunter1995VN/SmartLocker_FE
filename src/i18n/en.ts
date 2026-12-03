@@ -1301,4 +1301,8 @@ export const EN: Record<string, string> = {
   "Cũ nhất": "Oldest",
   "Chưa có đánh giá {n} sao.": "No {n}-star reviews yet.",
   "Xem tất cả đánh giá": "Show all reviews",
+  "Danh sách": "List",
+  "Ẩn bản đồ": "Hide map",
+  "Hiện bản đồ": "Show map",
+  "Mở Google Maps chỉ đường đến Kiosk": "Open Google Maps directions to Kiosk",
 };
