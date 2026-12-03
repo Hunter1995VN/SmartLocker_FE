@@ -452,7 +452,7 @@ const BookingPaymentPage: React.FC<BookingPaymentPageProps> = ({ onNavigate, boo
                     <span className="text-emerald-600 font-medium">{t('Đã bao gồm (0 ₫)')}</span>
                   </div>
                   <div className="flex justify-between items-center text-xs text-slate-600">
-                    <span>{t('Mã khóa điện tử & Thông báo SMS')}</span>
+                    <span>{t('Mã khóa điện tử & Thông báo Email')}</span>
                     <span className="text-emerald-600 font-medium">{t('Miễn phí')}</span>
                   </div>
 
