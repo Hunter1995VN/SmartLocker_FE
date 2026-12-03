@@ -19,7 +19,7 @@ export const SOCIAL_LINKS: { label: string; href: string }[] = [
     { label: 'Instagram', href: env.VITE_SOCIAL_INSTAGRAM || '' },
 ].filter((s) => /^https?:\/\//.test(s.href));
 
-export type LegalKind = 'privacy' | 'terms' | 'overdue';
+export type LegalKind = 'privacy' | 'terms' | 'overdue' | 'refund';
 
 export const SUPPORT_EVENT = 'smartlocker:open-support';
 export const LEGAL_EVENT = 'smartlocker:open-legal';
