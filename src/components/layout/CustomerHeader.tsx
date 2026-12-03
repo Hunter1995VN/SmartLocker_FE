@@ -6,6 +6,7 @@ import {
     ChevronDown, LogOut, Bell, User, DollarSign
 } from 'lucide-react';
 import NotificationPreferencesModal from '../customer/NotificationPreferencesModal';
+import NotificationBell from '../customer/NotificationBell';
 import { useT } from '../../i18n';
 import LanguageSwitcher from '../ui/LanguageSwitcher';
 
@@ -149,8 +150,12 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                     </div>
 
                     {/* 2. Trailing System Status & User Profile */}
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 sm:gap-3">
                         <LanguageSwitcher />
+                        <NotificationBell
+                            onNavigate={onNavigate}
+                            onOpenPreferences={() => setNotifPrefsOpen(true)}
+                        />
                         {/* User Dropdown */}
                         <div className="relative" ref={dropdownRef}>
                             <button
