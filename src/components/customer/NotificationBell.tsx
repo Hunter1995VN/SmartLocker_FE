@@ -130,12 +130,15 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
 
     useEffect(() => {
         void loadNotifications(false);
-        const timer = window.setInterval(() => void loadNotifications(true), 60000);
+        const timer = window.setInterval(() => void loadNotifications(true), 15000);
         const onFocus = () => void loadNotifications(true);
+        const onRefresh = () => void loadNotifications(true);
         window.addEventListener('focus', onFocus);
+        window.addEventListener('smartlocker:notifications-refresh', onRefresh);
         return () => {
             window.clearInterval(timer);
             window.removeEventListener('focus', onFocus);
+            window.removeEventListener('smartlocker:notifications-refresh', onRefresh);
         };
     }, [loadNotifications]);
 
