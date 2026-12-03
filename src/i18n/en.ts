@@ -1237,4 +1237,12 @@ export const EN: Record<string, string> = {
   "Hoàn về đúng tài khoản đã thanh toán.": "Refunded directly to your original payment account.",
   "Bản đồ": "Map",
   "Hết tủ": "Full",
+  "Mã quốc gia": "Country code",
+  "Số điện thoại phải 9-11 số hợp lệ": "Phone number must be 9–11 valid digits",
+  "Số điện thoại quốc tế phải từ 7 đến 15 chữ số": "International phone number must be 7–15 digits",
+  "Xác nhận mật khẩu": "Confirm password",
+  "Sân bay Quốc tế Đà Nẵng": "Da Nang International Airport",
+  "Cầu Rồng – Bạch Đằng": "Dragon Bridge – Bach Dang",
+  "Biển Mỹ Khê – Võ Nguyên Giáp": "My Khe Beach – Vo Nguyen Giap",
+  "Khu đô thị FPT City, Ngũ Hành Sơn, Đà Nẵng": "FPT City Urban Area, Ngu Hanh Son, Da Nang",
 };
