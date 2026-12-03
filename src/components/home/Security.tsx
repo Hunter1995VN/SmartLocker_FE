@@ -109,26 +109,53 @@ const Security = () => {
             </div>
 
             {/* Card 4: Large (col-span-7) - Refund */}
- <div className={`lg:col-span-7 bg-tertiary-fixed/30 rounded-3xl p-8 md:p-10 border border-emerald-200/50 shadow-elevation-1 flex flex-col justify-between relative overflow-hidden`}>
-              <div className="absolute top-0 right-0 w-48 h-48 bg-emerald-200/30 rounded-full blur-3xl"></div>
+            <div className="lg:col-span-7 bg-gradient-to-br from-emerald-50 via-teal-50/60 to-white rounded-3xl p-8 md:p-10 border border-emerald-200/70 shadow-elevation-1 flex flex-col justify-between relative overflow-hidden">
+              <div className="absolute -top-12 -right-12 w-56 h-56 bg-emerald-200/35 rounded-full blur-3xl pointer-events-none"></div>
               
               <div className="relative z-10">
-                <div className="w-14 h-14 rounded-2xl bg-emerald-500 text-white flex items-center justify-center mb-6 shadow-elevation-2">
-                  <RefreshCw className="w-7 h-7" />
+                <div className="flex items-center justify-between gap-3 mb-6">
+                  <div className="w-14 h-14 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-elevation-2">
+                    <RefreshCw className="w-7 h-7" />
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-emerald-200 text-emerald-700 text-xs font-bold shadow-xs">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    {t('Hoàn tiền minh bạch')}
+                  </span>
                 </div>
+
                 <h3 className="text-2xl md:text-3xl font-bold text-on-surface mb-3 leading-tight">
                   {t('Chính sách hoàn tiền 100% tự động')}
                 </h3>
                 <p className="text-secondary leading-relaxed text-sm md:text-base mb-6">
-                  {t('Kế hoạch chuyến đi bị thay đổi? Bạn được phép hủy đặt chỗ trước 2 giờ và nhận hoàn tiền 100% tự động về tài khoản ngân hàng ban đầu mà không tốn bất kỳ khoản phí phạt nào.')}
+                  {t('Đổi lịch trình phút chót? Hệ thống hỗ trợ hủy đơn linh hoạt theo mốc giờ với quy trình hoàn tiền tự động, rõ ràng và không thu phí ẩn.')}
                 </p>
+
+                {/* 3 Refund Tiers */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+                  <div className="rounded-2xl bg-white/90 border border-emerald-200/70 p-4 shadow-xs">
+                    <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider block">{t('Trước 2 giờ')}</span>
+                    <div className="text-xl font-extrabold text-emerald-600 mt-1">{t('Hoàn 100%')}</div>
+                    <p className="text-xs text-secondary mt-1 leading-relaxed">{t('Hủy miễn phí hoàn toàn trước giờ hẹn.')}</p>
+                  </div>
+                  <div className="rounded-2xl bg-white/90 border border-emerald-200/70 p-4 shadow-xs">
+                    <span className="text-xs font-bold text-amber-700 uppercase tracking-wider block">{t('30 phút – 2 giờ')}</span>
+                    <div className="text-xl font-extrabold text-amber-600 mt-1">{t('Hoàn 50%')}</div>
+                    <p className="text-xs text-secondary mt-1 leading-relaxed">{t('Hỗ trợ hoàn một nửa khi đổi kế hoạch sát giờ.')}</p>
+                  </div>
+                  <div className="rounded-2xl bg-white/90 border border-emerald-200/70 p-4 shadow-xs">
+                    <span className="text-xs font-bold text-primary uppercase tracking-wider block">VietQR / PayOS</span>
+                    <div className="text-xl font-extrabold text-on-surface mt-1">{t('0đ phí ẩn')}</div>
+                    <p className="text-xs text-secondary mt-1 leading-relaxed">{t('Hoàn về đúng tài khoản đã thanh toán.')}</p>
+                  </div>
+                </div>
               </div>
-              <div className="relative z-10 mt-6 pt-4 border-t border-emerald-200/50 flex items-center justify-between gap-3 flex-wrap">
+
+              <div className="relative z-10 pt-4 border-t border-emerald-200/60 flex items-center justify-between gap-3 flex-wrap">
                 <div className="flex items-center gap-2 text-sm font-bold text-emerald-700">
-                  <ShieldCheck className="w-4 h-4" />
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
                   <span>{t('Cam kết minh bạch tài chính tuyệt đối')}</span>
                 </div>
-                <a href="#support" onClick={(e) => { e.preventDefault(); openLegal('privacy'); }} className="text-sm font-bold text-primary hover:underline inline-flex items-center gap-1 min-h-11">
+                <a href="#support" onClick={(e) => { e.preventDefault(); openLegal('privacy'); }} className="text-sm font-bold text-primary hover:underline inline-flex items-center gap-1 py-2">
                   {t('Tìm hiểu thêm')}
                   <ArrowRight className="w-3.5 h-3.5" />
                 </a>
