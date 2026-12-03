@@ -2,8 +2,9 @@
  * AD-FE-04: S-01 — Locker Status Change Confirmation Modal
  * Modal xác nhận trước khi cập nhật trạng thái ô tủ (đặc biệt khi chuyển sang MAINTENANCE hoặc DISABLED).
  */
-import { AlertTriangle, Wrench, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ShieldOff, Wrench, X } from 'lucide-react';
 import type { LockerGridItemDto, UpdateLockerStatusRequest } from '../../../api/adminStationService';
+import { LOCKER_STATUS_CONFIG, normalizeLockerStatus } from './lockerStatusConstants';
 import ModalOverlay from '../../ui/ModalOverlay';
 
 interface LockerStatusConfirmModalProps {
@@ -25,8 +26,12 @@ export default function LockerStatusConfirmModal({
 }: LockerStatusConfirmModalProps) {
     if (!isOpen || !locker || !pendingRequest) return null;
 
+    const currentMeta = LOCKER_STATUS_CONFIG[normalizeLockerStatus(locker.businessStatus)];
     const targetStatus = pendingRequest.businessStatus;
+    const targetMeta = LOCKER_STATUS_CONFIG[normalizeLockerStatus(targetStatus)];
     const isMaintenance = targetStatus === 'MAINTENANCE';
+    const isDisabled = targetStatus === 'DISABLED';
+    const isAvailable = targetStatus === 'AVAILABLE';
 
     return (
         <ModalOverlay onClose={onClose}>
@@ -35,9 +40,15 @@ export default function LockerStatusConfirmModal({
                 <div className="p-5 border-b border-slate-100 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${
-                            isMaintenance ? 'bg-amber-50 text-amber-600 border-amber-200' : 'bg-blue-50 text-blue-600 border-blue-200'
+                            isAvailable
+                                ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
+                                : isMaintenance
+                                    ? 'bg-amber-50 text-amber-600 border-amber-200'
+                                    : isDisabled
+                                        ? 'bg-rose-50 text-rose-600 border-rose-200'
+                                        : 'bg-blue-50 text-blue-600 border-blue-200'
                         }`}>
-                            {isMaintenance ? <Wrench className="w-5 h-5" /> : <AlertTriangle className="w-5 h-5" />}
+                            {isAvailable ? <CheckCircle2 className="w-5 h-5" /> : isMaintenance ? <Wrench className="w-5 h-5" /> : isDisabled ? <ShieldOff className="w-5 h-5" /> : <AlertTriangle className="w-5 h-5" />}
                         </div>
                         <div>
                             <h3 className="text-base font-extrabold text-slate-900 tracking-tight">
@@ -66,12 +77,12 @@ export default function LockerStatusConfirmModal({
                         </div>
                         <div className="flex justify-between">
                             <span className="text-slate-500">Trạng thái hiện tại:</span>
-                            <span className="font-bold text-slate-700">{locker.businessStatus}</span>
+                            <span className="font-bold text-slate-700">{currentMeta.label} ({locker.businessStatus})</span>
                         </div>
                         <div className="flex justify-between">
                             <span className="text-slate-500">Chuyển sang:</span>
-                            <span className={`font-bold ${isMaintenance ? 'text-amber-600' : 'text-blue-600'}`}>
-                                {targetStatus}
+                            <span className={`font-bold ${isAvailable ? 'text-emerald-600' : isMaintenance ? 'text-amber-600' : isDisabled ? 'text-rose-600' : 'text-blue-600'}`}>
+                                {isAvailable ? 'Khả dụng' : targetMeta.label} ({targetStatus})
                             </span>
                         </div>
                         {pendingRequest.reason && (
@@ -82,9 +93,9 @@ export default function LockerStatusConfirmModal({
                         )}
                     </div>
 
-                    {isMaintenance && (
-                        <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-800">
-                            <b>Lưu ý:</b> Ngăn tủ này sẽ được cách ly ngay khỏi hệ thống phân bổ đặt chỗ. Khách hàng sẽ không thể đặt hoặc sử dụng ô tủ này cho đến khi được mở lại.
+                    {(isMaintenance || isDisabled) && (
+                        <div className={`p-3 rounded-xl border text-xs ${isDisabled ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-amber-50 border-amber-200 text-amber-800'}`}>
+                            <b>Lưu ý:</b> Ngăn tủ này sẽ được cách ly ngay khỏi hệ thống phân bổ đặt chỗ. Khách hàng sẽ không thể đặt hoặc sử dụng ô tủ này cho đến khi được bật lại Khả dụng.
                         </div>
                     )}
                 </div>
@@ -104,13 +115,21 @@ export default function LockerStatusConfirmModal({
                         disabled={isUpdating}
                         onClick={() => void onConfirm()}
                         className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white shadow-sm disabled:opacity-50 transition cursor-pointer ${
-                            isMaintenance
-                                ? 'bg-amber-600 hover:bg-amber-700 shadow-amber-500/20'
-                                : 'bg-blue-600 hover:bg-blue-700 shadow-blue-500/20'
+                            isAvailable
+                                ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20'
+                                : isMaintenance
+                                    ? 'bg-amber-600 hover:bg-amber-700 shadow-amber-500/20'
+                                    : isDisabled
+                                        ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-500/20'
+                                        : 'bg-blue-600 hover:bg-blue-700 shadow-blue-500/20'
                         }`}
                     >
                         {isUpdating ? (
                             <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        ) : isAvailable ? (
+                            <CheckCircle2 className="w-4 h-4" />
+                        ) : isDisabled ? (
+                            <ShieldOff className="w-4 h-4" />
                         ) : (
                             <Wrench className="w-4 h-4" />
                         )}
