@@ -296,10 +296,16 @@ function App() {
     return (
         <Suspense fallback={<PageFallback />}>
             {currentPage === 'home' && (
-                <Homepage onNavigate={(mode) => {
-                    if (mode === 'login') navigateTo('login');
-                    else if (mode === 'register') navigateTo('register');
-                }} initialReviewPage={pageData.reviewPage} onReviewLogin={reviewPage => navigateTo('login', { reviewLanding: true, reviewPage })} />
+                <Homepage
+                    onNavigate={(mode) => {
+                        if (mode === 'login') navigateTo('login');
+                        else if (mode === 'register') navigateTo('register');
+                    }}
+                    onCustomerNavigate={(page, data) => navigateTo(page as Page, data)}
+                    onLogout={handleLogout}
+                    initialReviewPage={pageData.reviewPage}
+                    onReviewLogin={reviewPage => navigateTo('login', { reviewLanding: true, reviewPage })}
+                />
             )}
 
             {currentPage === 'login' && (
