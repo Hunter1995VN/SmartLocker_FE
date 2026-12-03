@@ -204,6 +204,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
             if (res.success && res.data) {
                 setProfile(res.data);
                 syncStoredUser({ fullName: res.data.fullName, phone: res.data.phone });
+                window.dispatchEvent(new CustomEvent('smartlocker:notifications-refresh'));
                 setProfileSuccessMsg(t('Cập nhật thông tin cá nhân thành công!'));
                 setTimeout(() => setProfileSuccessMsg(''), 4000);
             } else {
@@ -247,6 +248,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
             });
 
             if (res.success) {
+                window.dispatchEvent(new CustomEvent('smartlocker:notifications-refresh'));
                 setPwdSuccessMsg(res.message || t('Đổi mật khẩu thành công!'));
                 setCurrentPassword('');
                 setNewPassword('');
