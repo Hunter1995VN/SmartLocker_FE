@@ -85,9 +85,11 @@ const Hero = () => {
           {/* Top Badges & Main Copy */}
           <div className="max-w-5xl mx-auto text-center mb-12">
             {/* Headline */}
-            <h1 className="max-w-3xl mx-auto text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-on-surface tracking-tight mb-6 leading-[1.1] text-balance">
-              {t('Gửi Hành Lý Thông Minh 24/7 —')} <br className="hidden sm:inline"/>
-              <span className="text-gradient">{t('Tự Do Khám Phá')}</span> {t('Từng Góc Phố')}
+            <h1 className="max-w-5xl mx-auto text-3xl sm:text-4xl md:text-[44px] lg:text-[52px] xl:text-6xl font-bold text-on-surface tracking-tight mb-6 leading-[1.15]">
+              <span className="sm:whitespace-nowrap block">{t('Gửi Hành Lý Thông Minh 24/7 —')}</span>
+              <span className="sm:whitespace-nowrap block mt-1">
+                <span className="text-gradient">{t('Tự Do Khám Phá')}</span> {t('Từng Góc Phố')}
+              </span>
             </h1>
             
             {/* Subtitle */}
@@ -100,7 +102,7 @@ const Hero = () => {
               {valueProps.map((prop, index) => (
                 <span
                   key={index}
-                  className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-full bg-white border border-outline-variant/40 text-on-surface text-xs sm:text-sm font-semibold shadow-elevation-1 hover-lift"
+                  className="inline-flex items-center justify-center gap-2 px-3 sm:px-3.5 py-2 rounded-full bg-white border border-outline-variant/40 text-on-surface text-xs sm:text-sm font-semibold shadow-elevation-1 hover-lift whitespace-nowrap"
                 >
                   <span className={`w-5 h-5 rounded-md ${prop.bg} flex items-center justify-center`}>
                     <prop.icon className={`w-3 h-3 ${prop.color}`} />
@@ -147,24 +149,24 @@ const Hero = () => {
 
               {/* Input 2: Time Range Selector */}
               <div className="md:col-span-3 flex flex-col gap-2">
-                <label htmlFor="hero-station" className="text-xs font-bold text-on-surface uppercase tracking-wider flex items-center gap-1.5">
+                <span className="text-xs font-bold text-on-surface uppercase tracking-wider flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-primary" />
                   {t('Thời gian gửi')}
-                </label>
-                <div className="h-14 bg-surface-container-low/40 border border-outline-variant/60 rounded-xl px-4 flex items-center justify-between text-on-surface text-sm font-semibold cursor-pointer hover:border-primary/40 transition-all">
+                </span>
+                <div className="h-14 bg-surface-container-low/40 border border-outline-variant/60 rounded-xl px-4 flex items-center justify-between text-on-surface text-sm font-semibold">
                   <div className="flex items-center gap-2 truncate">
                     <span className="truncate">{t('Hôm nay, 14:00 - 19:00')}</span>
                   </div>
-                  <span className="px-2.5 py-1 text-xs font-bold bg-primary-container/10 text-primary rounded-md">5h</span>
+                  <span className="px-2.5 py-1 text-xs font-bold bg-primary-container/10 text-primary rounded-md shrink-0">5h</span>
                 </div>
               </div>
 
               {/* Input 3: Locker Size Selector Pills */}
               <div className="md:col-span-5 flex flex-col gap-2">
-                <label htmlFor="hero-station" className="text-xs font-bold text-on-surface uppercase tracking-wider flex items-center gap-1.5">
+                <span className="text-xs font-bold text-on-surface uppercase tracking-wider flex items-center gap-1.5">
                   <Package className="w-3.5 h-3.5 text-primary" />
                   {t('Kích thước ngăn tủ')}
-                </label>
+                </span>
                 <div className="grid grid-cols-3 gap-2">
                   {lockerSizes.map((size) => (
                     <label 
@@ -210,7 +212,7 @@ const Hero = () => {
                 </div>
                 <button 
                   type="submit"
-                  className="w-full sm:w-auto px-8 h-14 bg-primary-container hover:bg-on-primary-fixed-variant active:bg-on-primary-fixed-variant text-on-primary rounded-xl text-base font-bold flex items-center justify-center gap-2 shadow-elevation-2 hover:shadow-elevation-3 transition-all active:scale-[0.98]"
+                  className="w-full sm:w-auto px-8 h-14 bg-primary-container hover:bg-on-primary-fixed-variant active:bg-on-primary-fixed-variant text-on-primary rounded-xl text-base font-bold flex items-center justify-center gap-2 shadow-elevation-2 hover:shadow-elevation-3 transition-all active:scale-[0.98] cursor-pointer"
                 >
                   <Search className="w-5 h-5" />
                   <span>{t('Tìm tủ trống ngay')}</span>
