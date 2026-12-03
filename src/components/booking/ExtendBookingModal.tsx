@@ -685,7 +685,7 @@ export const ExtendBookingModal: React.FC<ExtendBookingModalProps> = ({
                 disabled={isSubmitting}
                 className="px-5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50"
               >
-                Cancel
+                {t('Hủy')}
               </button>
               <button
                 type="button"

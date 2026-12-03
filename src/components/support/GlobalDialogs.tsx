@@ -91,10 +91,10 @@ function SupportBody() {
                 </a>
             )}
             <div className="flex items-start gap-3 rounded-xl border border-slate-200 p-3">
-                <Clock className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" /> <span>{CONTACT.hours}</span>
+                <Clock className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" /> <span>{t(CONTACT.hours)}</span>
             </div>
             <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900">
-                <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" /> <span>{CONTACT.emergencyNote}</span>
+                <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" /> <span>{t(CONTACT.emergencyNote)}</span>
             </div>
         </div>
     );
