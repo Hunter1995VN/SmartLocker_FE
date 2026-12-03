@@ -28,9 +28,9 @@ const Footer = () => {
     locations: [
       { label: t('Bản đồ trạm'), href: '/find-station' },
       { label: t('Trạng thái mạng lưới'), href: '#stations' },
-      { label: t('Ga Bến Thành Metro'), href: '#stations' },
-      { label: t('Sân bay Tân Sơn Nhất'), href: '#stations' },
-      { label: t('Phố Đi Bộ Nguyễn Huệ'), href: '#stations' },
+      { label: t('Sân bay Quốc tế Đà Nẵng'), href: '#stations' },
+      { label: t('Cầu Rồng – Bạch Đằng'), href: '#stations' },
+      { label: t('Biển Mỹ Khê – Võ Nguyên Giáp'), href: '#stations' },
     ],
     services: [
       { label: t('Bảo hiểm hành lý'), href: '#pricing' },
@@ -88,7 +88,7 @@ const Footer = () => {
                   <div className="w-8 h-8 rounded-lg bg-primary-container/10 flex items-center justify-center">
                     <MapPin className="w-4 h-4 text-primary" />
                   </div>
-                  <span className="text-secondary">{t('Tòa nhà Innovation Hub, Quận 1, TP.HCM')}</span>
+                  <span className="text-secondary">{t('Khu đô thị FPT City, Ngũ Hành Sơn, Đà Nẵng')}</span>
                 </div>
               </div>
 

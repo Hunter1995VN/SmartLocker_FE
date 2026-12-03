@@ -121,7 +121,6 @@ export default function GlobalDialogs() {
                                 <p className="leading-relaxed">{t(s.body)}</p>
                             </section>
                         ))}
-                        <p className="text-xs text-slate-500 pt-2 border-t border-slate-100">{t('Nội dung minh họa cho đồ án SmartLocker; cần được nhóm xác nhận trước khi dùng chính thức.')}</p>
                     </div>
                 </Modal>
             )}
