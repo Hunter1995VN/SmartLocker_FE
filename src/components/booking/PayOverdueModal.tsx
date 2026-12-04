@@ -336,8 +336,8 @@ export const PayOverdueModal: React.FC<PayOverdueModalProps> = ({
                   </span>
                 </div>
 
-                {/* VietQR Box */}
-                <div className="bg-white p-3.5 rounded-2xl border-2 border-rose-500/30 shadow-sm">
+                {/* VietQR Box (always crisp white background for camera scanning) */}
+                <div className="!bg-white p-3.5 rounded-2xl border-2 border-rose-500/30 shadow-sm">
                   {paymentData.qrCode ? (
                     <QRCodeSVG value={paymentData.qrCode} size={185} level="M" includeMargin={false} />
                   ) : (
