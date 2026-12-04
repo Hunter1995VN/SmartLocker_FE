@@ -55,7 +55,9 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
   const [historySizeFilter, setHistorySizeFilter] = useState<'ALL' | 'S' | 'M' | 'L'>('ALL');
   const [historySort, setHistorySort] = useState<'newest' | 'oldest'>('newest');
   const [historyPage, setHistoryPage] = useState<number>(1);
+  const [activePage, setActivePage] = useState<number>(1);
   const HISTORY_PAGE_SIZE = 5;
+  const ACTIVE_PAGE_SIZE = 5;
 
   // API State
   const [activeBookings, setActiveBookings] = useState<BookingListItemDto[]>([]);
@@ -225,6 +227,70 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
     return filteredHistory.slice(start, start + HISTORY_PAGE_SIZE);
   }, [filteredHistory, safeHistoryPage]);
 
+  const totalActivePages = Math.max(1, Math.ceil(activeBookings.length / ACTIVE_PAGE_SIZE));
+  const safeActivePage = Math.min(activePage, totalActivePages);
+  const paginatedActive = useMemo(() => {
+    const start = (safeActivePage - 1) * ACTIVE_PAGE_SIZE;
+    return activeBookings.slice(start, start + ACTIVE_PAGE_SIZE);
+  }, [activeBookings, safeActivePage]);
+
+  const renderPaginationBar = (
+    currentPage: number,
+    totalPages: number,
+    totalItems: number,
+    pageSize: number,
+    onPageChange: (page: number) => void,
+    ariaLabel: string
+  ) => {
+    if (totalPages <= 1) return null;
+    return (
+      <nav aria-label={ariaLabel} className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p className="text-xs text-secondary font-medium">
+          {t('Hiển thị {from}–{to} / {total} đơn', {
+            from: (currentPage - 1) * pageSize + 1,
+            to: Math.min(currentPage * pageSize, totalItems),
+            total: totalItems,
+          })}
+        </p>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <button
+            type="button"
+            disabled={currentPage <= 1}
+            onClick={() => onPageChange(Math.max(1, currentPage - 1))}
+            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+            <span>{t('Trang trước')}</span>
+          </button>
+          {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+            <button
+              key={pageNum}
+              type="button"
+              onClick={() => onPageChange(pageNum)}
+              aria-current={pageNum === currentPage ? 'page' : undefined}
+              className={`h-8 min-w-[32px] px-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                pageNum === currentPage
+                  ? 'bg-primary-container text-white shadow-xs'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              {pageNum}
+            </button>
+          ))}
+          <button
+            type="button"
+            disabled={currentPage >= totalPages}
+            onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
+            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer"
+          >
+            <span>{t('Trang sau')}</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </nav>
+    );
+  };
+
   return (
     <div className="bg-surface-bright text-on-surface font-body-md antialiased min-h-screen flex flex-col selection:bg-primary-container selection:text-white pb-12">
       {/* UNIFIED CUSTOMER HEADER */}
@@ -392,7 +458,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
             </div>
 
             {/* Loop through Active Locker Cards */}
-            {activeBookings.map((booking) => {
+            {paginatedActive.map((booking) => {
               const start = parseServerTime(booking.startAt);
               const end = parseServerTime(booking.endAt);
               const now = Date.now();
@@ -614,6 +680,14 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                 </div>
               );
             })}
+            {renderPaginationBar(
+              safeActivePage,
+              totalActivePages,
+              activeBookings.length,
+              ACTIVE_PAGE_SIZE,
+              setActivePage,
+              t('Phân trang đơn đang hoạt động')
+            )}
           </section>
         )}
 
@@ -855,51 +929,13 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
               ))}
             </div>
 
-            {totalHistoryPages > 1 && (
-              <nav aria-label={t('Phân trang lịch sử đặt chỗ')} className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <p className="text-xs text-secondary font-medium">
-                  {t('Hiển thị {from}–{to} / {total} đơn', {
-                    from: (safeHistoryPage - 1) * HISTORY_PAGE_SIZE + 1,
-                    to: Math.min(safeHistoryPage * HISTORY_PAGE_SIZE, filteredHistory.length),
-                    total: filteredHistory.length,
-                  })}
-                </p>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={safeHistoryPage <= 1}
-                    onClick={() => setHistoryPage((p) => Math.max(1, p - 1))}
-                    className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                    <span>{t('Trang trước')}</span>
-                  </button>
-                  {Array.from({ length: totalHistoryPages }, (_, idx) => idx + 1).map((pageNum) => (
-                    <button
-                      key={pageNum}
-                      type="button"
-                      onClick={() => setHistoryPage(pageNum)}
-                      aria-current={pageNum === safeHistoryPage ? 'page' : undefined}
-                      className={`h-8 min-w-[32px] px-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                        pageNum === safeHistoryPage
-                          ? 'bg-primary-container text-white shadow-xs'
-                          : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      {pageNum}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    disabled={safeHistoryPage >= totalHistoryPages}
-                    onClick={() => setHistoryPage((p) => Math.min(totalHistoryPages, p + 1))}
-                    className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <span>{t('Trang sau')}</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </nav>
+            {renderPaginationBar(
+              safeHistoryPage,
+              totalHistoryPages,
+              filteredHistory.length,
+              HISTORY_PAGE_SIZE,
+              setHistoryPage,
+              t('Phân trang lịch sử đặt chỗ')
             )}
             </>
             )}
