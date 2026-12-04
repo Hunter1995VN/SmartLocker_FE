@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   RefreshCw,
   CheckCircle2,
@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   Check,
   X,
+  Search,
 } from 'lucide-react';
 import adminRefundService, { type AdminRefundDto } from '../../../api/adminRefundService';
 import Pagination from '../Pagination';
@@ -16,6 +17,7 @@ export default function AdminRefundsManagementView() {
   const [refunds, setRefunds] = useState<AdminRefundDto[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState<string>('');
   const [page, setPage] = useState<number>(1);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [actionInProgressId, setActionInProgressId] = useState<string | null>(null);
@@ -47,6 +49,24 @@ export default function AdminRefundsManagementView() {
   useEffect(() => {
     fetchRefunds();
   }, [fetchRefunds]);
+
+  const filteredRefunds = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return refunds;
+    return refunds.filter((ref) =>
+      [
+        ref.bookingCode,
+        ref.orderCode,
+        ref.userFullName,
+        ref.userEmail,
+        ref.userPhoneNumber,
+        ref.stationName,
+        ref.lockerCode,
+      ]
+        .filter(Boolean)
+        .some((val) => val!.toLowerCase().includes(q))
+    );
+  }, [refunds, searchQuery]);
 
   const showToast = (text: string, type: 'success' | 'error' = 'success') => {
     setToastMsg({ text, type });
@@ -111,7 +131,28 @@ export default function AdminRefundsManagementView() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm mã đơn, khách hàng, trạm..."
+              className="h-9 pl-8 pr-8 w-56 sm:w-64 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Xóa tìm kiếm"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
           <select
             value={statusFilter}
             onChange={(e) => {
@@ -160,7 +201,7 @@ export default function AdminRefundsManagementView() {
                     <p className="font-medium">Đang tải yêu cầu hoàn tiền...</p>
                   </td>
                 </tr>
-              ) : refunds.length === 0 ? (
+              ) : filteredRefunds.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-slate-500">
                     <ShieldCheck className="w-8 h-8 mx-auto text-slate-300 mb-2" />
@@ -169,7 +210,7 @@ export default function AdminRefundsManagementView() {
                   </td>
                 </tr>
               ) : (
-                refunds.map((ref) => {
+                filteredRefunds.map((ref) => {
                   const isPending = ref.status === 'PENDING';
                   const isApproved = ref.status === 'PAID';
                   const isRejected = ref.status === 'FAILED';
