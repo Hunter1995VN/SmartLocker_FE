@@ -559,6 +559,15 @@
 .dark .bg-slate-400 {
   background-color: #475569;
 }
+.dark .from-white {
+  --tw-gradient-from: #111a2b;
+}
+.dark .via-white {
+  --tw-gradient-via: #111a2b;
+}
+.dark .to-white {
+  --tw-gradient-to: #111a2b;
+}
 .dark .from-slate-100 {
   --tw-gradient-from: #1e293b;
 }
@@ -576,6 +585,9 @@
 }
 .dark .from-emerald-50 {
   --tw-gradient-from: rgba(16, 185, 129, 0.16);
+}
+.dark .via-teal-50\/60 {
+  --tw-gradient-via: rgba(16, 185, 129, 0.08);
 }
 
 .dark .text-slate-900,
