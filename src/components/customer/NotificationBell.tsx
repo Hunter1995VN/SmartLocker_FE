@@ -41,6 +41,7 @@ function getNotificationStyle(type: string) {
                 bg: 'bg-rose-50 text-rose-600 border-rose-200',
             };
         case 'BOOKING_CONFIRMED':
+        case 'BOOKING_EXTENDED':
             return {
                 icon: CheckCircle2,
                 bg: 'bg-emerald-50 text-emerald-600 border-emerald-200',
