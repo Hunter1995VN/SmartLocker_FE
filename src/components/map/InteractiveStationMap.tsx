@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import type { Station } from '../../api/stationService';
 import { useT } from '../../i18n';
+import BrandLoader from '../ui/BrandLoader';
 import { buildGoogleMapsDirectionsUrl, estimateTravelTime } from '../../utils/kioskNavigation';
 
 interface InteractiveStationMapProps {
@@ -453,11 +454,8 @@ export default function InteractiveStationMap({
 
             {/* Loading overlay while Leaflet initializes */}
             {!leafletReady && (
-                <div className="absolute inset-0 z-20 flex items-center justify-center bg-surface-container-low/90">
-                    <div className="text-center">
-                        <div className="w-11 h-11 border-4 border-primary-container border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-                        <p className="text-sm text-on-surface font-semibold">{t('Đang khởi tạo bản đồ số GPS...')}</p>
-                    </div>
+                <div className="absolute inset-0 z-20 flex items-center justify-center bg-surface-container-low/90 backdrop-blur-xs">
+                    <BrandLoader label={t('Đang khởi tạo bản đồ số GPS...')} />
                 </div>
             )}
 
