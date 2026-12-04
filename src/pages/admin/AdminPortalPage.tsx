@@ -26,6 +26,7 @@ import type {
 } from '../../api/adminDashboardService';
 import AdminSidebar from '../../components/admin/AdminSidebar';
 import type { AdminMenuKey } from '../../components/admin/AdminSidebar';
+import AdminNotificationBell from '../../components/admin/AdminNotificationBell';
 import DashboardHeader from '../../components/admin/DashboardHeader';
 import KpiSummaryRow from '../../components/admin/KpiSummaryRow';
 import LockerCompartmentAllocation from '../../components/admin/LockerCompartmentAllocation';
@@ -196,6 +197,7 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
         ]);
         setLastUpdated(new Date());
         setIsRefreshing(false);
+        window.dispatchEvent(new CustomEvent('smartlocker:notifications-refresh'));
     };
 
     return (
@@ -222,7 +224,11 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
                             SmartLocker Operations Portal
                         </span>
                     </div>
-                    <div className="flex items-center gap-3 shrink-0">
+                    <div className="flex items-center gap-2.5 shrink-0">
+                        <AdminNotificationBell
+                            userRole={role}
+                            onSelectMenu={setActiveMenu}
+                        />
                         <ThemeSwitcher />
                     </div>
                 </header>
