@@ -453,16 +453,16 @@
    SYSTEM-WIDE DARK MODE TOKENS & SURFACE COMPATIBILITY
    ========================================================================== */
 .dark {
-  --color-background: #0b1220;
+  --color-background: #0a101d;
   --color-on-background: #e2e8f0;
-  --color-surface-bright: #0b1220;
+  --color-surface-bright: #0a101d;
   --color-surface-container-lowest: #111a2b;
-  --color-surface-container-low: #162238;
-  --color-surface-container: #1b2942;
-  --color-surface-container-high: #22324f;
-  --color-surface-container-highest: #2a3d5e;
+  --color-surface-container-low: #152035;
+  --color-surface-container: #1a2740;
+  --color-surface-container-high: #21314f;
+  --color-surface-container-highest: #293c5e;
   --color-surface-variant: #1e293b;
-  --color-surface-dim: #0f172a;
+  --color-surface-dim: #0d1526;
   --color-on-surface: #f1f5f9;
   --color-on-surface-variant: #cbd5e1;
   --color-on-surface-muted: #94a3b8;
@@ -484,11 +484,20 @@
   --color-on-error-container: #fca5a5;
   --color-warning-container: rgba(245, 158, 11, 0.16);
   --color-on-warning-container: #fcd34d;
+  --shadow-elevation-1: 0 0 0 1px rgba(148, 163, 184, 0.1), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-elevation-2: 0 0 0 1px rgba(148, 163, 184, 0.12), 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-elevation-3: 0 0 0 1px rgba(148, 163, 184, 0.14), 0 14px 36px rgba(0, 0, 0, 0.55);
+  --shadow-elevation-4: 0 0 0 1px rgba(148, 163, 184, 0.16), 0 20px 48px rgba(0, 0, 0, 0.65);
 }
 
 .dark body {
-  background-color: #0b1220;
+  background-color: #0a101d;
   color: #f1f5f9;
+}
+
+.dark .shadow-xs,
+.dark .shadow-2xs {
+  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.09), 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
 /* Smooth baseline dark surface adaptation for standard Tailwind light utilities */
@@ -608,12 +617,18 @@
   border-color: #263449;
 }
 .dark .border-slate-100,
+.dark .border-gray-50,
 .dark .border-gray-100,
 .dark .border-white {
   border-color: #1e293b;
 }
+.dark .border-slate-300\/80 {
+  border-color: #334155;
+}
 .dark .divide-slate-100 > :not(:last-child),
-.dark .divide-slate-200 > :not(:last-child) {
+.dark .divide-slate-200 > :not(:last-child),
+.dark .divide-slate-200\/70 > :not(:last-child),
+.dark .divide-slate-200\/80 > :not(:last-child) {
   border-color: #1e293b;
 }
 
@@ -883,25 +898,85 @@
 .dark .border-blue-200\/60,
 .dark .border-blue-200\/70,
 .dark .border-blue-200\/80,
-.dark .border-indigo-200 {
-  border-color: rgba(59, 130, 246, 0.35);
+.dark .border-blue-200\/90,
+.dark .border-blue-300,
+.dark .border-blue-300\/80,
+.dark .border-indigo-100,
+.dark .border-indigo-200,
+.dark .border-indigo-200\/60,
+.dark .border-indigo-200\/80,
+.dark .border-indigo-200\/90,
+.dark .border-sky-200,
+.dark .border-sky-300 {
+  border-color: rgba(59, 130, 246, 0.25);
 }
+.dark .border-emerald-100,
 .dark .border-emerald-200,
-.dark .border-emerald-200\/80 {
-  border-color: rgba(16, 185, 129, 0.35);
+.dark .border-emerald-200\/60,
+.dark .border-emerald-200\/70,
+.dark .border-emerald-200\/80,
+.dark .border-emerald-200\/90,
+.dark .border-emerald-300,
+.dark .border-emerald-300\/30,
+.dark .border-emerald-300\/40,
+.dark .border-teal-100,
+.dark .border-teal-200,
+.dark .border-teal-200\/60,
+.dark .border-teal-200\/80,
+.dark .border-teal-200\/90 {
+  border-color: rgba(16, 185, 129, 0.24);
 }
+.dark .border-amber-100,
 .dark .border-amber-200,
+.dark .border-amber-200\/50,
+.dark .border-amber-200\/60,
 .dark .border-amber-200\/70,
 .dark .border-amber-200\/80,
-.dark .border-amber-300 {
-  border-color: rgba(245, 158, 11, 0.35);
+.dark .border-amber-200\/90,
+.dark .border-amber-300,
+.dark .border-amber-300\/60,
+.dark .border-amber-300\/80,
+.dark .border-orange-200 {
+  border-color: rgba(245, 158, 11, 0.26);
 }
+.dark .border-rose-100,
 .dark .border-rose-200,
+.dark .border-rose-200\/60,
 .dark .border-rose-200\/70,
 .dark .border-rose-200\/80,
+.dark .border-rose-300,
 .dark .border-red-100,
-.dark .border-red-200 {
-  border-color: rgba(244, 63, 94, 0.35);
+.dark .border-red-200,
+.dark .border-red-300 {
+  border-color: rgba(244, 63, 94, 0.26);
+}
+.dark .border-purple-100,
+.dark .border-purple-200,
+.dark .border-purple-200\/60,
+.dark .border-purple-200\/70,
+.dark .border-purple-200\/80,
+.dark .border-violet-200 {
+  border-color: rgba(168, 85, 247, 0.25);
+}
+
+/* Soft ring overrides in dark mode */
+.dark .ring-blue-50,
+.dark .ring-blue-100,
+.dark .ring-blue-200 {
+  --tw-ring-color: rgba(59, 130, 246, 0.28);
+}
+.dark .ring-emerald-50,
+.dark .ring-emerald-100,
+.dark .ring-emerald-200 {
+  --tw-ring-color: rgba(16, 185, 129, 0.28);
+}
+.dark .ring-amber-100,
+.dark .ring-amber-200 {
+  --tw-ring-color: rgba(245, 158, 11, 0.28);
+}
+.dark .ring-rose-200,
+.dark .ring-red-50 {
+  --tw-ring-color: rgba(244, 63, 94, 0.28);
 }
 
 /* Inputs & Selects in dark mode */
