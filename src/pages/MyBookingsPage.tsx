@@ -910,7 +910,20 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                               {t('Xem biên lai / VAT')}
                             </button>
                             <button
-                              onClick={() => onNavigate('find-station')}
+                              type="button"
+                              onClick={() => {
+                                if (item.stationId) {
+                                  onNavigate('station-booking', {
+                                    stationId: item.stationId,
+                                    bookingData: {
+                                      stationId: item.stationId,
+                                      size: item.size,
+                                    },
+                                  });
+                                } else {
+                                  onNavigate('find-station');
+                                }
+                              }}
                               className="px-3.5 py-2 bg-surface-container-low text-primary-container hover:bg-blue-100 text-xs font-bold rounded-xl transition-colors cursor-pointer"
                             >
                               {t('Đặt lại')}
