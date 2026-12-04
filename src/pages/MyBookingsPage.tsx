@@ -1,7 +1,7 @@
-import { openLegal, openSupport } from '../utils/contact';
+import { openSupport } from '../utils/contact';
+import CustomerFooter from '../components/layout/CustomerFooter';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  ShieldCheck,
   ChevronRight,
   ChevronLeft,
   Plus,
@@ -1234,26 +1234,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
         </div>
       )}
 
-      {/* FOOTER */}
-      <footer className="bg-white border-t border-outline-variant/30 mt-12">
-        <div className="w-full py-6 px-4 md:px-8 flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left max-w-7xl mx-auto">
-          <div className="space-y-1">
-            <div className="flex items-center justify-center md:justify-start gap-2">
-              <ShieldCheck className="w-5 h-5 text-primary" />
-              <span className="text-base text-primary font-bold">SmartLocker</span>
-            </div>
-            <p className="text-sm text-on-surface-variant">
-              © {new Date().getFullYear()} {t('SmartLocker. Bản quyền thuộc về SmartLocker.')}
-            </p>
-          </div>
-          <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 text-xs text-on-surface-variant">
-            <a className="link-target hover:text-primary transition-colors" href="#support" onClick={(e) => { e.preventDefault(); openLegal('privacy'); }}>{t('Quyền riêng tư')}</a>
-            <a className="link-target hover:text-primary transition-colors" href="#support" onClick={(e) => { e.preventDefault(); openLegal('terms'); }}>{t('Điều khoản dịch vụ')}</a>
-            <a className="link-target hover:text-primary transition-colors" href="#support" onClick={(e) => { e.preventDefault(); openSupport(); }}>{t('Hỗ trợ')}</a>
-            <span className="text-primary font-bold hidden md:inline">Hotline: 1900 1234</span>
-          </div>
-        </div>
-      </footer>
+      <CustomerFooter onNavigate={onNavigate} />
     </div>
   );
 };

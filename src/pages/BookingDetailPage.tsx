@@ -1,4 +1,5 @@
-import { openLegal, openSupport } from '../utils/contact';
+import { openSupport } from '../utils/contact';
+import CustomerFooter from '../components/layout/CustomerFooter';
 import PickupDelegationPanel from '../components/booking/PickupDelegationPanel';
 import StationReviewPanel from '../components/booking/StationReviewPanel';
 import LostItemPanel from '../components/booking/LostItemPanel';
@@ -881,23 +882,7 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
         </div>
       )}
 
-      {/* FOOTER */}
-      <footer className="bg-white border-t border-outline-variant/30 mt-12">
-        <div className="w-full max-w-7xl mx-auto py-6 px-4 md:px-8 flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left">
-          <div className="flex flex-col sm:flex-row items-center gap-3">
-            <span className="text-base text-primary font-bold">SmartLocker SLMS</span>
-            <span className="hidden sm:inline-block text-outline-variant">•</span>
-            <p className="text-sm text-on-surface-variant">
-              © {new Date().getFullYear()} {t('SmartLocker. Bản quyền thuộc về SmartLocker.')}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-6 text-xs text-on-surface-variant">
-            <a className="link-target hover:text-primary transition-colors" href="#support" onClick={(e) => { e.preventDefault(); openLegal('privacy'); }}>{t('Bảo mật')}</a>
-            <a className="link-target hover:text-primary transition-colors" href="#support" onClick={(e) => { e.preventDefault(); openLegal('terms'); }}>{t('Điều khoản dịch vụ')}</a>
-            <a className="link-target hover:text-primary transition-colors" href="#support" onClick={(e) => { e.preventDefault(); openSupport(); }}>{t('Hỗ trợ')}</a>
-          </div>
-        </div>
-      </footer>
+      <CustomerFooter onNavigate={onNavigate} />
     </div>
   );
 };

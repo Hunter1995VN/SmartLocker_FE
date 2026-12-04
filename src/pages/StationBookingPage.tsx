@@ -1,4 +1,4 @@
-import { openLegal, openSupport } from '../utils/contact';
+import CustomerFooter from '../components/layout/CustomerFooter';
 import BrandLoader from '../components/ui/BrandLoader';
 import React, { useState, useEffect, useRef } from 'react';
 import {
@@ -1271,29 +1271,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
         </div>
       </main>
 
-      {/* 4. FOOTER - ĐỒNG BỘ 100% VỚI BOOKING PAYMENT PAGE */}
-      <footer className="w-full bg-slate-50 border-t border-slate-200 mt-12">
-        <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-6 text-center md:text-left">
-            <div className="space-y-1">
-              <div className="flex items-center justify-center md:justify-start gap-2">
-                <span className="text-base text-blue-600 font-extrabold tracking-tight">SmartLocker</span>
-                <span className="text-xs text-slate-500 font-medium">{t('Hệ thống tủ gửi hành lý thông minh')}</span>
-              </div>
-              <p className="text-sm text-slate-500">
-                © {new Date().getFullYear()} {t('SmartLocker. Cổng thanh toán tích hợp PayOS & VietQR Napas 24/7.')}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-500">
-              <a className="hover:text-blue-600 transition-colors" href="#support" onClick={(e) => { e.preventDefault(); openLegal('privacy'); }}>{t('Chính sách bảo mật')}</a>
-              <span>•</span>
-              <a className="hover:text-blue-600 transition-colors" href="#support" onClick={(e) => { e.preventDefault(); openLegal('terms'); }}>{t('Điều khoản dịch vụ')}</a>
-              <span>•</span>
-              <a className="hover:text-blue-600 transition-colors" href="#support" onClick={(e) => { e.preventDefault(); openSupport(); }}>{t('Hỗ trợ khách hàng')}</a>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <CustomerFooter onNavigate={onNavigate} />
     </div>
   );
 };

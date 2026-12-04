@@ -18,7 +18,8 @@ import {
     sendSmartExpiryBrowserNotification,
 } from '../utils/kioskNavigation';
 import CustomerHeader from '../components/layout/CustomerHeader';
-import { CONTACT, openLegal, openSupport } from '../utils/contact';
+import { CONTACT, openSupport } from '../utils/contact';
+import CustomerFooter from '../components/layout/CustomerFooter';
 import { parseServerTime } from '../utils/serverTime';
 import { classifyGeoError, watchGeoAvailability, GEO_OS_BLOCKED_HINT } from '../utils/geolocation';
 import { useT, useLanguage } from '../i18n';
@@ -707,26 +708,7 @@ export default function DashboardPage({ onLogout, onNavigateToMap, onNavigateToA
                     </div>
                 </div>
 
-                <footer className="border-t border-surface-container mt-4 px-4 md:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <p className="text-sm text-on-surface-muted">© {new Date().getFullYear()} {t('SmartLocker. Bản quyền thuộc về SmartLocker.')}</p>
-                    <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-2 text-xs text-on-surface-variant">
-                        <a
-                            href="/?view=reviews"
-                            onClick={(e) => {
-                                if (onNavigate) {
-                                    e.preventDefault();
-                                    onNavigate('home', { reviewLanding: true });
-                                }
-                            }}
-                            className="link-target hover:text-primary transition-colors"
-                        >
-                            {t('Đánh giá khách hàng')}
-                        </a>
-                        <button type="button" onClick={() => openLegal('privacy')} className="link-target hover:text-primary transition-colors cursor-pointer">{t('Chính sách bảo mật')}</button>
-                        <button type="button" onClick={() => openLegal('terms')} className="link-target hover:text-primary transition-colors cursor-pointer">{t('Điều khoản dịch vụ')}</button>
-                        <button type="button" onClick={openSupport} className="link-target hover:text-primary transition-colors cursor-pointer">{t('Trợ giúp khẩn cấp 24/7')}</button>
-                    </div>
-                </footer>
+                <CustomerFooter onNavigate={onNavigate} className="mt-4" />
             </main>
             {activeBooking && (
                 <ExtendBookingModal
