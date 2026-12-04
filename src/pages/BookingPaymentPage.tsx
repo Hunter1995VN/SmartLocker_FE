@@ -590,7 +590,7 @@ const BookingPaymentPage: React.FC<BookingPaymentPageProps> = ({ onNavigate, boo
                       onError={() => setUseFallbackQr(true)}
                     />
                   ) : (
-                    <div className="p-3 bg-white rounded-xl">
+                    <div className="p-3 !bg-white rounded-xl">
                       <QRCodeSVG
                         value={effectiveQrCode}
                         size={220}
