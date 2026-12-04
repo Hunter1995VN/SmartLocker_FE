@@ -3,13 +3,15 @@ import {
     User, Phone, Shield, Key, AlertTriangle, CheckCircle2,
     Clock, ArrowLeft, Lock, Save,
     RefreshCw, AlertCircle, Calendar,
-    ChevronRight, Camera, Trash2
+    ChevronRight, Camera, Trash2,
+    Eye, EyeOff, Sparkles, Copy, Check
 } from 'lucide-react';
 import CustomerHeader from '../components/layout/CustomerHeader';
 import profileService from '../api/profileService';
 import type { UserProfileDto, UserOverdueDebtResponse } from '../api/profileService';
 import { getApiErrorMessage, resolveAssetUrl } from '../api/client';
 import { validateFullName } from '../utils/nameValidation';
+import { generateStrongPassword } from '../utils/passwordGenerator';
 import { useT } from '../i18n';
 
 export const PROFILE_UPDATED_EVENT = 'smartlocker:profile-updated';
@@ -76,6 +78,27 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
     const [changingPassword, setChangingPassword] = useState<boolean>(false);
     const [pwdSuccessMsg, setPwdSuccessMsg] = useState<string>('');
     const [pwdErrorMsg, setPwdErrorMsg] = useState<string>('');
+    const [showNewPassword, setShowNewPassword] = useState<boolean>(false);
+    const [copiedPassword, setCopiedPassword] = useState<boolean>(false);
+
+    const handleSuggestPassword = () => {
+        const suggested = generateStrongPassword(16);
+        setNewPassword(suggested);
+        setConfirmPassword(suggested);
+        setShowNewPassword(true);
+        setCopiedPassword(false);
+    };
+
+    const handleCopyPassword = async () => {
+        if (!newPassword) return;
+        try {
+            await navigator.clipboard.writeText(newPassword);
+            setCopiedPassword(true);
+            setTimeout(() => setCopiedPassword(false), 2000);
+        } catch {
+            // Clipboard API may be unavailable in non-HTTPS contexts
+        }
+    };
 
     // Optional debt summary (for blocking warning pill linking to /overdue-debt)
     const [debtData, setDebtData] = useState<UserOverdueDebtResponse | null>(null);
@@ -597,31 +620,81 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
                                             <label className="block text-xs font-bold text-on-surface mb-1.5">
                                                 {t('Mật khẩu mới')} <span className="text-rose-500">*</span>
                                             </label>
-                                            <input
-                                                type="password"
-                                                value={newPassword}
-                                                onChange={(e) => setNewPassword(e.target.value)}
-                                                placeholder={t('Tối thiểu 6 ký tự')}
-                                                aria-label={t('Mật khẩu mới')}
-                                                className="w-full px-4 py-2.5 rounded-xl text-xs border border-outline-soft focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all text-on-surface"
-                                                required
-                                            />
+                                            <div className="relative">
+                                                <input
+                                                    type={showNewPassword ? 'text' : 'password'}
+                                                    value={newPassword}
+                                                    onChange={(e) => setNewPassword(e.target.value)}
+                                                    placeholder={t('Tối thiểu 6 ký tự')}
+                                                    aria-label={t('Mật khẩu mới')}
+                                                    className="w-full px-4 py-2.5 pr-10 rounded-xl text-xs border border-outline-soft focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all text-on-surface"
+                                                    required
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowNewPassword(!showNewPassword)}
+                                                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-on-surface-muted hover:text-on-surface transition-colors"
+                                                    aria-label={showNewPassword ? t('Ẩn mật khẩu') : t('Hiện mật khẩu')}
+                                                >
+                                                    {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                                </button>
+                                            </div>
                                         </div>
 
                                         <div>
                                             <label className="block text-xs font-bold text-on-surface mb-1.5">
                                                 {t('Xác nhận mật khẩu mới')} <span className="text-rose-500">*</span>
                                             </label>
-                                            <input
-                                                type="password"
-                                                value={confirmPassword}
-                                                onChange={(e) => setConfirmPassword(e.target.value)}
-                                                placeholder={t('Nhập lại mật khẩu mới')}
-                                                aria-label={t('Xác nhận mật khẩu mới')}
-                                                className="w-full px-4 py-2.5 rounded-xl text-xs border border-outline-soft focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all text-on-surface"
-                                                required
-                                            />
+                                            <div className="relative">
+                                                <input
+                                                    type={showNewPassword ? 'text' : 'password'}
+                                                    value={confirmPassword}
+                                                    onChange={(e) => setConfirmPassword(e.target.value)}
+                                                    placeholder={t('Nhập lại mật khẩu mới')}
+                                                    aria-label={t('Xác nhận mật khẩu mới')}
+                                                    className="w-full px-4 py-2.5 pr-10 rounded-xl text-xs border border-outline-soft focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all text-on-surface"
+                                                    required
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowNewPassword(!showNewPassword)}
+                                                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-on-surface-muted hover:text-on-surface transition-colors"
+                                                    aria-label={showNewPassword ? t('Ẩn mật khẩu') : t('Hiện mật khẩu')}
+                                                >
+                                                    {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                                </button>
+                                            </div>
                                         </div>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={handleSuggestPassword}
+                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-soft bg-surface hover:bg-surface-muted text-on-surface text-xs font-semibold transition-colors cursor-pointer"
+                                        >
+                                            <Sparkles className="w-3.5 h-3.5 text-primary" />
+                                            {t('Gợi ý mật khẩu mạnh')}
+                                        </button>
+                                        {newPassword && (
+                                            <button
+                                                type="button"
+                                                onClick={handleCopyPassword}
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-soft bg-surface hover:bg-surface-muted text-on-surface text-xs font-semibold transition-colors cursor-pointer"
+                                            >
+                                                {copiedPassword ? (
+                                                    <>
+                                                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                                        <span className="text-emerald-600">{t('Đã sao chép')}</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Copy className="w-3.5 h-3.5 text-on-surface-muted" />
+                                                        <span>{t('Sao chép mật khẩu')}</span>
+                                                    </>
+                                                )}
+                                            </button>
+                                        )}
                                     </div>
 
                                     <div className="flex justify-end pt-2">

@@ -1355,4 +1355,6 @@ export const EN: Record<string, string> = {
   "Chế độ sáng": "Light mode",
   "Chế độ tối": "Dark mode",
   "Chuyển giao diện sáng / tối": "Toggle light / dark theme",
+  "Gợi ý mật khẩu mạnh": "Suggest strong password",
+  "Sao chép mật khẩu": "Copy password",
 };
