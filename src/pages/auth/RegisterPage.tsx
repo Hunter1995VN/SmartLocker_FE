@@ -1,10 +1,11 @@
 import { openLegal } from '../../utils/contact';
 import { useNetworkStats } from '../../utils/useNetworkStats';
-import { Lock, Eye, EyeOff, ChevronLeft, ArrowRight, AlertCircle, Check, X, Package, Zap } from 'lucide-react';
+import { Lock, Eye, EyeOff, ChevronLeft, ArrowRight, AlertCircle, Check, X, Package, Zap, Sparkles, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { useGoogleLogin } from '@react-oauth/google';
 import { describeGoogleNonOAuthError, describeGoogleOAuthError } from '../../utils/googleAuthError';
 import { validateFullName } from '../../utils/nameValidation';
+import { generateStrongPassword } from '../../utils/passwordGenerator';
 import { useT } from '../../i18n';
 import LanguageSwitcher from '../../components/ui/LanguageSwitcher';
 import ThemeSwitcher from '../../components/ui/ThemeSwitcher';
@@ -35,6 +36,27 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
     const [agreeTerms, setAgreeTerms] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
+    const [copiedPassword, setCopiedPassword] = useState(false);
+
+    const handleSuggestPassword = () => {
+        const suggested = generateStrongPassword(16);
+        setPassword(suggested);
+        setConfirmPassword(suggested);
+        setShowPassword(true);
+        setShowConfirmPassword(true);
+        setCopiedPassword(false);
+    };
+
+    const handleCopyPassword = async () => {
+        if (!password) return;
+        try {
+            await navigator.clipboard.writeText(password);
+            setCopiedPassword(true);
+            setTimeout(() => setCopiedPassword(false), 2000);
+        } catch {
+            // Clipboard API may be unavailable in non-HTTPS contexts
+        }
+    };
 
     const handleGoogleLogin = useGoogleLogin({
         flow: 'implicit',
@@ -404,6 +426,39 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
                                         )}
                                     </div>
                                 </div>
+                            </div>
+
+                            {/* Suggest strong password & copy */}
+                            <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={handleSuggestPassword}
+                                    disabled={isLoading}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                                >
+                                    <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+                                    {t('Gợi ý mật khẩu mạnh')}
+                                </button>
+                                {password && (
+                                    <button
+                                        type="button"
+                                        onClick={handleCopyPassword}
+                                        disabled={isLoading}
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                                    >
+                                        {copiedPassword ? (
+                                            <>
+                                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                                <span className="text-emerald-700">{t('Đã sao chép')}</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Copy className="w-3.5 h-3.5 text-gray-500" />
+                                                <span>{t('Sao chép mật khẩu')}</span>
+                                            </>
+                                        )}
+                                    </button>
+                                )}
                             </div>
 
                             {/* Password strength meter */}
