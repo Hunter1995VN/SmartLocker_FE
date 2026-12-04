@@ -28,6 +28,7 @@ import { ExtendBookingModal } from '../components/booking/ExtendBookingModal';
 import { CancelBookingModal } from '../components/booking/CancelBookingModal';
 import { OfflineTicketModal } from '../components/booking/OfflineTicketModal';
 import StationReviewPanel from '../components/booking/StationReviewPanel';
+import { ReceiptVatModal } from '../components/booking/ReceiptVatModal';
 import { getMyBookings, cancelBooking, payOverdueFee, getOfflineTicket, type BookingListItemDto, type OfflineTicketDto } from '../api/bookingService';
 import { offlineTicketStore } from '../utils/offlineTicketStore';
 import {
@@ -71,6 +72,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
   const [autoStartExtendPayment, setAutoStartExtendPayment] = useState<boolean>(false);
   const [showCancelModal, setShowCancelModal] = useState<boolean>(false);
   const [reviewBooking, setReviewBooking] = useState<BookingListItemDto | null>(null);
+  const [receiptBooking, setReceiptBooking] = useState<BookingListItemDto | null>(null);
   const [cancelledDetailBooking, setCancelledDetailBooking] = useState<BookingListItemDto | null>(null);
   const [userGps, setUserGps] = useState<{ lat: number; lng: number } | null>(null);
 
@@ -901,7 +903,8 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                               <span>{t('Xem / Đánh giá')}</span>
                             </button>
                             <button
-                              onClick={() => showToast(t('Đang tải hóa đơn VAT cho đơn {code}...', { code: item.bookingCode }))}
+                              type="button"
+                              onClick={() => setReceiptBooking(item)}
                               className="px-3 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
                             >
                               {t('Xem biên lai / VAT')}
@@ -1176,6 +1179,14 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
           <CheckCircle className="w-4 h-4 text-emerald-400" />
           <span>{toastMessage}</span>
         </div>
+      )}
+
+      {/* RECEIPT / VAT MODAL */}
+      {receiptBooking && (
+        <ReceiptVatModal
+          booking={receiptBooking}
+          onClose={() => setReceiptBooking(null)}
+        />
       )}
 
       {/* REVIEW MODAL (View or Submit Review from History) */}
