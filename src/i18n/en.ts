@@ -1341,4 +1341,13 @@ export const EN: Record<string, string> = {
   "Trang trước": "Previous",
   "Trang sau": "Next",
   "Xem / Đánh giá": "View / Rate",
+  "Biên lai & Hóa đơn VAT": "Receipt & VAT Invoice",
+  "Đang tải chi tiết biên lai...": "Loading receipt details...",
+  "Trạm gửi tủ": "Locker station",
+  "Chi tiết thanh toán": "Payment breakdown",
+  "Phí thuê tủ ban đầu": "Initial locker rental",
+  "Phí gia hạn thời gian gửi": "Rental extension fee",
+  "Tạm tính (trước VAT)": "Subtotal (excl. VAT)",
+  "Thuế GTGT (VAT 10%)": "VAT (10%)",
+  "In / Lưu PDF": "Print / Save PDF",
 };
