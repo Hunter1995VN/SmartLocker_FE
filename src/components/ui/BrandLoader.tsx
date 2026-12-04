@@ -10,7 +10,7 @@ interface BrandLoaderProps {
 }
 
 /**
- * Branded SmartLocker loader with an orbiting dashed ring, central lock emblem,
+ * Branded SmartLocker loader with concentric geometric rings, central lock emblem,
  * and staggered loading dots. Designed for route Suspense fallbacks and full-page loads.
  */
 export default function BrandLoader({
@@ -25,52 +25,53 @@ export default function BrandLoader({
         <div
             role="status"
             aria-live="polite"
-            className={`flex flex-col items-center justify-center gap-4 select-none ${
-                fullScreen ? 'min-h-screen bg-surface-bright px-6' : 'py-16 px-4'
+            className={`flex flex-col items-center justify-center gap-3.5 select-none ${
+                fullScreen ? 'min-h-screen bg-surface-bright px-6' : 'py-14 px-4'
             } ${className}`}
         >
-            {/* Orbiting emblem */}
-            <div className="relative w-20 h-20 flex items-center justify-center">
-                {/* Soft radial glow */}
-                <div
-                    aria-hidden="true"
-                    className="absolute inset-1 rounded-full bg-primary/10 blur-md animate-pulse motion-reduce:animate-none"
-                />
-
-                {/* Outer rotating dashed ring with orbital dot */}
+            {/* Concentric emblem (strictly centered 80x80 viewBox) */}
+            <div className="relative w-20 h-20 flex items-center justify-center shrink-0">
+                {/* Subtle static dashed outer ring */}
                 <svg
                     aria-hidden="true"
                     viewBox="0 0 80 80"
-                    className="w-20 h-20 animate-[spin_5s_linear_infinite] motion-reduce:animate-none"
+                    className="absolute inset-0 w-20 h-20 animate-[spin_14s_linear_infinite] motion-reduce:animate-none"
                 >
                     <circle
                         cx="40"
                         cy="40"
-                        r="35"
+                        r="36"
                         fill="none"
                         stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeDasharray="6 6"
-                        className="text-primary/35"
+                        strokeWidth="1.25"
+                        strokeDasharray="3 6"
+                        className="text-primary/30"
                     />
+                </svg>
+
+                {/* Inner smooth orbital arc + aligned dot (exact r=30 -> cx=70, cy=40) */}
+                <svg
+                    aria-hidden="true"
+                    viewBox="0 0 80 80"
+                    className="absolute inset-0 w-20 h-20 animate-[spin_1.8s_linear_infinite] motion-reduce:animate-none"
+                >
                     <circle
                         cx="40"
                         cy="40"
-                        r="29"
+                        r="30"
                         fill="none"
                         stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeDasharray="36 146"
+                        strokeWidth="1.75"
+                        strokeDasharray="52 136.5"
                         strokeLinecap="round"
-                        className="text-primary/70"
+                        className="text-primary/75"
                     />
-                    <circle cx="71" cy="40" r="3.5" className="fill-primary" />
-                    <circle cx="9" cy="40" r="2" className="fill-primary/50" />
+                    <circle cx="70" cy="40" r="2.75" className="fill-primary" />
                 </svg>
 
-                {/* Inner rounded badge with SmartLocker Lock icon */}
-                <div className="absolute w-11 h-11 rounded-2xl bg-primary/12 border border-primary/30 shadow-xs flex items-center justify-center backdrop-blur-xs">
-                    <Lock className="w-5 h-5 text-primary" strokeWidth={2.2} />
+                {/* Central circular badge with crisp Lock icon */}
+                <div className="relative w-11 h-11 rounded-full bg-primary/12 dark:bg-primary/20 border border-primary/30 flex items-center justify-center shadow-xs">
+                    <Lock className="w-[18px] h-[18px] text-primary" strokeWidth={2.2} />
                 </div>
             </div>
 
