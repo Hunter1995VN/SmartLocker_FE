@@ -471,10 +471,8 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
                                         {[1, 2, 3, 4].map(level => (
                                             <div
                                                 key={level}
-                                                className="h-1.5 flex-1 rounded-full transition-all duration-300"
-                                                style={{
-                                                    background: level <= strengthScore ? strengthColors[strengthScore] : '#e5e7eb'
-                                                }}
+                                                className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${level <= strengthScore ? '' : 'bg-gray-200'}`}
+                                                style={level <= strengthScore ? { background: strengthColors[strengthScore] } : undefined}
                                             />
                                         ))}
                                     </div>
