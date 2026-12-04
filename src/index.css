@@ -544,6 +544,12 @@
 .dark .bg-gray-200 {
   background-color: #263449;
 }
+.dark .bg-slate-300 {
+  background-color: #334155;
+}
+.dark .bg-slate-400 {
+  background-color: #475569;
+}
 .dark .from-slate-100 {
   --tw-gradient-from: #1e293b;
 }
