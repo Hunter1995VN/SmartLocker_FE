@@ -82,6 +82,12 @@ function getNotificationStyle(type: string) {
                 icon: Ticket,
                 bg: 'bg-purple-50 text-purple-600 border-purple-200',
             };
+        case 'CHECKIN_REMINDER':
+        case 'EXPIRY_WARNING':
+            return {
+                icon: Clock,
+                bg: 'bg-amber-50 text-amber-600 border-amber-200',
+            };
         default:
             return {
                 icon: Bell,
