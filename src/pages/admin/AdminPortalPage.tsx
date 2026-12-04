@@ -16,6 +16,7 @@
 import { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import type { AuthResponse } from '../../api/authService';
 import ThemeSwitcher from '../../components/ui/ThemeSwitcher';
+import BrandLoader from '../../components/ui/BrandLoader';
 import adminDashboardService from '../../api/adminDashboardService';
 import type {
     AdminDashboardStatsDto,
@@ -237,7 +238,7 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
                 )}
                 <main className="p-4 sm:p-6 lg:p-7 space-y-5 max-w-7xl w-full mx-auto print:p-0 print:max-w-none">
                   <h1 className="sr-only">Bảng điều khiển quản trị SmartLocker</h1>
-                  <Suspense fallback={<div role="status" aria-live="polite" className="py-16 text-center text-sm text-slate-500">Đang tải...</div>}>
+                  <Suspense fallback={<BrandLoader />}>
                     {activeMenu === 'abandoned' ? (
                         <AbandonedPropertyView userRole={role} currentUser={user} />
                     ) : activeMenu === 'incidents' ? (

@@ -1,4 +1,5 @@
 import { openLegal, openSupport } from '../utils/contact';
+import BrandLoader from '../components/ui/BrandLoader';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Calendar,
@@ -352,14 +353,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
     && (selectedSize === 'S' ? isSAvailable : selectedSize === 'M' ? isMAvailable : selectedSize === 'L' ? isLAvailable : false);
 
   if (isLoading) {
-    return (
-      <div className="bg-slate-50 min-h-screen pb-20 flex items-center justify-center">
-        <div className="flex flex-col items-center">
-          <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-          <p className="mt-4 text-slate-500 font-medium">{t('Đang tải thông tin trạm...')}</p>
-        </div>
-      </div>
-    );
+    return <BrandLoader fullScreen label={t('Đang tải thông tin trạm...')} />;
   }
 
   if (!stationDetail) return (

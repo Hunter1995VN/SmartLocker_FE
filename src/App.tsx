@@ -22,14 +22,11 @@ const KioskPage = lazy(() => import('./pages/kiosk/KioskPage'));
 const WalkInTabletPage = lazy(() => import('./pages/kiosk/WalkInTabletPage'));
 import GlobalDialogs from './components/support/GlobalDialogs';
 import SupportChatWidget from './components/chat/SupportChatWidget';
+import BrandLoader from './components/ui/BrandLoader';
 
 /** Hiển thị khi một trang được tải theo yêu cầu (chia gói JS theo trang). */
 function PageFallback() {
-    return (
-        <div role="status" aria-live="polite" className="min-h-screen flex items-center justify-center bg-background text-on-surface-muted text-sm">
-            Đang tải...
-        </div>
-    );
+    return <BrandLoader fullScreen />;
 }
 
 /** Các trang có trong hệ thống */

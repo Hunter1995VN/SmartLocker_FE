@@ -2,6 +2,7 @@ import { openLegal, openSupport } from '../utils/contact';
 import PickupDelegationPanel from '../components/booking/PickupDelegationPanel';
 import StationReviewPanel from '../components/booking/StationReviewPanel';
 import LostItemPanel from '../components/booking/LostItemPanel';
+import BrandLoader from '../components/ui/BrandLoader';
 import { parseServerTime } from '../utils/serverTime';
 import React, { useState, useEffect, useRef } from 'react';
 import {
@@ -346,11 +347,7 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
   };
 
   if (isLoading) {
-    return (
-      <div className="bg-surface-bright min-h-screen flex items-center justify-center">
-        <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-      </div>
-    );
+    return <BrandLoader fullScreen label={t('Đang tải thông tin đặt tủ...')} />;
   }
 
   if (!booking || booking.id !== bookingId) return (

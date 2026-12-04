@@ -8,6 +8,7 @@ import { getStationById, calcDistance } from '../api/stationService';
 import type { Station, StationDetail } from '../api/stationService';
 import CustomerHeader from '../components/layout/CustomerHeader';
 import InteractiveStationMap from '../components/map/InteractiveStationMap';
+import BrandLoader from '../components/ui/BrandLoader';
 import { useT } from '../i18n';
 import { useUserLocation } from '../utils/useUserLocation';
 
@@ -158,10 +159,7 @@ export default function StationDetailPage({
             <div className="min-h-screen bg-surface-bright flex flex-col" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
                 <CustomerHeader currentPage="find-station" onNavigate={handleHeaderNavigate} onLogout={handleLogout} />
                 <div className="flex-1 flex items-center justify-center p-6">
-                    <div className="text-center">
-                        <div className="w-12 h-12 border-4 border-primary-container border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-                        <p className="text-base font-bold text-on-surface">{t('Đang tải thông tin trạm từ cơ sở dữ liệu...')}</p>
-                    </div>
+                    <BrandLoader label={t('Đang tải thông tin trạm từ cơ sở dữ liệu...')} />
                 </div>
             </div>
         );
