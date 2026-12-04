@@ -533,6 +533,13 @@
   color: #94a3b8;
 }
 
+.dark .bg-on-surface {
+  background-color: #0f172a;
+}
+.dark .bg-on-surface\/50 {
+  background-color: rgba(2, 6, 23, 0.72);
+}
+
 .dark .border-slate-200,
 .dark .border-slate-200\/90,
 .dark .border-slate-200\/80,

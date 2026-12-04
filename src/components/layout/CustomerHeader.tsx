@@ -9,6 +9,7 @@ import NotificationPreferencesModal from '../customer/NotificationPreferencesMod
 import NotificationBell from '../customer/NotificationBell';
 import { useT } from '../../i18n';
 import LanguageSwitcher from '../ui/LanguageSwitcher';
+import ThemeSwitcher from '../ui/ThemeSwitcher';
 
 export interface CustomerHeaderProps {
     currentPage?: 'dashboard' | 'find-station' | 'my-bookings' | 'station-booking' | 'booking-payment' | 'booking-detail' | 'profile' | 'overdue-debt';
@@ -151,6 +152,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
 
                     {/* 2. Trailing System Status & User Profile */}
                     <div className="flex items-center gap-2 sm:gap-3">
+                        <ThemeSwitcher />
                         <LanguageSwitcher />
                         <NotificationBell
                             onNavigate={onNavigate}
