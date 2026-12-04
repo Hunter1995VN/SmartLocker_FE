@@ -218,7 +218,7 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
 
                         {/* Step icon */}
                         <div className="mb-6 flex items-start gap-4">
-                            <div className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0" style={{background: '#dbeafe'}}>
+                            <div className="w-14 h-14 rounded-2xl bg-blue-100 flex items-center justify-center shrink-0">
                                 {step === 'email'
                                     ? <Mail className="w-7 h-7 text-blue-600" />
                                     : <KeyRound className="w-7 h-7 text-blue-600" />}
