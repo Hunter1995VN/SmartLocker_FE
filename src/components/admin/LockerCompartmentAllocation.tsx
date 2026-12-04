@@ -67,35 +67,51 @@ export default function LockerCompartmentAllocation({
                 <div className="space-y-4">
                     {/* Multi-segment Progress Bar */}
                     <div className="w-full h-8 bg-slate-100 rounded-xl overflow-hidden flex p-0.5 gap-0.5 border border-slate-200/60 shadow-inner">
-                        {availablePct > 0 && (
-                            <div
-                                style={{ width: `${availablePct}%` }}
-                                className="h-full bg-emerald-500 rounded-lg flex items-center justify-center text-white text-xs font-bold transition-all duration-700 min-w-[50px] shadow-xs"
-                                title={`Sẵn sàng: ${availableLockers} ô (${availablePct.toFixed(1)}%)`}
-                            >
-                                {availablePct.toFixed(1)}% AVAILABLE
-                            </div>
-                        )}
-
-                        {occupiedPct > 0 && (
-                            <div
-                                style={{ width: `${occupiedPct}%` }}
-                                className="h-full bg-blue-600 rounded-lg flex items-center justify-center text-white text-xs font-bold transition-all duration-700 min-w-[50px] shadow-xs"
-                                title={`Đang dùng: ${occupiedLockers} ô (${occupiedPct.toFixed(1)}%)`}
-                            >
-                                {occupiedPct.toFixed(1)}% OCCUPIED
-                            </div>
-                        )}
-
-                        {maintPct > 0 && (
-                            <div
-                                style={{ width: `${maintPct}%` }}
-                                className="h-full bg-rose-500 rounded-lg flex items-center justify-center text-white text-xs font-bold transition-all duration-700 min-w-[30px] shadow-xs"
-                                title={`Bảo trì: ${maintenanceLockers} ô (${maintPct.toFixed(1)}%)`}
-                            >
-                                {maintPct.toFixed(1)}% MAINT
-                            </div>
-                        )}
+                        {[
+                            {
+                                key: 'available',
+                                pct: availablePct,
+                                count: availableLockers,
+                                shortLabel: 'AVAILABLE',
+                                titlePrefix: 'Sẵn sàng',
+                                barClass: 'bg-emerald-500',
+                            },
+                            {
+                                key: 'occupied',
+                                pct: occupiedPct,
+                                count: occupiedLockers,
+                                shortLabel: 'OCCUPIED',
+                                titlePrefix: 'Đang dùng',
+                                barClass: 'bg-blue-600',
+                            },
+                            {
+                                key: 'maint',
+                                pct: maintPct,
+                                count: maintenanceLockers,
+                                shortLabel: 'MAINT',
+                                titlePrefix: 'Bảo trì',
+                                barClass: 'bg-rose-500',
+                            },
+                        ]
+                            .filter(seg => seg.count > 0 && seg.pct > 0)
+                            .map(seg => {
+                                const text =
+                                    seg.pct >= 14
+                                        ? `${seg.pct.toFixed(1)}% ${seg.shortLabel}`
+                                        : seg.pct >= 6
+                                            ? `${seg.pct.toFixed(1)}%`
+                                            : null;
+                                return (
+                                    <div
+                                        key={seg.key}
+                                        style={{ width: `${seg.pct}%` }}
+                                        className={`h-full ${seg.barClass} rounded-lg flex items-center justify-center text-white text-xs font-bold whitespace-nowrap overflow-hidden transition-all duration-700 min-w-[8px] shadow-xs ${text ? 'px-2' : ''}`}
+                                        title={`${seg.titlePrefix}: ${seg.count} ô (${seg.pct.toFixed(1)}%)`}
+                                    >
+                                        {text}
+                                    </div>
+                                );
+                            })}
                     </div>
 
                     {/* Breakdown Stat Pills */}
