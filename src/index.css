@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* Design System Theme - Tailwind CSS v4 */
 @theme {
@@ -446,4 +447,201 @@
   .kiosk-door { transform: perspective(700px) rotateY(-58deg); }
   .kiosk-tick { animation: none !important; stroke-dashoffset: 0; }
   .kiosk-door-closed { transition: none; }
+}
+
+/* ==========================================================================
+   SYSTEM-WIDE DARK MODE TOKENS & SURFACE COMPATIBILITY
+   ========================================================================== */
+.dark {
+  --color-background: #0b1220;
+  --color-on-background: #e2e8f0;
+  --color-surface-bright: #0b1220;
+  --color-surface-container-lowest: #111a2b;
+  --color-surface-container-low: #162238;
+  --color-surface-container: #1b2942;
+  --color-surface-container-high: #22324f;
+  --color-surface-container-highest: #2a3d5e;
+  --color-surface-variant: #1e293b;
+  --color-surface-dim: #0f172a;
+  --color-on-surface: #f1f5f9;
+  --color-on-surface-variant: #cbd5e1;
+  --color-on-surface-muted: #94a3b8;
+  --color-secondary: #94a3b8;
+  --color-secondary-container: #1e293b;
+  --color-on-secondary-container: #cbd5e1;
+  --color-outline: #475569;
+  --color-outline-variant: #334155;
+  --color-outline-soft: #263449;
+  --color-primary: #60a5fa;
+  --color-on-primary-container: #ffffff;
+  --color-warning-container: rgba(245, 158, 11, 0.16);
+  --color-on-warning-container: #fcd34d;
+}
+
+.dark body {
+  background-color: #0b1220;
+  color: #f1f5f9;
+}
+
+/* Smooth baseline dark surface adaptation for standard Tailwind light utilities */
+.dark .bg-white {
+  background-color: #111a2b;
+}
+.dark .bg-white\/95 {
+  background-color: rgba(17, 26, 43, 0.95);
+}
+.dark .bg-white\/90 {
+  background-color: rgba(17, 26, 43, 0.9);
+}
+.dark .bg-white\/80 {
+  background-color: rgba(17, 26, 43, 0.85);
+}
+.dark .bg-slate-50,
+.dark .bg-slate-50\/70,
+.dark .bg-slate-50\/80 {
+  background-color: #162238;
+}
+.dark .bg-slate-100,
+.dark .bg-slate-100\/80 {
+  background-color: #1e293b;
+}
+.dark .bg-gray-50 {
+  background-color: #162238;
+}
+.dark .bg-gray-100 {
+  background-color: #1e293b;
+}
+
+.dark .text-slate-900,
+.dark .text-gray-900 {
+  color: #f8fafc;
+}
+.dark .text-slate-800,
+.dark .text-gray-800 {
+  color: #e2e8f0;
+}
+.dark .text-slate-700,
+.dark .text-gray-700 {
+  color: #cbd5e1;
+}
+.dark .text-slate-600,
+.dark .text-gray-600 {
+  color: #94a3b8;
+}
+.dark .text-slate-500,
+.dark .text-gray-500 {
+  color: #94a3b8;
+}
+
+.dark .border-slate-200,
+.dark .border-slate-200\/90,
+.dark .border-slate-200\/80,
+.dark .border-gray-200 {
+  border-color: #263449;
+}
+.dark .border-slate-100,
+.dark .border-gray-100 {
+  border-color: #1e293b;
+}
+.dark .divide-slate-100 > :not(:last-child),
+.dark .divide-slate-200 > :not(:last-child) {
+  border-color: #1e293b;
+}
+
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-slate-50\/70:hover,
+.dark .hover\:bg-slate-50\/90:hover {
+  background-color: #1b2942;
+}
+.dark .hover\:bg-slate-100:hover,
+.dark .hover\:bg-slate-200\/60:hover {
+  background-color: #22324f;
+}
+
+/* Soft tinted alert/badge backgrounds in dark mode */
+.dark .bg-blue-50,
+.dark .bg-blue-50\/40,
+.dark .bg-blue-50\/45,
+.dark .bg-blue-50\/50 {
+  background-color: rgba(37, 99, 235, 0.16);
+}
+.dark .bg-emerald-50,
+.dark .bg-emerald-50\/50 {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+.dark .bg-amber-50,
+.dark .bg-amber-50\/50 {
+  background-color: rgba(245, 158, 11, 0.15);
+}
+.dark .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.16);
+}
+.dark .bg-red-50 {
+  background-color: rgba(239, 68, 68, 0.16);
+}
+.dark .bg-purple-50 {
+  background-color: rgba(168, 85, 247, 0.16);
+}
+.dark .bg-indigo-50 {
+  background-color: rgba(99, 102, 241, 0.16);
+}
+.dark .bg-sky-50 {
+  background-color: rgba(14, 165, 233, 0.16);
+}
+
+.dark .text-blue-700,
+.dark .text-blue-800,
+.dark .text-blue-900 {
+  color: #93c5fd;
+}
+.dark .text-emerald-700,
+.dark .text-emerald-800 {
+  color: #6ee7b7;
+}
+.dark .text-amber-700,
+.dark .text-amber-800,
+.dark .text-amber-900,
+.dark .text-amber-950 {
+  color: #fcd34d;
+}
+.dark .text-rose-700,
+.dark .text-rose-800,
+.dark .text-rose-900,
+.dark .text-red-800 {
+  color: #fda4af;
+}
+
+.dark .border-blue-100,
+.dark .border-blue-200 {
+  border-color: rgba(59, 130, 246, 0.35);
+}
+.dark .border-emerald-200 {
+  border-color: rgba(16, 185, 129, 0.35);
+}
+.dark .border-amber-200,
+.dark .border-amber-300 {
+  border-color: rgba(245, 158, 11, 0.35);
+}
+.dark .border-rose-200,
+.dark .border-red-200 {
+  border-color: rgba(244, 63, 94, 0.35);
+}
+
+/* Inputs & Selects in dark mode */
+.dark input,
+.dark select,
+.dark textarea {
+  color-scheme: dark;
+}
+
+/* Leaflet map tiles & controls subtle dark adaptation */
+.dark .leaflet-tile-pane {
+  filter: brightness(0.84) contrast(1.04) saturate(0.9);
+}
+.dark .leaflet-control-attribution {
+  background: rgba(17, 26, 43, 0.82) !important;
+  color: #94a3b8 !important;
+}
+.dark .leaflet-control-attribution a {
+  color: #60a5fa !important;
 }
