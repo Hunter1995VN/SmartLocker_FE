@@ -1328,4 +1328,11 @@ export const EN: Record<string, string> = {
   "Cập nhật đặt tủ, mở tủ và hoàn tiền sẽ xuất hiện tại đây.": "Booking, check-in, expiry, and refund updates will appear here.",
   "Cài đặt kênh nhận thông báo": "Notification channel settings",
   "Tài khoản của bạn không có dư nợ quá hạn. Bạn có thể sử dụng tất cả dịch vụ bình thường.": "Your account has no overdue debt. You can use all services normally.",
+  "Bộ lọc": "Filter",
+  "Hoàn tất": "Completed",
+  "Cỡ tủ": "Size",
+  "Sắp xếp": "Sort",
+  "Xóa tìm kiếm": "Clear search",
+  "Không tìm thấy đơn đặt chỗ phù hợp": "No matching bookings found",
+  "Thử thay đổi từ khóa hoặc bộ lọc trạng thái để xem lại lịch sử.": "Try adjusting your search or status filters to view past bookings.",
 };
