@@ -277,7 +277,7 @@ export const OfflineTicketModal: React.FC<OfflineTicketModalProps> = ({
 
               {/* QR Code Container */}
               <div className="flex flex-col items-center justify-center space-y-3">
-                <div ref={qrRef} className="p-4 bg-white rounded-2xl border-2 border-slate-200 shadow-md">
+                <div ref={qrRef} className="p-4 !bg-white rounded-2xl border-2 border-slate-200 shadow-md">
                   <QRCodeSVG
                     value={ticket.qrData || ticket.offlineHmacToken}
                     size={220}

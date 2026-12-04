@@ -66,7 +66,7 @@ const CTABanner = ({ onNavigate }: CTABannerProps) => {
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                 <a 
                   href="#booking-widget"
-                  className="px-8 py-4 bg-white hover:bg-surface-bright text-primary rounded-xl text-base font-bold flex items-center justify-center gap-2 shadow-elevation-3 hover:shadow-elevation-4 transition-all active:scale-[0.98] cursor-pointer"
+                  className="px-8 py-4 !bg-white hover:!bg-blue-50 !text-blue-700 rounded-xl text-base font-bold flex items-center justify-center gap-2 shadow-elevation-3 hover:shadow-elevation-4 transition-all active:scale-[0.98] cursor-pointer"
                   onClick={(e) => { e.preventDefault(); onNavigate?.('register'); }}
                   role="button"
                 >
@@ -89,8 +89,8 @@ const CTABanner = ({ onNavigate }: CTABannerProps) => {
                   {t('Lưu Nhanh SmartLocker PWA')}
                 </span>
                 
-                {/* Real Scannable QR Code */}
-                <div className="w-40 h-40 mx-auto bg-white p-2.5 rounded-2xl shadow-elevation-4 mb-4 flex items-center justify-center">
+                {/* Real Scannable QR Code (always crisp white background for camera scanning) */}
+                <div className="w-40 h-40 mx-auto !bg-white p-2.5 rounded-2xl shadow-elevation-4 mb-4 flex items-center justify-center">
                   <QRCodeSVG
                     value={typeof window !== 'undefined' ? window.location.origin : 'https://www.smartlocker.id.vn'}
                     size={140}
