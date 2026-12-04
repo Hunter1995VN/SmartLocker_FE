@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Lock, ChevronLeft, ArrowRight, AlertCircle, Mail, Eye, EyeOff, Check, RefreshCw, KeyRound } from 'lucide-react';
+import { Lock, ChevronLeft, ArrowRight, AlertCircle, Mail, Eye, EyeOff, Check, RefreshCw, KeyRound, Sparkles, Copy } from 'lucide-react';
 import ThemeSwitcher from '../../components/ui/ThemeSwitcher';
+import { generateStrongPassword } from '../../utils/passwordGenerator';
 
 type ViewMode = 'login' | 'register' | 'verify-otp' | 'forgot-password';
 
@@ -20,6 +21,7 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
+    const [copiedPassword, setCopiedPassword] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
@@ -397,6 +399,53 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                                             </span>
                                         )}
                                     </div>
+                                </div>
+
+                                {/* Suggest strong password & copy */}
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            const suggested = generateStrongPassword(16);
+                                            setNewPassword(suggested);
+                                            setConfirmPassword(suggested);
+                                            setShowPassword(true);
+                                            setCopiedPassword(false);
+                                        }}
+                                        disabled={isLoading}
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                                    >
+                                        <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+                                        Gợi ý mật khẩu mạnh
+                                    </button>
+                                    {newPassword && (
+                                        <button
+                                            type="button"
+                                            onClick={async () => {
+                                                try {
+                                                    await navigator.clipboard.writeText(newPassword);
+                                                    setCopiedPassword(true);
+                                                    setTimeout(() => setCopiedPassword(false), 2000);
+                                                } catch {
+                                                    // Clipboard API may be unavailable in non-HTTPS contexts
+                                                }
+                                            }}
+                                            disabled={isLoading}
+                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                                        >
+                                            {copiedPassword ? (
+                                                <>
+                                                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                                    <span className="text-emerald-700">Đã sao chép</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Copy className="w-3.5 h-3.5 text-gray-500" />
+                                                    <span>Sao chép mật khẩu</span>
+                                                </>
+                                            )}
+                                        </button>
+                                    )}
                                 </div>
 
                                 <button
