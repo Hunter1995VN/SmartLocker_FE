@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Lock, ChevronLeft, ArrowRight, AlertCircle, Mail, Eye, EyeOff, Check, RefreshCw, KeyRound } from 'lucide-react';
+import ThemeSwitcher from '../../components/ui/ThemeSwitcher';
 
 type ViewMode = 'login' | 'register' | 'verify-otp' | 'forgot-password';
 
@@ -200,9 +201,12 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                         <ChevronLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
                         {step === 'reset' ? 'Quay lại bước trước' : 'Quay lại đăng nhập'}
                     </button>
-                    <div className="flex gap-1.5">
-                        <div className={`h-1.5 w-8 rounded-full transition-all ${step === 'email' ? 'bg-blue-600' : 'bg-blue-200'}`}></div>
-                        <div className={`h-1.5 w-8 rounded-full transition-all ${step === 'reset' ? 'bg-blue-600' : 'bg-gray-200'}`}></div>
+                    <div className="flex items-center gap-3">
+                        <ThemeSwitcher />
+                        <div className="flex gap-1.5">
+                            <div className={`h-1.5 w-8 rounded-full transition-all ${step === 'email' ? 'bg-blue-600' : 'bg-blue-200'}`}></div>
+                            <div className={`h-1.5 w-8 rounded-full transition-all ${step === 'reset' ? 'bg-blue-600' : 'bg-gray-200'}`}></div>
+                        </div>
                     </div>
                 </div>
 
