@@ -367,21 +367,6 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                             })
                         )}
                     </div>
-
-                    {/* Footer */}
-                    <div className="px-3.5 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                closeDropdown();
-                                onOpenPreferences();
-                            }}
-                            className="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1.5 cursor-pointer"
-                        >
-                            <Settings className="w-3.5 h-3.5" />
-                            <span>{t('Cài đặt kênh nhận thông báo')}</span>
-                        </button>
-                    </div>
                 </div>
             )}
         </div>
