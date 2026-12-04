@@ -170,24 +170,27 @@ export default function LoginPage({ onNavigate, onLoginSuccess }: LoginPageProps
             {/* RIGHT SIDE - Login Form */}
             <main className="w-full lg:w-[48%] flex flex-col bg-white">
                 {/* Top navigation bar */}
-                <div className="flex items-center justify-between px-8 py-5 border-b border-gray-100">
-                    <a href="/" className="inline-flex items-center gap-1.5 min-h-11 text-sm font-semibold text-gray-500 hover:text-blue-600 transition-colors group">
+                <div className="flex items-center justify-between gap-3 px-6 sm:px-8 py-4 border-b border-gray-100">
+                    <a href="/" className="inline-flex items-center gap-1.5 min-h-10 text-sm font-semibold text-gray-500 hover:text-blue-600 transition-colors group shrink-0">
                         <ChevronLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
                         {t('Về trang chủ')}
                     </a>
-                    <div className="flex items-center gap-2">
-                        <ThemeSwitcher />
-                        <LanguageSwitcher />
-                    </div>
-                    <div className="text-sm text-gray-500">
-                        {t('Chưa có tài khoản?')}{' '}
-                        <button
-                            type="button"
-                            onClick={() => onNavigate('register')}
-                            className="font-bold text-blue-600 hover:text-blue-700 transition-colors"
-                        >
-                            {t('Đăng ký ngay')}
-                        </button>
+                    <div className="flex items-center gap-2.5 flex-wrap justify-end">
+                        <div className="flex items-center gap-0.5">
+                            <LanguageSwitcher />
+                            <ThemeSwitcher />
+                        </div>
+                        <span className="hidden sm:block h-4 w-px bg-gray-200" aria-hidden="true" />
+                        <div className="text-sm text-gray-500">
+                            {t('Chưa có tài khoản?')}{' '}
+                            <button
+                                type="button"
+                                onClick={() => onNavigate('register')}
+                                className="font-bold text-blue-600 hover:text-blue-700 transition-colors"
+                            >
+                                {t('Đăng ký ngay')}
+                            </button>
+                        </div>
                     </div>
                 </div>
 

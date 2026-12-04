@@ -80,10 +80,13 @@ const Header = ({ onNavigate }: HeaderProps) => {
           </nav>
 
           {/* Right Action Cluster */}
-          <div className="flex items-center gap-2 md:gap-2.5 shrink-0">
-            {/* Theme & Language Switchers */}
-            <ThemeSwitcher className="hidden md:inline-flex shrink-0" />
-            <LanguageSwitcher className="hidden md:inline-flex shrink-0" />
+          <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
+            {/* Language & Theme Switchers */}
+            <div className="hidden md:flex items-center gap-0.5">
+              <LanguageSwitcher className="inline-flex shrink-0" />
+              <ThemeSwitcher className="inline-flex shrink-0" />
+            </div>
+            <div className="hidden md:block h-5 w-px bg-outline-soft/70 mx-1" aria-hidden="true" />
             <a 
               href="#login"
               className="hidden md:inline-flex items-center text-secondary hover:text-on-surface px-3 py-2 text-sm font-semibold transition-colors rounded-lg hover:bg-surface-container-low whitespace-nowrap shrink-0"
