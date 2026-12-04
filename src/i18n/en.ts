@@ -1335,4 +1335,8 @@ export const EN: Record<string, string> = {
   "Xóa tìm kiếm": "Clear search",
   "Không tìm thấy đơn đặt chỗ phù hợp": "No matching bookings found",
   "Thử thay đổi từ khóa hoặc bộ lọc trạng thái để xem lại lịch sử.": "Try adjusting your search or status filters to view past bookings.",
+  "Phân trang lịch sử đặt chỗ": "Booking history pagination",
+  "Hiển thị {from}–{to} / {total} đơn": "Showing {from}–{to} of {total} bookings",
+  "Trang trước": "Previous",
+  "Trang sau": "Next",
 };
