@@ -26,6 +26,33 @@ interface NotificationPreferencesModalProps {
     onClose: () => void;
 }
 
+function ToggleSwitch({
+    checked,
+    label,
+}: {
+    checked: boolean;
+    label: string;
+}) {
+    return (
+        <span
+            role="switch"
+            aria-checked={checked}
+            aria-label={label}
+            className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors duration-200 ${
+                checked
+                    ? 'bg-primary-container'
+                    : 'bg-surface-container-highest border border-outline-soft'
+            }`}
+        >
+            <span
+                className={`inline-block size-4 rounded-full bg-white shadow-xs transition-transform duration-200 ${
+                    checked ? 'translate-x-5' : 'translate-x-1'
+                }`}
+            />
+        </span>
+    );
+}
+
 export const NotificationPreferencesModal: React.FC<NotificationPreferencesModalProps> = ({
     isOpen,
     onClose,
@@ -89,21 +116,18 @@ export const NotificationPreferencesModal: React.FC<NotificationPreferencesModal
 
     return (
         <ModalOverlay onClose={onClose}>
-            <div className="bg-white rounded-3xl border border-surface-container max-w-lg w-full shadow-2xl overflow-hidden animate-fade-in-down">
-                {/* Header */}
- <div className="p-5 bg-on-surface text-white flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center">
-                            <Bell className="w-5 h-5 text-blue-200" />
+            <div className="bg-surface-container-lowest rounded-2xl border border-outline-soft max-w-lg w-full shadow-elevation-3 overflow-hidden animate-fade-in-down">
+                {/* Clean Dialog Header */}
+                <div className="px-6 py-4 border-b border-outline-soft flex items-start justify-between gap-4">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <div className="size-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
+                            <Bell className="w-5 h-5 text-primary" />
                         </div>
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <h2 className="text-base font-bold">{t('Thiết Lập Kênh Nhận Thông Báo')}</h2>
-                                <span className="text-xs font-bold uppercase px-2 py-0.5 rounded-full bg-blue-500/30 text-blue-100 border border-blue-400/30">
-                                    {t('THIẾT LẬP THÔNG BÁO')}
-                                </span>
-                            </div>
-                            <p className="text-xs text-blue-200 mt-0.5">
+                        <div className="min-w-0">
+                            <h2 className="text-base font-bold text-on-surface leading-snug">
+                                {t('Thiết Lập Kênh Nhận Thông Báo')}
+                            </h2>
+                            <p className="text-xs text-on-surface-variant mt-0.5 leading-relaxed">
                                 {t('Tùy chỉnh nhận mã PIN mở tủ, nhắc hẹn check-in & cảnh báo quá hạn')}
                             </p>
                         </div>
@@ -112,154 +136,159 @@ export const NotificationPreferencesModal: React.FC<NotificationPreferencesModal
                     <button
                         type="button"
                         onClick={onClose}
-                        className="p-1.5 rounded-xl text-blue-200 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                        aria-label={t('Đóng')}
+                        className="size-8 rounded-lg text-on-surface-muted hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors shrink-0 cursor-pointer"
                     >
-                        <X className="w-5 h-5" />
+                        <X className="w-4 h-4" />
                     </button>
                 </div>
 
                 {/* Body */}
-                <div className="p-5 space-y-5 max-h-[78vh] overflow-y-auto">
+                <div className="px-6 py-5 space-y-5 max-h-[75vh] overflow-y-auto">
                     {isLoading ? (
-                        <div className="py-8 text-center text-xs text-slate-500">
+                        <div className="py-10 text-center text-xs text-on-surface-muted">
                             {t('Đang tải cấu hình thông báo của bạn...')}
                         </div>
                     ) : (
                         <>
-                            {/* Section 1: 2 Kênh nhận thông báo (Email, WebPush) */}
+                            {/* Section 1: Channels */}
                             <div>
-                                <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">
+                                <p className="text-xs font-bold uppercase tracking-wider text-on-surface-muted mb-2.5">
                                     {t('1. Kênh Nhận Thông Báo (Channels)')}
                                 </p>
                                 <div className="space-y-2.5">
                                     {/* Email Channel */}
-                                    <div
+                                    <button
+                                        type="button"
                                         onClick={() => void handleToggleChannel('enableEmail')}
-                                        className={`p-3.5 rounded-2xl border transition flex items-center justify-between cursor-pointer ${
+                                        className={`w-full text-left p-3.5 rounded-xl border transition-all flex items-center justify-between gap-3.5 cursor-pointer ${
                                             prefs.enableEmail
-                                                ? 'border-blue-500 bg-blue-50/40'
-                                                : 'border-slate-200 bg-white hover:bg-slate-50'
+                                                ? 'border-primary/40 bg-primary/5'
+                                                : 'border-outline-soft bg-surface-container-low/50 hover:bg-surface-container-low'
                                         }`}
                                     >
-                                        <div className="flex items-center gap-3">
+                                        <div className="flex items-center gap-3 min-w-0 flex-1">
                                             <div
-                                                className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+                                                className={`size-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                                                     prefs.enableEmail
-                                                        ? 'bg-blue-600 text-white'
-                                                        : 'bg-slate-100 text-slate-500'
+                                                        ? 'bg-primary-container text-white'
+                                                        : 'bg-surface-container text-on-surface-muted'
                                                 }`}
                                             >
                                                 <Mail className="w-4 h-4" />
                                             </div>
-                                            <div>
-                                                <p className="text-xs font-bold text-slate-900">
+                                            <div className="min-w-0">
+                                                <p className="text-xs font-bold text-on-surface">
                                                     {t('Email Điện Tử (Gmail SMTP)')}
                                                 </p>
-                                                <p className="text-xs text-slate-500">
+                                                <p className="text-xs text-on-surface-variant mt-0.5 leading-relaxed">
                                                     {t('Nhận vé QR, mã PIN 6 số, hóa đơn điện tử & biên bản thanh toán')}
                                                 </p>
                                             </div>
                                         </div>
-                                        <input
-                                            type="checkbox"
+                                        <ToggleSwitch
                                             checked={prefs.enableEmail}
-                                            onChange={() => {}}
-                                            className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
+                                            label={t('Email Điện Tử (Gmail SMTP)')}
                                         />
-                                    </div>
+                                    </button>
 
                                     {/* WebPush Channel */}
-                                    <div
+                                    <button
+                                        type="button"
                                         onClick={() => void handleToggleChannel('enableWebPush')}
-                                        className={`p-3.5 rounded-2xl border transition flex items-center justify-between cursor-pointer ${
+                                        className={`w-full text-left p-3.5 rounded-xl border transition-all flex items-center justify-between gap-3.5 cursor-pointer ${
                                             prefs.enableWebPush
-                                                ? 'border-blue-500 bg-blue-50/40'
-                                                : 'border-slate-200 bg-white hover:bg-slate-50'
+                                                ? 'border-primary/40 bg-primary/5'
+                                                : 'border-outline-soft bg-surface-container-low/50 hover:bg-surface-container-low'
                                         }`}
                                     >
-                                        <div className="flex items-center gap-3">
+                                        <div className="flex items-center gap-3 min-w-0 flex-1">
                                             <div
-                                                className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+                                                className={`size-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                                                     prefs.enableWebPush
-                                                        ? 'bg-blue-600 text-white'
-                                                        : 'bg-slate-100 text-slate-500'
+                                                        ? 'bg-primary-container text-white'
+                                                        : 'bg-surface-container text-on-surface-muted'
                                                 }`}
                                             >
                                                 <Globe className="w-4 h-4" />
                                             </div>
-                                            <div>
-                                                <p className="text-xs font-bold text-slate-900">
+                                            <div className="min-w-0">
+                                                <p className="text-xs font-bold text-on-surface">
                                                     {t('Thông Báo Đẩy Trình Duyệt (WebPush)')}
                                                 </p>
-                                                <p className="text-xs text-slate-500">
+                                                <p className="text-xs text-on-surface-variant mt-0.5 leading-relaxed">
                                                     {t('Thông báo tức thì trên trình duyệt khi cửa tủ đóng/mở hoặc thanh toán xong')}
                                                 </p>
                                             </div>
                                         </div>
-                                        <input
-                                            type="checkbox"
+                                        <ToggleSwitch
                                             checked={prefs.enableWebPush}
-                                            onChange={() => {}}
-                                            className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
+                                            label={t('Thông Báo Đẩy Trình Duyệt (WebPush)')}
                                         />
-                                    </div>
+                                    </button>
                                 </div>
                             </div>
 
-                            {/* Section 2: Loại sự kiện thông báo */}
+                            {/* Section 2: Alert Event Types */}
                             <div>
-                                <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">
+                                <p className="text-xs font-bold uppercase tracking-wider text-on-surface-muted mb-2.5">
                                     {t('2. Tùy Chọn Loại Sự Kiện Cảnh Báo')}
                                 </p>
-                                <div className="bg-slate-50 rounded-2xl border border-slate-200/80 divide-y divide-slate-200/70 text-xs">
-                                    <label className="p-3 flex items-center justify-between cursor-pointer">
-                                        <span className="flex items-center gap-2.5 font-semibold text-slate-800">
-                                            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                                            {t('Xác nhận đặt tủ & Cấp mã PIN 6 số')}
+                                <div className="bg-surface-container-low/60 rounded-xl border border-outline-soft divide-y divide-outline-soft overflow-hidden text-xs">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleToggleAlert('bookingConfirmAlert')}
+                                        className="w-full text-left px-3.5 py-3 flex items-center justify-between gap-3 hover:bg-surface-container/60 transition-colors cursor-pointer"
+                                    >
+                                        <span className="flex items-center gap-2.5 font-semibold text-on-surface min-w-0">
+                                            <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                                            <span>{t('Xác nhận đặt tủ & Cấp mã PIN 6 số')}</span>
                                         </span>
-                                        <input
-                                            type="checkbox"
+                                        <ToggleSwitch
                                             checked={prefs.bookingConfirmAlert}
-                                            onChange={() => handleToggleAlert('bookingConfirmAlert')}
-                                            className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
+                                            label={t('Xác nhận đặt tủ & Cấp mã PIN 6 số')}
                                         />
-                                    </label>
+                                    </button>
 
-                                    <label className="p-3 flex items-center justify-between cursor-pointer">
-                                        <span className="flex items-center gap-2.5 font-semibold text-slate-800">
-                                            <Clock className="w-4 h-4 text-blue-600" />
-                                            {t('Nhắc nhở thời gian giữ chỗ 30 phút & Sắp hết giờ thuê')}
+                                    <button
+                                        type="button"
+                                        onClick={() => handleToggleAlert('checkInReminderAlert')}
+                                        className="w-full text-left px-3.5 py-3 flex items-center justify-between gap-3 hover:bg-surface-container/60 transition-colors cursor-pointer"
+                                    >
+                                        <span className="flex items-center gap-2.5 font-semibold text-on-surface min-w-0">
+                                            <Clock className="w-4 h-4 text-primary shrink-0" />
+                                            <span>{t('Nhắc nhở thời gian giữ chỗ 30 phút & Sắp hết giờ thuê')}</span>
                                         </span>
-                                        <input
-                                            type="checkbox"
+                                        <ToggleSwitch
                                             checked={prefs.checkInReminderAlert}
-                                            onChange={() => handleToggleAlert('checkInReminderAlert')}
-                                            className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
+                                            label={t('Nhắc nhở thời gian giữ chỗ 30 phút & Sắp hết giờ thuê')}
                                         />
-                                    </label>
+                                    </button>
 
-                                    <div className="p-3 flex items-center justify-between bg-amber-50/50">
-                                        <span className="flex items-center gap-2.5 font-semibold text-slate-800">
-                                            <ShieldAlert className="w-4 h-4 text-amber-600" />
-                                            {t('Cảnh báo quá hạn lưu trữ & Niêm phong 72h (Bắt buộc)')}
+                                    <div className="px-3.5 py-3 flex items-center justify-between gap-3 bg-warning-container/45">
+                                        <span className="flex items-center gap-2.5 font-semibold text-on-surface min-w-0">
+                                            <ShieldAlert className="w-4 h-4 text-amber-500 shrink-0" />
+                                            <span>{t('Cảnh báo quá hạn lưu trữ & Niêm phong 72h (Bắt buộc)')}</span>
                                         </span>
-                                        <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-800">
+                                        <span className="text-[11px] font-bold uppercase tracking-wide px-2.5 py-0.5 rounded-md bg-warning-container text-on-warning-container border border-amber-400/25 shrink-0 whitespace-nowrap">
                                             {t('Luôn bật')}
                                         </span>
                                     </div>
 
-                                    <label className="p-3 flex items-center justify-between cursor-pointer">
-                                        <span className="flex items-center gap-2.5 font-semibold text-slate-800">
-                                            <Sparkles className="w-4 h-4 text-purple-600" />
-                                            {t('Nhận mã giảm giá & Ưu đãi trạm mới')}
+                                    <button
+                                        type="button"
+                                        onClick={() => handleToggleAlert('promotionalAlert')}
+                                        className="w-full text-left px-3.5 py-3 flex items-center justify-between gap-3 hover:bg-surface-container/60 transition-colors cursor-pointer"
+                                    >
+                                        <span className="flex items-center gap-2.5 font-semibold text-on-surface min-w-0">
+                                            <Sparkles className="w-4 h-4 text-purple-500 shrink-0" />
+                                            <span>{t('Nhận mã giảm giá & Ưu đãi trạm mới')}</span>
                                         </span>
-                                        <input
-                                            type="checkbox"
+                                        <ToggleSwitch
                                             checked={prefs.promotionalAlert}
-                                            onChange={() => handleToggleAlert('promotionalAlert')}
-                                            className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
+                                            label={t('Nhận mã giảm giá & Ưu đãi trạm mới')}
                                         />
-                                    </label>
+                                    </button>
                                 </div>
                             </div>
 
@@ -274,11 +303,11 @@ export const NotificationPreferencesModal: React.FC<NotificationPreferencesModal
                 </div>
 
                 {/* Footer */}
-                <div className="p-4 bg-slate-50 border-t border-slate-200/80 flex items-center justify-end gap-2.5">
+                <div className="px-6 py-4 bg-surface-container-low border-t border-outline-soft flex items-center justify-end gap-2.5">
                     <button
                         type="button"
                         onClick={onClose}
-                        className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition cursor-pointer"
+                        className="h-9 px-4 rounded-xl border border-outline-soft bg-surface-container-lowest hover:bg-surface-container text-on-surface text-xs font-semibold transition-colors cursor-pointer"
                     >
                         {t('Đóng')}
                     </button>
@@ -286,9 +315,9 @@ export const NotificationPreferencesModal: React.FC<NotificationPreferencesModal
                         type="button"
                         onClick={() => void handleSave()}
                         disabled={isSaving}
-                        className="px-4 py-2 rounded-xl bg-primary-container hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition cursor-pointer disabled:opacity-50"
+                        className="h-9 px-4 rounded-xl bg-primary-container hover:bg-on-primary-fixed-variant text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-50"
                     >
-                        <Save className="w-4 h-4" />
+                        <Save className="w-3.5 h-3.5" />
                         <span>{isSaving ? t('Đang lưu...') : t('Lưu Thiết Lập Thông Báo')}</span>
                     </button>
                 </div>
