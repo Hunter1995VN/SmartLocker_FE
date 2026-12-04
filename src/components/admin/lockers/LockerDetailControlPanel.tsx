@@ -18,13 +18,21 @@ interface Props {
 
 type Target = 'AVAILABLE' | 'MAINTENANCE' | 'DISABLED';
 
+const QUICK_REASONS: Record<Target, string[]> = {
+    AVAILABLE: ['Đã kiểm tra, sẵn sàng hoạt động', 'Đã hoàn tất bảo trì ngăn tủ'],
+    MAINTENANCE: ['Bảo trì định kỳ từ Admin', 'Kiểm tra khóa / cảm biến cửa'],
+    DISABLED: ['Tạm vô hiệu hóa ngăn tủ', 'Ngăn tủ hỏng chốt cơ học'],
+};
+
 const sectionTitle = 'text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5';
 const input = 'mt-1 block w-full rounded-xl border border-slate-200 bg-white p-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:bg-slate-50';
 
 export default function LockerDetailControlPanel({ locker, stationName, onUpdateStatusRequest, isUpdating, statusError, onRefreshLockerTelemetry }: Props) {
     const current = normalizeLockerStatus(locker?.businessStatus);
-    // Default to the most likely next step: put a broken locker back into service, or take a working one out.
-    const [target, setTarget] = useState<Target>(current === 'MAINTENANCE' || current === 'DISABLED' ? 'AVAILABLE' : 'MAINTENANCE');
+    const defaultTargetFor = (statusValue: ReturnType<typeof normalizeLockerStatus>): Target =>
+        statusValue === 'AVAILABLE' ? 'MAINTENANCE' : 'AVAILABLE';
+    // Default to the most likely next step: put a non-available locker back into service, or take an available one out.
+    const [target, setTarget] = useState<Target>(() => defaultTargetFor(current));
     const [reason, setReason] = useState('');
     const [unlockReason, setUnlockReason] = useState('');
     const [unlocking, setUnlocking] = useState(false);
@@ -44,6 +52,11 @@ export default function LockerDetailControlPanel({ locker, stationName, onUpdate
     const [gpioFeedback, setGpioFeedback] = useState<string | null>(null);
 
     useEffect(() => {
+        setTarget(defaultTargetFor(current));
+        setReason('');
+    }, [locker?.id, current]);
+
+    useEffect(() => {
         setGpioPinInput(locker?.gpioPin != null ? String(locker.gpioPin) : '');
         setGpioFeedback(null);
     }, [locker?.id, locker?.gpioPin]);
@@ -51,15 +64,24 @@ export default function LockerDetailControlPanel({ locker, stationName, onUpdate
     if (!locker) return <section className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 text-xs text-slate-500">Chọn một ngăn để xem chi tiết.</section>;
     const status = LOCKER_STATUS_CONFIG[current];
     const StatusIcon = status.icon;
-    const active = !!locker.currentBooking;
+    const active = !!locker.currentBooking || current === 'OCCUPIED' || current === 'RESERVED';
 
-    // Mirrors the server rule: only a healthy locker with its door sensor CLOSED may return to AVAILABLE.
-    const availableChecks = [
+    // Mirrors the server rule: block returning to AVAILABLE if active booking exists or sensor explicitly reports OPEN.
+    const availableChecks: Array<{ ok: boolean; warn?: boolean; text: string }> = [
         { ok: !active, text: 'Không có đơn đang hoạt động' },
-        { ok: locker.doorState === 'CLOSED', text: locker.doorState === 'OPEN' ? 'Cảm biến báo cửa đang MỞ: đóng cửa ngăn (hoặc kiểm tra dây cảm biến) rồi thử lại' : locker.doorState === 'CLOSED' ? 'Cảm biến báo cửa đã đóng' : 'Chưa có dữ liệu cảm biến cửa' },
+        {
+            ok: locker.doorState !== 'OPEN',
+            warn: locker.doorState !== 'CLOSED' && locker.doorState !== 'OPEN',
+            text: locker.doorState === 'OPEN'
+                ? 'Cảm biến báo cửa đang MỞ: đóng cửa ngăn (hoặc kiểm tra dây cảm biến) rồi thử lại'
+                : locker.doorState === 'CLOSED'
+                    ? 'Cảm biến báo cửa đã đóng'
+                    : 'Chưa có dữ liệu cảm biến cửa (cho phép bật khả dụng thủ công)',
+        },
     ];
     const blockedToAvailable = target === 'AVAILABLE' && availableChecks.some(c => !c.ok);
     const sameStatus = target === current;
+    const reasonTooShort = reason.trim().length < 5;
 
     async function unlock() {
         if (!locker || unlockReason.trim().length < 5 || unlocking) return;
@@ -181,21 +203,36 @@ export default function LockerDetailControlPanel({ locker, stationName, onUpdate
                     </div>
 
                     {target === 'AVAILABLE' && !sameStatus && <ul className="space-y-1.5">
-                        {availableChecks.map(check => <li key={check.text} className={`flex items-start gap-1.5 text-xs ${check.ok ? 'text-emerald-700' : 'text-rose-700 font-semibold'}`}>
-                            {check.ok ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-px" /> : <XCircle className="w-3.5 h-3.5 shrink-0 mt-px" />}{check.text}
+                        {availableChecks.map(check => <li key={check.text} className={`flex items-start gap-1.5 text-xs ${!check.ok ? 'text-rose-700 font-semibold' : check.warn ? 'text-amber-700' : 'text-emerald-700'}`}>
+                            {!check.ok ? <XCircle className="w-3.5 h-3.5 shrink-0 mt-px" /> : check.warn ? <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" /> : <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-px" />}{check.text}
                         </li>)}
                     </ul>}
                     {sameStatus && <p className="text-xs text-slate-500">Ngăn đang ở trạng thái này.</p>}
 
-                    <label className="block">
-                        <span className="text-slate-500 font-medium">Lý do (tối thiểu 5 ký tự)</span>
-                        <textarea aria-label="Lý do" className={input} rows={2} value={reason} onChange={e => setReason(e.target.value)}
-                            maxLength={500} placeholder={target === 'AVAILABLE' ? 'Ví dụ: đã sửa cảm biến, kiểm tra cửa hoạt động bình thường' : 'Nhập lý do thay đổi...'} disabled={active || isUpdating} />
-                    </label>
+                    <div className="space-y-1.5">
+                        <label className="block">
+                            <span className="text-slate-500 font-medium">Lý do (tối thiểu 5 ký tự)</span>
+                            <textarea aria-label="Lý do" className={input} rows={2} value={reason} onChange={e => setReason(e.target.value)}
+                                maxLength={500} placeholder={target === 'AVAILABLE' ? 'Ví dụ: đã sửa cảm biến, kiểm tra cửa hoạt động bình thường' : 'Nhập lý do thay đổi...'} disabled={active || isUpdating} />
+                        </label>
+                        {!active && !sameStatus && (
+                            <div className="flex flex-wrap gap-1">
+                                {QUICK_REASONS[target].map(preset => (
+                                    <button key={preset} type="button" disabled={isUpdating} onClick={() => setReason(preset)}
+                                        className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-[11px] font-medium text-slate-600 transition cursor-pointer">
+                                        + {preset}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
                     {statusError && <p role="alert" className="flex items-start gap-1.5 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
                         <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />Máy chủ từ chối: {statusError}
                     </p>}
-                    <button type="submit" disabled={active || isUpdating || sameStatus || blockedToAvailable || reason.trim().length < 5}
+                    {!active && !sameStatus && !blockedToAvailable && reasonTooShort && (
+                        <p className="text-[11px] text-slate-500">Nhập hoặc chọn nhanh lý do (tối thiểu 5 ký tự) để bật nút xác nhận.</p>
+                    )}
+                    <button type="submit" disabled={active || isUpdating || sameStatus || blockedToAvailable || reasonTooShort}
                         className="w-full rounded-xl bg-blue-600 hover:bg-blue-700 px-3 py-2.5 text-white font-bold shadow-sm shadow-blue-600/30 transition disabled:opacity-40 disabled:shadow-none cursor-pointer">
                         {isUpdating ? 'Đang cập nhật...' : 'Xác nhận đổi trạng thái'}
                     </button>

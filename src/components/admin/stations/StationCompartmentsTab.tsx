@@ -8,27 +8,49 @@ import {
     Box,
     Layers,
     CheckCircle2,
+    AlertTriangle,
     RefreshCw,
     DoorClosed,
     DoorOpen,
+    HelpCircle,
+    XCircle,
 } from 'lucide-react';
 import adminStationService, {
     type StationAdminDetailDto,
     type LockerGridItemDto,
 } from '../../../api/adminStationService';
+import { getApiErrorMessage } from '../../../api/client';
+import { LOCKER_STATUS_CONFIG, normalizeLockerStatus } from '../lockers/lockerStatusConstants';
 
 interface StationCompartmentsTabProps {
     station: StationAdminDetailDto;
+    onRefreshStation?: () => void;
+    onShowToast?: (message: string, type?: 'success' | 'error') => void;
 }
 
-export default function StationCompartmentsTab({ station }: StationCompartmentsTabProps) {
+type TargetStatus = 'AVAILABLE' | 'MAINTENANCE' | 'DISABLED';
+
+const DEFAULT_REASONS: Record<TargetStatus, string> = {
+    AVAILABLE: 'Khôi phục sẵn sàng hoạt động từ Admin',
+    MAINTENANCE: 'Bảo trì thủ công từ Admin',
+    DISABLED: 'Vô hiệu hóa ngăn tủ thủ công từ Admin',
+};
+
+export default function StationCompartmentsTab({
+    station,
+    onRefreshStation,
+    onShowToast,
+}: StationCompartmentsTabProps) {
     const [lockers, setLockers] = useState<LockerGridItemDto[]>([]);
     const [isLoadingLockers, setIsLoadingLockers] = useState<boolean>(true);
     const [filterSize, setFilterSize] = useState<string>('all');
     const [filterStatus, setFilterStatus] = useState<string>('all');
     const [selectedLocker, setSelectedLocker] = useState<LockerGridItemDto | null>(null);
+    const [targetStatus, setTargetStatus] = useState<TargetStatus>('MAINTENANCE');
+    const [reason, setReason] = useState<string>(DEFAULT_REASONS.MAINTENANCE);
     const [updatingLockerId, setUpdatingLockerId] = useState<string | null>(null);
     const [statusChangeSuccess, setStatusChangeSuccess] = useState<string | null>(null);
+    const [statusChangeError, setStatusChangeError] = useState<string | null>(null);
 
     // Fetch lockers for station
     const fetchLockers = useCallback(async () => {
@@ -72,49 +94,122 @@ export default function StationCompartmentsTab({ station }: StationCompartmentsT
         };
     }, [station.id]);
 
-    // Computed totals from props and backend
-    const totalS = station.totalS || 0;
-    const totalM = station.totalM || 0;
-    const totalL = station.totalL || 0;
+    // Computed totals: prefer live lockers array once loaded so updates reflect immediately
+    const hasLoadedLockers = !isLoadingLockers && lockers.length > 0;
+    const totalS = hasLoadedLockers ? lockers.filter(l => l.size === 'S').length : (station.totalS || 0);
+    const totalM = hasLoadedLockers ? lockers.filter(l => l.size === 'M').length : (station.totalM || 0);
+    const totalL = hasLoadedLockers ? lockers.filter(l => l.size === 'L').length : (station.totalL || 0);
     const totalBays = totalS + totalM + totalL;
 
-    const availableCount = station.availableS + station.availableM + station.availableL;
-    const occupiedCount = Math.max(0, totalBays - availableCount);
+    const availableS = hasLoadedLockers
+        ? lockers.filter(l => l.size === 'S' && normalizeLockerStatus(l.businessStatus) === 'AVAILABLE').length
+        : station.availableS;
+    const availableM = hasLoadedLockers
+        ? lockers.filter(l => l.size === 'M' && normalizeLockerStatus(l.businessStatus) === 'AVAILABLE').length
+        : station.availableM;
+    const availableL = hasLoadedLockers
+        ? lockers.filter(l => l.size === 'L' && normalizeLockerStatus(l.businessStatus) === 'AVAILABLE').length
+        : station.availableL;
+
+    const availableCount = availableS + availableM + availableL;
+    const occupiedCount = hasLoadedLockers
+        ? lockers.filter(l => {
+            const st = normalizeLockerStatus(l.businessStatus);
+            return st === 'OCCUPIED' || st === 'RESERVED';
+        }).length
+        : 0;
+    const unavailableCount = hasLoadedLockers
+        ? lockers.filter(l => {
+            const st = normalizeLockerStatus(l.businessStatus);
+            return st === 'MAINTENANCE' || st === 'DISABLED' || st === 'BLOCKED';
+        }).length
+        : Math.max(0, totalBays - availableCount - occupiedCount);
 
     // Filtered lockers
     const filteredLockers = useMemo(() => {
         return lockers.filter(l => {
             if (filterSize !== 'all' && l.size !== filterSize) return false;
-            if (filterStatus !== 'all' && l.businessStatus !== filterStatus) return false;
+            const norm = normalizeLockerStatus(l.businessStatus);
+            if (filterStatus === 'OCCUPIED') return norm === 'OCCUPIED' || norm === 'RESERVED';
+            if (filterStatus === 'DISABLED') return norm === 'DISABLED' || norm === 'BLOCKED';
+            if (filterStatus !== 'all' && norm !== filterStatus) return false;
             return true;
         });
     }, [lockers, filterSize, filterStatus]);
 
+    const openLockerModal = (locker: LockerGridItemDto) => {
+        const current = normalizeLockerStatus(locker.businessStatus);
+        const nextTarget: TargetStatus = current === 'AVAILABLE' ? 'MAINTENANCE' : 'AVAILABLE';
+        setSelectedLocker(locker);
+        setTargetStatus(nextTarget);
+        setReason(DEFAULT_REASONS[nextTarget]);
+        setStatusChangeError(null);
+    };
+
+    const handleSelectTarget = (next: TargetStatus) => {
+        setTargetStatus(next);
+        setStatusChangeError(null);
+        if (!reason.trim() || Object.values(DEFAULT_REASONS).includes(reason.trim())) {
+            setReason(DEFAULT_REASONS[next]);
+        }
+    };
+
     // Handle changing status of a locker
-    const handleToggleMaintenance = async (locker: LockerGridItemDto) => {
-        setUpdatingLockerId(locker.id);
-        const newStatus = locker.businessStatus === 'MAINTENANCE' ? 'AVAILABLE' : 'MAINTENANCE';
-        const newHealth = newStatus === 'MAINTENANCE' ? 'WARNING' : 'HEALTHY';
+    const handleUpdateStatus = async () => {
+        if (!selectedLocker) return;
+        const trimmedReason = reason.trim();
+        if (trimmedReason.length < 5) {
+            setStatusChangeError('Vui lòng nhập lý do tối thiểu 5 ký tự.');
+            return;
+        }
+
+        setUpdatingLockerId(selectedLocker.id);
+        setStatusChangeError(null);
+        const newHealth = targetStatus === 'AVAILABLE'
+            ? 'HEALTHY'
+            : targetStatus === 'MAINTENANCE'
+                ? 'WARNING'
+                : 'CRITICAL';
 
         try {
-            const res = await adminStationService.updateLockerStatus(locker.id, {
-                businessStatus: newStatus,
+            const res = await adminStationService.updateLockerStatus(selectedLocker.id, {
+                businessStatus: targetStatus,
                 healthStatus: newHealth,
-                reason: newStatus === 'MAINTENANCE' ? 'Bảo trì thủ công từ Admin' : 'Khôi phục sẵn sàng hoạt động',
+                reason: trimmedReason,
             });
 
             if (res.success) {
-                setStatusChangeSuccess(`Đã chuyển ô tủ ${locker.lockerCode} sang ${newStatus}`);
-                setTimeout(() => setStatusChangeSuccess(null), 3000);
+                const label = targetStatus === 'AVAILABLE'
+                    ? 'Khả dụng'
+                    : LOCKER_STATUS_CONFIG[targetStatus].label;
+                const msg = `Đã chuyển ô tủ ${selectedLocker.lockerCode} sang ${label}`;
+                setStatusChangeSuccess(msg);
+                setTimeout(() => setStatusChangeSuccess(null), 3500);
+                onShowToast?.(msg, 'success');
                 await fetchLockers();
+                onRefreshStation?.();
+                setSelectedLocker(null);
+            } else {
+                const msg = res.message || 'Không thể cập nhật trạng thái ô tủ.';
+                setStatusChangeError(msg);
+                onShowToast?.(msg, 'error');
             }
-        } catch {
-            // Error handling
+        } catch (err) {
+            const msg = getApiErrorMessage(err, 'Không thể cập nhật trạng thái ô tủ. Vui lòng thử lại.');
+            setStatusChangeError(msg);
+            onShowToast?.(msg, 'error');
         } finally {
             setUpdatingLockerId(null);
-            setSelectedLocker(null);
         }
     };
+
+    const selectedCurrent = selectedLocker ? normalizeLockerStatus(selectedLocker.businessStatus) : 'UNKNOWN';
+    const selectedHasActiveBooking = Boolean(
+        selectedLocker?.currentBooking || selectedCurrent === 'OCCUPIED' || selectedCurrent === 'RESERVED'
+    );
+    const selectedDoorOpen = selectedLocker?.doorState === 'OPEN';
+    const selectedSameStatus = selectedLocker ? targetStatus === selectedCurrent : false;
+    const selectedBlockedAvailable = targetStatus === 'AVAILABLE' && (selectedHasActiveBooking || selectedDoorOpen);
 
     return (
         <div className="space-y-6">
@@ -131,7 +226,7 @@ export default function StationCompartmentsTab({ station }: StationCompartmentsT
                         <span className="text-xs text-slate-500 font-medium">ô tủ</span>
                     </div>
                     <p className="text-xs text-emerald-600 font-semibold mt-1">
-                        {station.availableS} ô sẵn sàng
+                        {availableS} ô sẵn sàng
                     </p>
                 </div>
 
@@ -146,7 +241,7 @@ export default function StationCompartmentsTab({ station }: StationCompartmentsT
                         <span className="text-xs text-slate-500 font-medium">ô tủ</span>
                     </div>
                     <p className="text-xs text-emerald-600 font-semibold mt-1">
-                        {station.availableM} ô sẵn sàng
+                        {availableM} ô sẵn sàng
                     </p>
                 </div>
 
@@ -161,7 +256,7 @@ export default function StationCompartmentsTab({ station }: StationCompartmentsT
                         <span className="text-xs text-slate-500 font-medium">ô tủ</span>
                     </div>
                     <p className="text-xs text-emerald-600 font-semibold mt-1">
-                        {station.availableL} ô sẵn sàng
+                        {availableL} ô sẵn sàng
                     </p>
                 </div>
 
@@ -183,10 +278,10 @@ export default function StationCompartmentsTab({ station }: StationCompartmentsT
 
             {/* Visual Allocation Segment Bar */}
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-700 mb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-700 mb-2">
                     <span>Phân bổ tình trạng ô tủ thực tế</span>
                     <span className="text-slate-500 font-normal">
-                        Trống: <b className="text-emerald-600">{availableCount}</b> | Đang dùng: <b className="text-blue-600">{occupiedCount}</b>
+                        Trống: <b className="text-emerald-600">{availableCount}</b> | Đang dùng: <b className="text-blue-600">{occupiedCount}</b> | Bảo trì / Khóa: <b className="text-amber-600">{unavailableCount}</b>
                     </span>
                 </div>
                 <div className="h-3 w-full bg-slate-200 rounded-full overflow-hidden flex">
@@ -200,13 +295,18 @@ export default function StationCompartmentsTab({ station }: StationCompartmentsT
                         className="bg-blue-600 transition-all duration-500"
                         title={`Đang lưu trữ: ${occupiedCount}`}
                     />
+                    <div
+                        style={{ width: `${totalBays > 0 ? (unavailableCount / totalBays) * 100 : 0}%` }}
+                        className="bg-amber-500 transition-all duration-500"
+                        title={`Bảo trì / Vô hiệu hóa: ${unavailableCount}`}
+                    />
                 </div>
             </div>
 
             {/* Success Feedback banner */}
             {statusChangeSuccess && (
                 <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700 flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                     <span>{statusChangeSuccess}</span>
                 </div>
             )}
@@ -221,7 +321,7 @@ export default function StationCompartmentsTab({ station }: StationCompartmentsT
                         </h4>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         {/* Size Filter */}
                         <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg text-xs font-semibold">
                             <button
@@ -284,6 +384,13 @@ export default function StationCompartmentsTab({ station }: StationCompartmentsT
                             >
                                 Bảo trì
                             </button>
+                            <button
+                                type="button"
+                                onClick={() => setFilterStatus('DISABLED')}
+                                className={`px-2 py-0.5 rounded-md cursor-pointer ${filterStatus === 'DISABLED' ? 'bg-white shadow text-rose-600' : 'text-slate-500'}`}
+                            >
+                                Vô hiệu hóa
+                            </button>
                         </div>
 
                         {/* Refresh */}
@@ -314,21 +421,46 @@ export default function StationCompartmentsTab({ station }: StationCompartmentsT
                 ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 max-h-[380px] overflow-y-auto p-1">
                         {filteredLockers.map(locker => {
-                            const isAvailable = locker.businessStatus === 'AVAILABLE';
-                            const isOccupied = locker.businessStatus === 'OCCUPIED' || locker.businessStatus === 'RESERVED';
+                            const norm = normalizeLockerStatus(locker.businessStatus);
+                            const isAvailable = norm === 'AVAILABLE';
+                            const isOccupied = norm === 'OCCUPIED' || norm === 'RESERVED';
+                            const isMaintenance = norm === 'MAINTENANCE';
                             const isDoorOpen = locker.doorState === 'OPEN';
+                            const isDoorClosed = locker.doorState === 'CLOSED';
+
+                            const cardTone = isAvailable
+                                ? 'bg-emerald-50/40 border-emerald-200 hover:border-emerald-300'
+                                : isOccupied
+                                    ? 'bg-blue-50/40 border-blue-200 hover:border-blue-300'
+                                    : isMaintenance
+                                        ? 'bg-amber-50/40 border-amber-200 hover:border-amber-300'
+                                        : 'bg-slate-100/80 border-slate-300 hover:border-slate-400';
+
+                            const labelTone = isAvailable
+                                ? 'text-emerald-700'
+                                : isOccupied
+                                    ? 'text-blue-700'
+                                    : isMaintenance
+                                        ? 'text-amber-700'
+                                        : 'text-slate-700';
+
+                            const shortLabel = isAvailable
+                                ? 'Sẵn sàng'
+                                : norm === 'RESERVED'
+                                    ? 'Giữ chỗ'
+                                    : norm === 'OCCUPIED'
+                                        ? 'Đang dùng'
+                                        : isMaintenance
+                                            ? 'Bảo trì'
+                                            : norm === 'DISABLED'
+                                                ? 'Vô hiệu hóa'
+                                                : LOCKER_STATUS_CONFIG[norm].label;
 
                             return (
                                 <div
                                     key={locker.id}
-                                    onClick={() => setSelectedLocker(locker)}
-                                    className={`p-2.5 rounded-xl border transition text-left cursor-pointer relative group ${
-                                        isAvailable
-                                            ? 'bg-emerald-50/40 border-emerald-200 hover:border-emerald-300'
-                                            : isOccupied
-                                            ? 'bg-blue-50/40 border-blue-200 hover:border-blue-300'
-                                            : 'bg-amber-50/40 border-amber-200 hover:border-amber-300'
-                                    }`}
+                                    onClick={() => openLockerModal(locker)}
+                                    className={`p-2.5 rounded-xl border transition text-left cursor-pointer relative group ${cardTone}`}
                                 >
                                     <div className="flex items-center justify-between mb-1">
                                         <span className="font-mono text-xs font-extrabold text-slate-900">
@@ -339,22 +471,18 @@ export default function StationCompartmentsTab({ station }: StationCompartmentsT
                                         </span>
                                     </div>
 
-                                    <div className="flex items-center justify-between text-xs mt-1.5">
-                                        <span className={`font-bold ${
-                                            isAvailable
-                                                ? 'text-emerald-700'
-                                                : isOccupied
-                                                ? 'text-blue-700'
-                                                : 'text-amber-700'
-                                        }`}>
-                                            {isAvailable ? 'Sẵn sàng' : isOccupied ? 'Đang dùng' : 'Bảo trì'}
+                                    <div className="flex items-center justify-between text-xs mt-1.5 gap-1">
+                                        <span className={`font-bold truncate ${labelTone}`}>
+                                            {shortLabel}
                                         </span>
 
-                                        <span title={`Cửa: ${locker.doorState}`} className="text-slate-500">
+                                        <span title={`Cửa: ${locker.doorState}`} className="text-slate-500 shrink-0">
                                             {isDoorOpen ? (
-                                                <DoorOpen className="w-3.5 h-3.5 text-amber-500" />
-                                            ) : (
+                                                <DoorOpen className="w-3.5 h-3.5 text-rose-500" />
+                                            ) : isDoorClosed ? (
                                                 <DoorClosed className="w-3.5 h-3.5 text-slate-500" />
+                                            ) : (
+                                                <HelpCircle className="w-3.5 h-3.5 text-slate-400" />
                                             )}
                                         </span>
                                     </div>
@@ -368,7 +496,7 @@ export default function StationCompartmentsTab({ station }: StationCompartmentsT
             {/* Quick Locker Action Modal / Popover */}
             {selectedLocker && (
                 <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-                    <div className="bg-white rounded-2xl max-w-sm w-full p-5 border border-slate-200 shadow-xl space-y-4">
+                    <div className="bg-white rounded-2xl max-w-md w-full p-5 border border-slate-200 shadow-xl space-y-4">
                         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                             <div className="flex items-center gap-2">
                                 <span className="font-mono text-sm font-extrabold text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
@@ -380,19 +508,22 @@ export default function StationCompartmentsTab({ station }: StationCompartmentsT
                             </div>
                             <button
                                 type="button"
-                                onClick={() => setSelectedLocker(null)}
-                                className="text-slate-500 hover:text-slate-600 p-1 cursor-pointer"
+                                onClick={() => { if (!updatingLockerId) setSelectedLocker(null); }}
+                                className="text-slate-500 hover:text-slate-700 p-1 cursor-pointer"
                             >
                                 ✕
                             </button>
                         </div>
 
-                        <div className="space-y-2 text-xs text-slate-600">
-                            <p><b>Trạng thái:</b> {selectedLocker.businessStatus}</p>
+                        <div className="space-y-1.5 text-xs text-slate-600 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <p><b>Trạng thái hiện tại:</b> {LOCKER_STATUS_CONFIG[selectedCurrent].label} ({selectedLocker.businessStatus})</p>
                             <p><b>Sức khỏe cảm biến:</b> {selectedLocker.healthStatus}</p>
-                            <p><b>Trạng thái cửa chốt:</b> {selectedLocker.doorState}</p>
+                            <p><b>Trạng thái cửa chốt:</b> {selectedLocker.doorState === 'OPEN' ? 'Đang mở (OPEN)' : selectedLocker.doorState === 'CLOSED' ? 'Đã đóng (CLOSED)' : 'Chưa xác định (UNKNOWN)'}</p>
+                            {selectedLocker.notes && (
+                                <p className="text-slate-500 italic"><b>Ghi chú gần nhất:</b> {selectedLocker.notes}</p>
+                            )}
                             {selectedLocker.currentBooking && (
-                                <div className="p-2.5 rounded-lg bg-blue-50/70 border border-blue-100 text-xs text-blue-900 space-y-0.5">
+                                <div className="mt-2 p-2.5 rounded-lg bg-blue-50/70 border border-blue-100 text-xs text-blue-900 space-y-0.5">
                                     <p><b>Khách:</b> {selectedLocker.currentBooking.customerName}</p>
                                     <p><b>SĐT:</b> {selectedLocker.currentBooking.customerPhone}</p>
                                     <p><b>Mã đơn:</b> {selectedLocker.currentBooking.bookingCode}</p>
@@ -400,32 +531,115 @@ export default function StationCompartmentsTab({ station }: StationCompartmentsT
                             )}
                         </div>
 
+                        {/* Status Selector */}
+                        <div className="space-y-2.5 text-xs">
+                            <p className="font-bold text-slate-700 uppercase tracking-wider text-[11px]">
+                                Chọn trạng thái mới
+                            </p>
+
+                            {selectedHasActiveBooking && (
+                                <p className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-medium">
+                                    Ngăn đang có đơn hoạt động nên không thể đổi trạng thái thủ công. Vui lòng xử lý qua luồng sự cố / đổi hộc dự phòng.
+                                </p>
+                            )}
+
+                            <div className="grid grid-cols-3 gap-2">
+                                {(['AVAILABLE', 'MAINTENANCE', 'DISABLED'] as const).map(statusOption => {
+                                    const activeOption = targetStatus === statusOption;
+                                    const label = statusOption === 'AVAILABLE'
+                                        ? 'Khả dụng'
+                                        : LOCKER_STATUS_CONFIG[statusOption].label;
+                                    return (
+                                        <button
+                                            key={statusOption}
+                                            type="button"
+                                            disabled={selectedHasActiveBooking || Boolean(updatingLockerId)}
+                                            onClick={() => handleSelectTarget(statusOption)}
+                                            className={`px-2.5 py-2 rounded-xl border text-xs font-bold transition cursor-pointer disabled:opacity-40 ${
+                                                activeOption
+                                                    ? statusOption === 'AVAILABLE'
+                                                        ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
+                                                        : statusOption === 'MAINTENANCE'
+                                                            ? 'border-amber-600 bg-amber-50 text-amber-700'
+                                                            : 'border-rose-600 bg-rose-50 text-rose-700'
+                                                    : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                                            }`}
+                                        >
+                                            {label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            {selectedSameStatus && (
+                                <p className="text-slate-500">Ô tủ hiện đang ở trạng thái này.</p>
+                            )}
+
+                            {targetStatus === 'AVAILABLE' && !selectedSameStatus && selectedDoorOpen && (
+                                <p className="flex items-start gap-1.5 text-rose-700 font-semibold">
+                                    <XCircle className="w-3.5 h-3.5 shrink-0 mt-px" />
+                                    Cảm biến báo cửa đang MỞ: hãy đóng cửa trước khi bật Khả dụng.
+                                </p>
+                            )}
+
+                            {!selectedHasActiveBooking && !selectedSameStatus && (
+                                <label className="block">
+                                    <span className="text-slate-500 font-medium">Lý do thay đổi (tối thiểu 5 ký tự)</span>
+                                    <textarea
+                                        rows={2}
+                                        maxLength={500}
+                                        value={reason}
+                                        onChange={e => { setReason(e.target.value); setStatusChangeError(null); }}
+                                        disabled={Boolean(updatingLockerId)}
+                                        placeholder="Nhập lý do thay đổi trạng thái..."
+                                        className="mt-1 block w-full rounded-xl border border-slate-200 bg-white p-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:bg-slate-50"
+                                    />
+                                </label>
+                            )}
+
+                            {statusChangeError && (
+                                <div role="alert" className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold flex items-start gap-1.5">
+                                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />
+                                    <span>{statusChangeError}</span>
+                                </div>
+                            )}
+                        </div>
+
                         <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
                             <button
                                 type="button"
+                                disabled={Boolean(updatingLockerId)}
                                 onClick={() => setSelectedLocker(null)}
-                                className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                                className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
                             >
                                 Đóng
                             </button>
 
                             <button
                                 type="button"
-                                disabled={updatingLockerId === selectedLocker.id}
-                                onClick={() => void handleToggleMaintenance(selectedLocker)}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-bold text-white transition cursor-pointer ${
-                                    selectedLocker.businessStatus === 'MAINTENANCE'
+                                disabled={
+                                    Boolean(updatingLockerId) ||
+                                    selectedHasActiveBooking ||
+                                    selectedSameStatus ||
+                                    selectedBlockedAvailable ||
+                                    reason.trim().length < 5
+                                }
+                                onClick={() => void handleUpdateStatus()}
+                                className={`px-4 py-2 rounded-xl text-xs font-bold text-white transition cursor-pointer disabled:opacity-40 ${
+                                    targetStatus === 'AVAILABLE'
                                         ? 'bg-emerald-600 hover:bg-emerald-700'
-                                        : 'bg-amber-600 hover:bg-amber-700'
+                                        : targetStatus === 'MAINTENANCE'
+                                            ? 'bg-amber-600 hover:bg-amber-700'
+                                            : 'bg-rose-600 hover:bg-rose-700'
                                 }`}
                             >
-                                {updatingLockerId === selectedLocker.id ? (
-                                    'Đang cập nhật...'
-                                ) : selectedLocker.businessStatus === 'MAINTENANCE' ? (
-                                    'Bật Sẵn sàng (Available)'
-                                ) : (
-                                    'Chuyển Bảo trì (Maintenance)'
-                                )}
+                                {updatingLockerId === selectedLocker.id
+                                    ? 'Đang cập nhật...'
+                                    : targetStatus === 'AVAILABLE'
+                                        ? 'Chuyển sang Khả dụng'
+                                        : targetStatus === 'MAINTENANCE'
+                                            ? 'Chuyển sang Bảo trì'
+                                            : 'Chuyển sang Vô hiệu hóa'}
                             </button>
                         </div>
                     </div>

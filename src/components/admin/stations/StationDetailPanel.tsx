@@ -174,6 +174,8 @@ export default function StationDetailPanel({
                     <StationCompartmentsTab
                         key={station.id}
                         station={station}
+                        onRefreshStation={onRefreshStation}
+                        onShowToast={onShowToast}
                     />
                 )}
 
