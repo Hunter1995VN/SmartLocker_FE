@@ -1227,8 +1227,10 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                         setIsSubmitting(false);
                       }
                     }}
-                    className={`w-full py-3.5 rounded-xl text-white font-bold text-base flex items-center justify-center transition-all cursor-pointer ${
-                      canBook ? 'bg-blue-600 hover:bg-blue-700 shadow-md shadow-blue-500/25 active:scale-[0.98]' : 'bg-slate-300 cursor-not-allowed'
+                    className={`w-full py-3.5 rounded-xl font-bold text-base flex items-center justify-center transition-all ${
+                      canBook
+                        ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-500/25 active:scale-[0.98] cursor-pointer'
+                        : 'bg-slate-300 text-slate-600 dark:text-slate-300 cursor-not-allowed'
                     }`}
                   >
                     {isSubmitting ? (
