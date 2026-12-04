@@ -1339,4 +1339,5 @@ export const EN: Record<string, string> = {
   "Hiển thị {from}–{to} / {total} đơn": "Showing {from}–{to} of {total} bookings",
   "Trang trước": "Previous",
   "Trang sau": "Next",
+  "Xem / Đánh giá": "View / Rate",
 };

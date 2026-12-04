@@ -21,11 +21,13 @@ import {
   WifiOff,
   ExternalLink,
   Zap,
-  X
+  X,
+  Star
 } from 'lucide-react';
 import { ExtendBookingModal } from '../components/booking/ExtendBookingModal';
 import { CancelBookingModal } from '../components/booking/CancelBookingModal';
 import { OfflineTicketModal } from '../components/booking/OfflineTicketModal';
+import StationReviewPanel from '../components/booking/StationReviewPanel';
 import { getMyBookings, cancelBooking, payOverdueFee, getOfflineTicket, type BookingListItemDto, type OfflineTicketDto } from '../api/bookingService';
 import { offlineTicketStore } from '../utils/offlineTicketStore';
 import {
@@ -66,6 +68,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
   const [quickExtendHours, setQuickExtendHours] = useState<number>(3);
   const [autoStartExtendPayment, setAutoStartExtendPayment] = useState<boolean>(false);
   const [showCancelModal, setShowCancelModal] = useState<boolean>(false);
+  const [reviewBooking, setReviewBooking] = useState<BookingListItemDto | null>(null);
   const [cancelledDetailBooking, setCancelledDetailBooking] = useState<BookingListItemDto | null>(null);
   const [userGps, setUserGps] = useState<{ lat: number; lng: number } | null>(null);
 
@@ -812,9 +815,17 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                           {formatCurrency(item.baseAmount)} VND
                         </p>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {['COMPLETED', 'COMPLETED_MANUAL'].includes(item.status) && (
                           <>
+                            <button
+                              type="button"
+                              onClick={() => setReviewBooking(item)}
+                              className="px-3 py-2 bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 text-xs font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
+                              <span>{t('Xem / Đánh giá')}</span>
+                            </button>
                             <button
                               onClick={() => showToast(t('Đang tải hóa đơn VAT cho đơn {code}...', { code: item.bookingCode }))}
                               className="px-3 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
@@ -1128,6 +1139,38 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
         <div className="fixed bottom-6 right-6 bg-on-surface text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 z-50 flex items-center gap-2 animate-fade-in-up">
           <CheckCircle className="w-4 h-4 text-emerald-400" />
           <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* REVIEW MODAL (View or Submit Review from History) */}
+      {reviewBooking && (
+        <div
+          className="fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setReviewBooking(null)}
+        >
+          <div
+            className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-2xl border border-outline-variant/30 p-4 sm:p-5 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs font-mono font-bold text-slate-600">
+                #{reviewBooking.bookingCode} · {reviewBooking.stationName}
+              </p>
+              <button
+                type="button"
+                onClick={() => setReviewBooking(null)}
+                aria-label={t('Đóng')}
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <StationReviewPanel
+              bookingId={reviewBooking.id}
+              status={reviewBooking.status}
+              stationName={reviewBooking.stationName}
+            />
+          </div>
         </div>
       )}
 
