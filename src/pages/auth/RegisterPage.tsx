@@ -7,6 +7,7 @@ import { describeGoogleNonOAuthError, describeGoogleOAuthError } from '../../uti
 import { validateFullName } from '../../utils/nameValidation';
 import { useT } from '../../i18n';
 import LanguageSwitcher from '../../components/ui/LanguageSwitcher';
+import ThemeSwitcher from '../../components/ui/ThemeSwitcher';
 
 type ViewMode = 'login' | 'register' | 'verify-otp' | 'forgot-password';
 
@@ -200,7 +201,10 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
                         <ChevronLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
                         {t('Đăng nhập')}
                     </button>
-                    <LanguageSwitcher />
+                    <div className="flex items-center gap-2">
+                        <ThemeSwitcher />
+                        <LanguageSwitcher />
+                    </div>
                     <div className="text-sm text-gray-500">
                         {t('Đã có tài khoản?')}{' '}
                         <button

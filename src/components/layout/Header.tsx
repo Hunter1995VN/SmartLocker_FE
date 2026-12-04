@@ -4,6 +4,7 @@ import { Menu, X, Lock, ArrowRight, Zap } from 'lucide-react';
 import { openSupport } from '../../utils/contact';
 import { useT } from '../../i18n';
 import LanguageSwitcher from '../ui/LanguageSwitcher';
+import ThemeSwitcher from '../ui/ThemeSwitcher';
 
 type ViewMode = 'login' | 'register' | 'verify-otp' | 'forgot-password';
 
@@ -80,7 +81,8 @@ const Header = ({ onNavigate }: HeaderProps) => {
 
           {/* Right Action Cluster */}
           <div className="flex items-center gap-2 md:gap-2.5 shrink-0">
-            {/* Secondary Sign In */}
+            {/* Theme & Language Switchers */}
+            <ThemeSwitcher className="hidden md:inline-flex shrink-0" />
             <LanguageSwitcher className="hidden md:inline-flex shrink-0" />
             <a 
               href="#login"
@@ -145,6 +147,7 @@ const Header = ({ onNavigate }: HeaderProps) => {
             
             {/* Action Buttons */}
             <div className="pt-3 border-t border-outline-variant/30 flex items-center gap-2">
+              <ThemeSwitcher />
               <LanguageSwitcher />
               <a 
                 href="#login"
