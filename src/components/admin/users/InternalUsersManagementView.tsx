@@ -16,7 +16,7 @@ import type {
     UserRole,
 } from '../../../api/adminUserService';
 import UserKpiSummaryCards from './UserKpiSummaryCards';
-import UserFilterBar from './UserFilterBar';
+import UserFilterBar, { type UserSortKey } from './UserFilterBar';
 import UserTable from './UserTable';
 import UserDetailControlPanel from './UserDetailControlPanel';
 import UserActionConfirmModal, { type ActionType } from './UserActionConfirmModal';
@@ -57,6 +57,9 @@ export default function InternalUsersManagementView({
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<string>('ALL'); // 'ALL' | 'ACTIVE' | 'BOOKING_BLOCKED' | 'SUSPENDED' | 'PENDING_VERIFICATION'
     const [roleFilter, setRoleFilter] = useState<string>('ALL'); // 'ALL' | 'STAFF' | 'ADMIN' | 'TRAVELER'
+    const [fromDate, setFromDate] = useState('');
+    const [toDate, setToDate] = useState('');
+    const [sortBy, setSortBy] = useState<UserSortKey>('NEWEST');
 
     // 4. Feedback / Toast
     const [notification, setNotification] = useState<NotificationState | null>(null);
@@ -112,9 +115,12 @@ export default function InternalUsersManagementView({
         loadUsers();
     }, [loadUsers]);
 
-    // 7. Filter & Search Logic
+    // 7. Filter, Date Range & Sort Logic
     const filteredUsers = useMemo(() => {
-        return users.filter((u) => {
+        const fromTs = fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : null;
+        const toTs = toDate ? new Date(`${toDate}T23:59:59.999`).getTime() : null;
+
+        const list = users.filter((u) => {
             // Search match (name, email, phone)
             const query = searchQuery.trim().toLowerCase();
             const matchSearch =
@@ -145,9 +151,45 @@ export default function InternalUsersManagementView({
                 roleFilter === 'ALL' ||
                 (u.role || '').toUpperCase() === roleFilter.toUpperCase();
 
-            return matchSearch && matchStatus && matchRole;
+            // Created date range filter
+            let matchDate = true;
+            if (fromTs !== null || toTs !== null) {
+                const createdTs = u.createdAt ? new Date(u.createdAt).getTime() : NaN;
+                if (isNaN(createdTs)) matchDate = false;
+                else {
+                    if (fromTs !== null && createdTs < fromTs) matchDate = false;
+                    if (toTs !== null && createdTs > toTs) matchDate = false;
+                }
+            }
+
+            return matchSearch && matchStatus && matchRole && matchDate;
         });
-    }, [users, searchQuery, statusFilter, roleFilter]);
+
+        if (sortBy === 'NAME_ASC') {
+            return [...list].sort((a, b) => (a.fullName || a.email || '').localeCompare(b.fullName || b.email || '', 'vi'));
+        }
+        if (sortBy === 'DEBT_DESC') {
+            return [...list].sort((a, b) => Number(b.overdueDebt || 0) - Number(a.overdueDebt || 0));
+        }
+        return [...list].sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+    }, [users, searchQuery, statusFilter, roleFilter, fromDate, toDate, sortBy]);
+
+    const hasActiveFilter =
+        searchQuery.trim() !== '' ||
+        statusFilter !== 'ALL' ||
+        roleFilter !== 'ALL' ||
+        fromDate !== '' ||
+        toDate !== '' ||
+        sortBy !== 'NEWEST';
+
+    const handleResetFilters = () => {
+        setSearchQuery('');
+        setStatusFilter('ALL');
+        setRoleFilter('ALL');
+        setFromDate('');
+        setToDate('');
+        setSortBy('NEWEST');
+    };
 
     // Counters for Quick Tab Badges
     const counters = useMemo(() => {
@@ -431,6 +473,15 @@ export default function InternalUsersManagementView({
                 onStatusFilterChange={setStatusFilter}
                 roleFilter={roleFilter}
                 onRoleFilterChange={setRoleFilter}
+                fromDate={fromDate}
+                onFromDateChange={setFromDate}
+                toDate={toDate}
+                onToDateChange={setToDate}
+                sortBy={sortBy}
+                onSortByChange={setSortBy}
+                filteredCount={filteredUsers.length}
+                hasActiveFilter={hasActiveFilter}
+                onResetFilters={handleResetFilters}
                 totalCount={counters.total}
                 activeCount={counters.active}
                 bookingBlockedCount={counters.bookingBlocked}

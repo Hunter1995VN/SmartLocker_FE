@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { Box, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Box, RefreshCw, CheckCircle2, AlertCircle, Search, RotateCcw, DoorOpen, AlertTriangle } from 'lucide-react';
 import adminStationService, { type StationAdminDetailDto, type LockerGridItemDto, type UpdateLockerStatusRequest } from '../../../api/adminStationService';
 import type { SizeReservationCounts } from '../../../api/kioskService';
 import { KioskSignalRService } from '../../../services/kioskSignalR';
@@ -24,6 +24,9 @@ export default function RealtimeLockerGridView() {
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [statusFilter, setStatusFilter] = useState('all');
     const [sizeFilter, setSizeFilter] = useState('all');
+    const [searchQuery, setSearchQuery] = useState('');
+    const [doorOpenOnly, setDoorOpenOnly] = useState(false);
+    const [overdueOnly, setOverdueOnly] = useState(false);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(true);
     const [lastRead, setLastRead] = useState<Date | null>(null);
@@ -87,7 +90,33 @@ export default function RealtimeLockerGridView() {
 
     const selectedStation = stations.find(s => s.id === stationId);
     const selected = lockers.find(l => l.id === selectedId) || null;
-    const filtered = useMemo(() => lockers.filter(l => (statusFilter === 'all' || normalizeLockerStatus(l.businessStatus) === statusFilter) && (sizeFilter === 'all' || l.size === sizeFilter)), [lockers, statusFilter, sizeFilter]);
+    const filtered = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        return lockers.filter(l => {
+            if (statusFilter !== 'all' && normalizeLockerStatus(l.businessStatus) !== statusFilter) return false;
+            if (sizeFilter !== 'all' && l.size !== sizeFilter) return false;
+            if (doorOpenOnly && (l.doorState || '').toUpperCase() !== 'OPEN') return false;
+            if (overdueOnly && !l.currentBooking?.isOverdue) return false;
+            if (!q) return true;
+            return (
+                (l.lockerCode || '').toLowerCase().includes(q) ||
+                (l.deviceCode || '').toLowerCase().includes(q) ||
+                (l.currentBooking?.bookingCode || '').toLowerCase().includes(q) ||
+                (l.currentBooking?.customerName || '').toLowerCase().includes(q) ||
+                (l.currentBooking?.customerPhone || '').toLowerCase().includes(q)
+            );
+        });
+    }, [lockers, statusFilter, sizeFilter, searchQuery, doorOpenOnly, overdueOnly]);
+    const hasActiveFilter = statusFilter !== 'all' || sizeFilter !== 'all' || searchQuery.trim() !== '' || doorOpenOnly || overdueOnly;
+    const openDoorCount = useMemo(() => lockers.filter(l => (l.doorState || '').toUpperCase() === 'OPEN').length, [lockers]);
+    const overdueLockerCount = useMemo(() => lockers.filter(l => l.currentBooking?.isOverdue).length, [lockers]);
+    const resetFilters = () => {
+        setStatusFilter('all');
+        setSizeFilter('all');
+        setSearchQuery('');
+        setDoorOpenOnly(false);
+        setOverdueOnly(false);
+    };
     const pendingLocker = lockers.find(l => l.id === pending?.lockerId) || null;
     const countOf = (status: string) => lockers.filter(l => normalizeLockerStatus(l.businessStatus) === status).length;
 
@@ -109,7 +138,7 @@ export default function RealtimeLockerGridView() {
 
     function changeStation(id: string) {
         setLockers([]); setReservations([]); setSelectedId(null); setPending(null); setLastRead(null);
-        setLoading(true); setStatusError(''); setStationId(id); setStatusFilter('all'); setSizeFilter('all');
+        setLoading(true); setStatusError(''); setStationId(id); resetFilters();
     }
 
     const sizeCard = (size: 'S' | 'M' | 'L') => {
@@ -179,27 +208,86 @@ export default function RealtimeLockerGridView() {
             {(['S', 'M', 'L'] as const).map(sizeCard)}
         </section>
 
-        <div className="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-1.5" aria-label="Lọc trạng thái">
-                <button type="button" aria-pressed={statusFilter === 'all'} onClick={() => setStatusFilter('all')}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${statusFilter === 'all' ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30' : 'text-slate-600 hover:bg-slate-50'}`}>
-                    Tất cả <span className="opacity-70">{lockers.length}</span>
-                </button>
-                {Object.values(LOCKER_STATUS_CONFIG).map(status => {
-                    const count = countOf(status.status);
-                    const activeChip = statusFilter === status.status;
-                    return <button type="button" key={status.status} aria-pressed={activeChip} onClick={() => setStatusFilter(status.status)}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                            activeChip ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30' : count ? 'text-slate-600 hover:bg-slate-50' : 'text-slate-300 hover:bg-slate-50'}`}>
-                        <span className={`w-2 h-2 rounded-full ${status.dotColor}`} />{status.label} <span className="opacity-70">{count}</span>
-                    </button>;
-                })}
+        <div className="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm space-y-3">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="flex flex-wrap gap-1.5" aria-label="Lọc trạng thái">
+                    <button type="button" aria-pressed={statusFilter === 'all'} onClick={() => setStatusFilter('all')}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${statusFilter === 'all' ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30' : 'text-slate-600 hover:bg-slate-50'}`}>
+                        Tất cả <span className="opacity-70">{lockers.length}</span>
+                    </button>
+                    {Object.values(LOCKER_STATUS_CONFIG).map(status => {
+                        const count = countOf(status.status);
+                        const activeChip = statusFilter === status.status;
+                        return <button type="button" key={status.status} aria-pressed={activeChip} onClick={() => setStatusFilter(status.status)}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                                activeChip ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30' : count ? 'text-slate-600 hover:bg-slate-50' : 'text-slate-300 hover:bg-slate-50'}`}>
+                            <span className={`w-2 h-2 rounded-full ${status.dotColor}`} />{status.label} <span className="opacity-70">{count}</span>
+                        </button>;
+                    })}
+                </div>
+                <div className="flex p-1 rounded-xl bg-slate-100 w-fit" aria-label="Lọc kích thước">
+                    {['all', 'S', 'M', 'L'].map(size => <button type="button" key={size} aria-pressed={sizeFilter === size} onClick={() => setSizeFilter(size)}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${sizeFilter === size ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-500 hover:text-slate-700'}`}>
+                        {size === 'all' ? 'Mọi cỡ' : `Size ${size}`}
+                    </button>)}
+                </div>
             </div>
-            <div className="flex p-1 rounded-xl bg-slate-100" aria-label="Lọc kích thước">
-                {['all', 'S', 'M', 'L'].map(size => <button type="button" key={size} aria-pressed={sizeFilter === size} onClick={() => setSizeFilter(size)}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${sizeFilter === size ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-500 hover:text-slate-700'}`}>
-                    {size === 'all' ? 'Mọi cỡ' : `Size ${size}`}
-                </button>)}
+
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 pt-2.5 border-t border-slate-100">
+                <div className="relative flex-1 max-w-md">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={e => setSearchQuery(e.target.value)}
+                        placeholder="Tìm mã ngăn (S-01...), mã đơn, tên hoặc SĐT khách..."
+                        aria-label="Tìm kiếm ô tủ"
+                        className="w-full pl-8.5 pr-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    <button
+                        type="button"
+                        aria-pressed={doorOpenOnly}
+                        onClick={() => setDoorOpenOnly(v => !v)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                            doorOpenOnly
+                                ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
+                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                        }`}
+                    >
+                        <DoorOpen className="w-3.5 h-3.5" />
+                        Cửa đang mở ({openDoorCount})
+                    </button>
+                    <button
+                        type="button"
+                        aria-pressed={overdueOnly}
+                        onClick={() => setOverdueOnly(v => !v)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                            overdueOnly
+                                ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                        }`}
+                    >
+                        <AlertTriangle className="w-3.5 h-3.5" />
+                        Đang quá hạn ({overdueLockerCount})
+                    </button>
+                    {hasActiveFilter && (
+                        <>
+                            <span className="text-xs font-semibold text-slate-500">
+                                Hiển thị {filtered.length}/{lockers.length}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={resetFilters}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-xs font-semibold transition cursor-pointer"
+                            >
+                                <RotateCcw className="w-3 h-3" />
+                                Xóa lọc
+                            </button>
+                        </>
+                    )}
+                </div>
             </div>
         </div>
 

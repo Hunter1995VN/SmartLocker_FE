@@ -15,6 +15,8 @@ import {
     History,
     KeyRound,
     X,
+    Calendar,
+    RotateCcw,
 } from 'lucide-react';
 import adminBookingService, {
     type AdminBookingListItemDto,
@@ -74,6 +76,8 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
     const [statusFilter, setStatusFilter] = useState('');
     const [stationFilter, setStationFilter] = useState('');
     const [onlyOverdue, setOnlyOverdue] = useState(false);
+    const [fromDate, setFromDate] = useState('');
+    const [toDate, setToDate] = useState('');
 
     const [page, setPage] = useState(1);
     const pageSize = 10;
@@ -116,6 +120,8 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                     status: statusFilter || undefined,
                     stationId: stationFilter || undefined,
                     isOverdue: onlyOverdue ? true : undefined,
+                    fromDate: fromDate || undefined,
+                    toDate: toDate ? `${toDate}T23:59:59` : undefined,
                     page,
                     pageSize,
                 }),
@@ -132,7 +138,7 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
             setIsLoading(false);
             setIsRefreshing(false);
         }
-    }, [search, statusFilter, stationFilter, onlyOverdue, page, pageSize, onNotify]);
+    }, [search, statusFilter, stationFilter, onlyOverdue, fromDate, toDate, page, pageSize, onNotify]);
 
     useEffect(() => {
         fetchStations();
@@ -256,71 +262,128 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
             </div>
 
             {/* Filter & Search Bar */}
-            <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
-                <div className="relative flex-1">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                        type="text"
-                        value={search}
-                        onChange={(e) => {
-                            setSearch(e.target.value);
-                            setPage(1);
-                        }}
-                        placeholder="Tìm theo mã đơn (SL...), tên khách, SĐT, email, mã tủ..."
-                        className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:border-blue-500 focus:outline-none"
-                    />
+            <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
+                <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
+                    <div className="relative flex-1">
+                        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={(e) => {
+                                setSearch(e.target.value);
+                                setPage(1);
+                            }}
+                            placeholder="Tìm theo mã đơn (SL...), tên khách, SĐT, email, mã tủ..."
+                            className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:border-blue-500 focus:outline-none"
+                        />
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <select
+                            aria-label="Lọc theo trạm"
+                            value={stationFilter}
+                            onChange={(e) => {
+                                setStationFilter(e.target.value);
+                                setPage(1);
+                            }}
+                            className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white focus:border-blue-500 focus:outline-none cursor-pointer"
+                        >
+                            <option value="">Tất cả trạm</option>
+                            {stations.map((s) => (
+                                <option key={s.id} value={s.id}>
+                                    {s.name}
+                                </option>
+                            ))}
+                        </select>
+
+                        <select
+                            aria-label="Lọc theo trạng thái đơn hàng"
+                            value={statusFilter}
+                            onChange={(e) => {
+                                setStatusFilter(e.target.value);
+                                setPage(1);
+                            }}
+                            className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white focus:border-blue-500 focus:outline-none cursor-pointer"
+                        >
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="PENDING_PAYMENT">Chờ thanh toán</option>
+                            <option value="CONFIRMED">Đã xác nhận</option>
+                            <option value="STORED">Đang gửi đồ</option>
+                            <option value="COMPLETED">Đã hoàn tất</option>
+                            <option value="COMPLETED_MANUAL">Hoàn tất thủ công</option>
+                            <option value="CANCELLED">Đã hủy</option>
+                            <option value="EXPIRED">Hết hạn</option>
+                            <option value="NO_SHOW">Không đến</option>
+                            <option value="ABANDONED">Bỏ quên &gt;72h</option>
+                        </select>
+
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setOnlyOverdue(!onlyOverdue);
+                                setPage(1);
+                            }}
+                            className={`px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-1.5 ${
+                                onlyOverdue
+                                    ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                            }`}
+                        >
+                            <AlertTriangle className="w-3.5 h-3.5" />
+                            Quá hạn
+                        </button>
+                    </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
-                    <select
-                        value={stationFilter}
-                        onChange={(e) => {
-                            setStationFilter(e.target.value);
-                            setPage(1);
-                        }}
-                        className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white focus:border-blue-500 focus:outline-none cursor-pointer"
-                    >
-                        <option value="">Tất cả trạm Đà Nẵng</option>
-                        {stations.map((s) => (
-                            <option key={s.id} value={s.id}>
-                                {s.name}
-                            </option>
-                        ))}
-                    </select>
+                <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-slate-100">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                        <span className="inline-flex items-center gap-1 font-semibold text-slate-500">
+                            <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                            Thời gian tạo đơn:
+                        </span>
+                        <input
+                            type="date"
+                            aria-label="Từ ngày"
+                            value={fromDate}
+                            max={toDate || undefined}
+                            onChange={(e) => {
+                                setFromDate(e.target.value);
+                                setPage(1);
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-700 focus:bg-white focus:border-blue-500 focus:outline-none"
+                        />
+                        <span className="text-slate-400">→</span>
+                        <input
+                            type="date"
+                            aria-label="Đến ngày"
+                            value={toDate}
+                            min={fromDate || undefined}
+                            onChange={(e) => {
+                                setToDate(e.target.value);
+                                setPage(1);
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-700 focus:bg-white focus:border-blue-500 focus:outline-none"
+                        />
+                    </div>
 
-                    <select
-                        value={statusFilter}
-                        onChange={(e) => {
-                            setStatusFilter(e.target.value);
-                            setPage(1);
-                        }}
-                        className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white focus:border-blue-500 focus:outline-none cursor-pointer"
-                    >
-                        <option value="">Tất cả trạng thái</option>
-                        <option value="PENDING_PAYMENT">Chờ thanh toán</option>
-                        <option value="CONFIRMED">Đã xác nhận</option>
-                        <option value="STORED">Đang gửi đồ</option>
-                        <option value="COMPLETED">Đã hoàn tất</option>
-                        <option value="COMPLETED_MANUAL">Hoàn tất thủ công</option>
-                        <option value="CANCELLED">Đã hủy</option>
-                        <option value="EXPIRED">Hết hạn</option>
-                    </select>
-
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setOnlyOverdue(!onlyOverdue);
-                            setPage(1);
-                        }}
-                        className={`px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-1.5 ${
-                            onlyOverdue
-                                ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                        }`}
-                    >
-                        <AlertTriangle className="w-3.5 h-3.5" />
-                        Quá hạn
-                    </button>
+                    {(search.trim() || statusFilter || stationFilter || onlyOverdue || fromDate || toDate) && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearch('');
+                                setStatusFilter('');
+                                setStationFilter('');
+                                setOnlyOverdue(false);
+                                setFromDate('');
+                                setToDate('');
+                                setPage(1);
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-xs font-semibold transition cursor-pointer"
+                        >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            Xóa bộ lọc
+                        </button>
+                    )}
                 </div>
             </div>
 
