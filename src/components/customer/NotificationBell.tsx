@@ -10,6 +10,7 @@ import {
     Settings,
     KeyRound,
     ShieldCheck,
+    Ticket,
     Clock,
 } from 'lucide-react';
 import notificationService, { type NotificationItem } from '../../api/notificationService';
@@ -75,6 +76,11 @@ function getNotificationStyle(type: string) {
             return {
                 icon: ShieldCheck,
                 bg: 'bg-sky-50 text-sky-600 border-sky-200',
+            };
+        case 'PROMO_VOUCHER_NEW':
+            return {
+                icon: Ticket,
+                bg: 'bg-purple-50 text-purple-600 border-purple-200',
             };
         default:
             return {
