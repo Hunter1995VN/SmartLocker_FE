@@ -1350,4 +1350,6 @@ export const EN: Record<string, string> = {
   "Tạm tính (trước VAT)": "Subtotal (excl. VAT)",
   "Thuế GTGT (VAT 10%)": "VAT (10%)",
   "In / Lưu PDF": "Print / Save PDF",
+  "Địa chỉ": "Address",
+  "Ngăn tủ": "Compartment",
 };
