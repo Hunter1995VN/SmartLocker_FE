@@ -7,6 +7,7 @@ import {
 import { getStationById, calcDistance } from '../api/stationService';
 import type { Station, StationDetail } from '../api/stationService';
 import CustomerHeader from '../components/layout/CustomerHeader';
+import CustomerFooter from '../components/layout/CustomerFooter';
 import InteractiveStationMap from '../components/map/InteractiveStationMap';
 import BrandLoader from '../components/ui/BrandLoader';
 import { useT } from '../i18n';
@@ -760,6 +761,7 @@ export default function StationDetailPage({
                     </div>
                 </div>
             </main>
+            <CustomerFooter onNavigate={handleHeaderNavigate} />
         </div>
     );
 }
