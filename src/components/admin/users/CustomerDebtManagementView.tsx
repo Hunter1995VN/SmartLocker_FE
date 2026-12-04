@@ -22,6 +22,8 @@ import {
     Calendar,
     Save,
     ShieldAlert,
+    ArrowUpDown,
+    RotateCcw,
 } from 'lucide-react';
 import adminUserService, {
     type UserAdminListItemDto,
@@ -64,6 +66,7 @@ export default function CustomerDebtManagementView({
     // 3. Filter States
     const [searchQuery, setSearchQuery] = useState('');
     const [debtFilter, setDebtFilter] = useState<'ALL' | 'HAS_DEBT' | 'NO_DEBT'>('ALL');
+    const [sortBy, setSortBy] = useState<'DEBT_DESC' | 'DEBT_ASC' | 'NAME_ASC'>('DEBT_DESC');
 
     // 4. Drawer & Action States
     const [debtInput, setDebtInput] = useState<string>('0');
@@ -162,8 +165,20 @@ export default function CustomerDebtManagementView({
             result = result.filter((u) => Number(u.overdueDebt || 0) <= 0);
         }
 
-        return result;
-    }, [travelers, searchQuery, debtFilter]);
+        if (sortBy === 'DEBT_ASC') {
+            return [...result].sort((a, b) => Number(a.overdueDebt || 0) - Number(b.overdueDebt || 0));
+        }
+        if (sortBy === 'NAME_ASC') {
+            return [...result].sort((a, b) => (a.fullName || a.email || '').localeCompare(b.fullName || b.email || '', 'vi'));
+        }
+        return [...result].sort((a, b) => Number(b.overdueDebt || 0) - Number(a.overdueDebt || 0));
+    }, [travelers, searchQuery, debtFilter, sortBy]);
+    const hasActiveFilter = searchQuery.trim() !== '' || debtFilter !== 'ALL' || sortBy !== 'DEBT_DESC';
+    const resetFilters = () => {
+        setSearchQuery('');
+        setDebtFilter('ALL');
+        setSortBy('DEBT_DESC');
+    };
     const pgTravelers = usePagination(filteredTravelers, 10);
 
     // 8. Handle Xử lý thu nợ (Gạch nợ 0đ & Tự động mở lại quyền đặt tủ theo BR-P08)
@@ -552,6 +567,31 @@ export default function CustomerDebtManagementView({
                     >
                         Sạch nợ ({kpis.cleanCount})
                     </button>
+
+                    <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 shrink-0">
+                        <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
+                        <select
+                            aria-label="Sắp xếp danh sách dư nợ"
+                            value={sortBy}
+                            onChange={(e) => setSortBy(e.target.value as 'DEBT_DESC' | 'DEBT_ASC' | 'NAME_ASC')}
+                            className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-hidden cursor-pointer"
+                        >
+                            <option value="DEBT_DESC">Dư nợ cao → thấp</option>
+                            <option value="DEBT_ASC">Dư nợ thấp → cao</option>
+                            <option value="NAME_ASC">Tên khách A → Z</option>
+                        </select>
+                    </label>
+
+                    {hasActiveFilter && (
+                        <button
+                            type="button"
+                            onClick={resetFilters}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-xs font-semibold whitespace-nowrap transition cursor-pointer"
+                        >
+                            <RotateCcw className="w-3 h-3" />
+                            Xóa lọc
+                        </button>
+                    )}
 
                     <button
                         type="button"

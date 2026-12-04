@@ -3,7 +3,9 @@
  * Thanh bộ lọc trạng thái dạng tabs (Tất cả, Hoạt động bình thường, Tạm khóa đặt tủ, Tạm khóa đăng nhập, Chờ xác nhận),
  * tìm kiếm họ tên/email/phone, lọc vai trò và làm mới.
  */
-import { Search, RotateCw, Plus, Download } from 'lucide-react';
+import { Search, RotateCw, Plus, Download, Calendar, ArrowUpDown, RotateCcw } from 'lucide-react';
+
+export type UserSortKey = 'NEWEST' | 'NAME_ASC' | 'DEBT_DESC';
 
 interface UserFilterBarProps {
     searchQuery: string;
@@ -12,6 +14,15 @@ interface UserFilterBarProps {
     onStatusFilterChange: (status: string) => void;
     roleFilter: string; // 'ALL' | 'ADMIN' | 'STAFF' | 'TRAVELER'
     onRoleFilterChange: (role: string) => void;
+    fromDate?: string;
+    onFromDateChange?: (date: string) => void;
+    toDate?: string;
+    onToDateChange?: (date: string) => void;
+    sortBy?: UserSortKey;
+    onSortByChange?: (sort: UserSortKey) => void;
+    filteredCount?: number;
+    hasActiveFilter?: boolean;
+    onResetFilters?: () => void;
     totalCount: number;
     activeCount: number;
     bookingBlockedCount: number;
@@ -32,6 +43,15 @@ export default function UserFilterBar({
     onStatusFilterChange,
     roleFilter,
     onRoleFilterChange,
+    fromDate = '',
+    onFromDateChange,
+    toDate = '',
+    onToDateChange,
+    sortBy = 'NEWEST',
+    onSortByChange,
+    filteredCount,
+    hasActiveFilter = false,
+    onResetFilters,
     totalCount,
     activeCount,
     bookingBlockedCount,
@@ -162,6 +182,73 @@ export default function UserFilterBar({
                     </button>
                 </div>
             </div>
+
+            {/* Extra filter row: Date range, Sort & Reset */}
+            {(onFromDateChange || onSortByChange) && (
+                <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-slate-100 text-xs">
+                    <div className="flex flex-wrap items-center gap-2 text-slate-600">
+                        {onFromDateChange && onToDateChange && (
+                            <>
+                                <span className="inline-flex items-center gap-1 font-semibold text-slate-500">
+                                    <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                                    Ngày tạo:
+                                </span>
+                                <input
+                                    type="date"
+                                    aria-label="Ngày tạo từ"
+                                    value={fromDate}
+                                    max={toDate || undefined}
+                                    onChange={(e) => onFromDateChange(e.target.value)}
+                                    className="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 focus:bg-white focus:border-blue-500 focus:outline-hidden"
+                                />
+                                <span className="text-slate-400">→</span>
+                                <input
+                                    type="date"
+                                    aria-label="Ngày tạo đến"
+                                    value={toDate}
+                                    min={fromDate || undefined}
+                                    onChange={(e) => onToDateChange(e.target.value)}
+                                    className="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 focus:bg-white focus:border-blue-500 focus:outline-hidden"
+                                />
+                            </>
+                        )}
+
+                        {onSortByChange && (
+                            <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                                <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                <select
+                                    aria-label="Sắp xếp tài khoản"
+                                    value={sortBy}
+                                    onChange={(e) => onSortByChange(e.target.value as UserSortKey)}
+                                    className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-hidden cursor-pointer"
+                                >
+                                    <option value="NEWEST">Sắp xếp: Mới nhất</option>
+                                    <option value="NAME_ASC">Họ tên A → Z</option>
+                                    <option value="DEBT_DESC">Dư nợ cao → thấp</option>
+                                </select>
+                            </label>
+                        )}
+                    </div>
+
+                    {hasActiveFilter && onResetFilters && (
+                        <div className="flex items-center gap-2">
+                            {typeof filteredCount === 'number' && (
+                                <span className="font-semibold text-slate-500">
+                                    Hiển thị {filteredCount}/{totalCount}
+                                </span>
+                            )}
+                            <button
+                                type="button"
+                                onClick={onResetFilters}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 font-semibold transition cursor-pointer"
+                            >
+                                <RotateCcw className="w-3 h-3" />
+                                Xóa lọc
+                            </button>
+                        </div>
+                    )}
+                </div>
+            )}
         </div>
     );
 }
