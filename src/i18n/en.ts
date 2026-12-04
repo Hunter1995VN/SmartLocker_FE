@@ -1352,4 +1352,7 @@ export const EN: Record<string, string> = {
   "In / Lưu PDF": "Print / Save PDF",
   "Địa chỉ": "Address",
   "Ngăn tủ": "Compartment",
+  "Chế độ sáng": "Light mode",
+  "Chế độ tối": "Dark mode",
+  "Chuyển giao diện sáng / tối": "Toggle light / dark theme",
 };
