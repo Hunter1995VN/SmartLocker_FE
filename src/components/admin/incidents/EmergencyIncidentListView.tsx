@@ -8,7 +8,7 @@
  *   - Click incident → hiện IncidentDetailPanel bên phải (desktop) / bên dưới (mobile)
  *   - Loading, Empty, Error state đầy đủ
  */
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
     ShieldAlert,
     RefreshCw,
@@ -23,6 +23,9 @@ import {
     Camera,
     Upload,
     Trash2,
+    Search,
+    Calendar,
+    RotateCcw,
 } from 'lucide-react';
 import adminIncidentService, {
     type IncidentDetailDto,
@@ -125,8 +128,18 @@ export default function EmergencyIncidentListView({
     const [loadError, setLoadError] = useState<string | null>(null);
     const [filter, setFilter] = useState<FilterTab>('ALL');
     const [severityFilter, setSeverityFilter] = useState<SeverityFilter>('ALL');
+    const [searchQuery, setSearchQuery] = useState('');
+    const [stationFilter, setStationFilter] = useState('ALL');
+    const [typeFilter, setTypeFilter] = useState('ALL');
+    const [fromDate, setFromDate] = useState('');
+    const [toDate, setToDate] = useState('');
     const [selected, setSelected] = useState<IncidentDetailDto | null>(null);
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+
+    const onOpenCountChangeRef = useRef(onOpenCountChange);
+    useEffect(() => {
+        onOpenCountChangeRef.current = onOpenCountChange;
+    }, [onOpenCountChange]);
 
     // ── Fetch ──────────────────────────────────────────────────────────────────
     const fetchIncidents = useCallback(
@@ -141,7 +154,7 @@ export default function EmergencyIncidentListView({
                     const openCount = res.data.filter((i) =>
                         ['OPEN', 'IN_PROGRESS'].includes((i.status || '').toUpperCase())
                     ).length;
-                    onOpenCountChange?.(openCount);
+                    onOpenCountChangeRef.current?.(openCount);
                     setSelected((prev) => {
                         if (!prev) return null;
                         const updated = res.data.find((i) => i.id === prev.id);
@@ -157,7 +170,7 @@ export default function EmergencyIncidentListView({
                 setIsRefreshing(false);
             }
         },
-        [filter, severityFilter]
+        []
     );
 
     useEffect(() => {
@@ -200,15 +213,77 @@ export default function EmergencyIncidentListView({
         void fetchIncidents(false);
     };
 
-    // Client-side filter safety net
-    const visibleIncidents = incidents.filter((inc) => {
-        const matchStatus =
-            filter === 'ALL' || (inc.status || '').toUpperCase() === filter;
-        const matchSeverity =
-            severityFilter === 'ALL' ||
-            (inc.severity || '').toUpperCase() === severityFilter;
-        return matchStatus && matchSeverity;
-    });
+    // Danh sách trạm duy nhất từ các sự cố để làm dropdown lọc
+    const stationOptions = useMemo(() => {
+        const map = new Map<string, string>();
+        for (const inc of incidents) {
+            if (inc.stationId && inc.stationName) {
+                map.set(inc.stationId, inc.stationName);
+            }
+        }
+        return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+    }, [incidents]);
+
+    // Client-side filter đầy đủ: trạng thái, mức độ, từ khóa, trạm, loại sự cố, khoảng ngày
+    const visibleIncidents = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        const fromTs = fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : null;
+        const toTs = toDate ? new Date(`${toDate}T23:59:59.999`).getTime() : null;
+
+        return incidents.filter((inc) => {
+            const matchStatus =
+                filter === 'ALL' || (inc.status || '').toUpperCase() === filter;
+            if (!matchStatus) return false;
+
+            const matchSeverity =
+                severityFilter === 'ALL' ||
+                (inc.severity || '').toUpperCase() === severityFilter;
+            if (!matchSeverity) return false;
+
+            if (stationFilter !== 'ALL' && inc.stationId !== stationFilter) return false;
+
+            const parsed = parseIncidentType(inc.type, inc.description);
+            if (typeFilter !== 'ALL' && parsed.displayType !== typeFilter) return false;
+
+            if (fromTs !== null || toTs !== null) {
+                const createdTs = inc.createdAt ? new Date(inc.createdAt).getTime() : NaN;
+                if (isNaN(createdTs)) return false;
+                if (fromTs !== null && createdTs < fromTs) return false;
+                if (toTs !== null && createdTs > toTs) return false;
+            }
+
+            if (!q) return true;
+            return (
+                (inc.incidentCode || '').toLowerCase().includes(q) ||
+                (inc.bookingCode || '').toLowerCase().includes(q) ||
+                (inc.lockerCode || '').toLowerCase().includes(q) ||
+                (inc.stationName || '').toLowerCase().includes(q) ||
+                (inc.reportedBy || '').toLowerCase().includes(q) ||
+                parsed.displayType.toLowerCase().includes(q) ||
+                parsed.cleanDescription.toLowerCase().includes(q)
+            );
+        });
+    }, [incidents, filter, severityFilter, searchQuery, stationFilter, typeFilter, fromDate, toDate]);
+
+    const hasActiveFilter =
+        filter !== 'ALL' ||
+        severityFilter !== 'ALL' ||
+        searchQuery.trim() !== '' ||
+        stationFilter !== 'ALL' ||
+        typeFilter !== 'ALL' ||
+        fromDate !== '' ||
+        toDate !== '';
+
+    const resetFilters = () => {
+        setFilter('ALL');
+        setSeverityFilter('ALL');
+        setSearchQuery('');
+        setStationFilter('ALL');
+        setTypeFilter('ALL');
+        setFromDate('');
+        setToDate('');
+    };
+
     const pgIncidents = usePagination(visibleIncidents, 10);
 
     // ── Render ─────────────────────────────────────────────────────────────────
@@ -261,89 +336,175 @@ export default function EmergencyIncidentListView({
                 </div>
             </div>
 
-            {/* Filters Bar: Status Tabs + Severity Filter */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                {/* Status Tabs */}
-                <div
-                    className="flex gap-1.5 bg-white border border-slate-200/90 rounded-xl p-1 w-fit flex-wrap"
-                    role="tablist"
-                    aria-label="Lọc sự cố theo trạng thái"
-                >
-                    {(
-                        [
-                            { key: 'ALL', label: 'Tất cả' },
-                            { key: 'OPEN', label: 'Đang mở' },
-                            { key: 'IN_PROGRESS', label: 'Đang xử lý' },
-                            { key: 'RESOLVED', label: 'Đã xử lý' },
-                        ] as { key: FilterTab; label: string }[]
-                    ).map(({ key, label }) => (
-                        <button
-                            key={key}
-                            type="button"
-                            role="tab"
-                            aria-selected={filter === key}
-                            onClick={() => setFilter(key)}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                                filter === key
-                                    ? 'bg-blue-600 text-white shadow-sm'
-                                    : 'text-slate-600 hover:bg-slate-50'
-                            }`}
-                        >
-                            {label}
-                            {key !== 'ALL' && (
-                                <span
-                                    className={`ml-1 font-mono ${
-                                        filter === key ? 'text-blue-100' : 'text-slate-500'
-                                    }`}
-                                >
-                                    (
-                                    {
-                                        incidents.filter(
-                                            (i) => (i.status || '').toUpperCase() === key
-                                        ).length
-                                    }
-                                    )
-                                </span>
-                            )}
-                        </button>
-                    ))}
-                </div>
-
-                {/* Severity Filter */}
-                <div className="flex items-center gap-2 bg-white border border-slate-200/90 rounded-xl px-3 py-1.5 w-fit">
-                    <Filter className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
-                    <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                        Mức độ:
-                    </span>
-                    <div className="flex items-center gap-1">
+            {/* Filters Bar: Status Tabs + Severity + Search / Station / Type / Date */}
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-xs space-y-3">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    {/* Status Tabs */}
+                    <div
+                        className="flex gap-1.5 bg-slate-50 border border-slate-200/80 rounded-xl p-1 w-fit flex-wrap"
+                        role="tablist"
+                        aria-label="Lọc sự cố theo trạng thái"
+                    >
                         {(
                             [
                                 { key: 'ALL', label: 'Tất cả' },
-                                { key: 'CRITICAL', label: 'Critical' },
-                                { key: 'HIGH', label: 'High' },
-                                { key: 'MEDIUM', label: 'Medium' },
-                                { key: 'LOW', label: 'Low' },
-                            ] as { key: SeverityFilter; label: string }[]
+                                { key: 'OPEN', label: 'Đang mở' },
+                                { key: 'IN_PROGRESS', label: 'Đang xử lý' },
+                                { key: 'RESOLVED', label: 'Đã xử lý' },
+                            ] as { key: FilterTab; label: string }[]
                         ).map(({ key, label }) => (
                             <button
                                 key={key}
                                 type="button"
-                                onClick={() => setSeverityFilter(key)}
-                                className={`px-2 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                                    severityFilter === key
-                                        ? key === 'CRITICAL'
-                                            ? 'bg-rose-600 text-white'
-                                            : key === 'HIGH'
-                                            ? 'bg-rose-100 text-rose-800'
-                                            : key === 'MEDIUM'
-                                            ? 'bg-amber-100 text-amber-800'
-                                            : 'bg-slate-800 text-white'
-                                        : 'text-slate-600 hover:bg-slate-100'
+                                role="tab"
+                                aria-selected={filter === key}
+                                onClick={() => setFilter(key)}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                                    filter === key
+                                        ? 'bg-blue-600 text-white shadow-sm'
+                                        : 'text-slate-600 hover:bg-white'
                                 }`}
                             >
                                 {label}
+                                {key !== 'ALL' && (
+                                    <span
+                                        className={`ml-1 font-mono ${
+                                            filter === key ? 'text-blue-100' : 'text-slate-500'
+                                        }`}
+                                    >
+                                        (
+                                        {
+                                            incidents.filter(
+                                                (i) => (i.status || '').toUpperCase() === key
+                                            ).length
+                                        }
+                                        )
+                                    </span>
+                                )}
                             </button>
                         ))}
+                    </div>
+
+                    {/* Severity Filter */}
+                    <div className="flex items-center gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-1.5 w-fit flex-wrap">
+                        <Filter className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+                        <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                            Mức độ:
+                        </span>
+                        <div className="flex items-center gap-1 flex-wrap">
+                            {(
+                                [
+                                    { key: 'ALL', label: 'Tất cả' },
+                                    { key: 'CRITICAL', label: 'Critical' },
+                                    { key: 'HIGH', label: 'High' },
+                                    { key: 'MEDIUM', label: 'Medium' },
+                                    { key: 'LOW', label: 'Low' },
+                                ] as { key: SeverityFilter; label: string }[]
+                            ).map(({ key, label }) => (
+                                <button
+                                    key={key}
+                                    type="button"
+                                    onClick={() => setSeverityFilter(key)}
+                                    className={`px-2 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                                        severityFilter === key
+                                            ? key === 'CRITICAL'
+                                                ? 'bg-rose-600 text-white'
+                                                : key === 'HIGH'
+                                                ? 'bg-rose-100 text-rose-800'
+                                                : key === 'MEDIUM'
+                                                ? 'bg-amber-100 text-amber-800'
+                                                : 'bg-slate-800 text-white'
+                                            : 'text-slate-600 hover:bg-white'
+                                    }`}
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Row 2: Search, Station, Type, Date Range & Reset */}
+                <div className="flex flex-col xl:flex-row xl:items-center gap-2.5 pt-2.5 border-t border-slate-100">
+                    <div className="relative flex-1 min-w-[220px]">
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Tìm mã phiếu, mã đơn, mã ô tủ, trạm, mô tả..."
+                            aria-label="Tìm kiếm sự cố"
+                            className="w-full pl-8.5 pr-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                        />
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                        <select
+                            aria-label="Lọc theo trạm"
+                            value={stationFilter}
+                            onChange={(e) => setStationFilter(e.target.value)}
+                            className="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:bg-white focus:border-blue-500 focus:outline-none cursor-pointer"
+                        >
+                            <option value="ALL">Tất cả trạm</option>
+                            {stationOptions.map((st) => (
+                                <option key={st.id} value={st.id}>
+                                    {st.name}
+                                </option>
+                            ))}
+                        </select>
+
+                        <select
+                            aria-label="Lọc theo loại sự cố"
+                            value={typeFilter}
+                            onChange={(e) => setTypeFilter(e.target.value)}
+                            className="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:bg-white focus:border-blue-500 focus:outline-none cursor-pointer"
+                        >
+                            <option value="ALL">Tất cả loại sự cố</option>
+                            {INCIDENT_TYPES.map((t) => (
+                                <option key={t.value} value={t.value}>
+                                    {t.value}
+                                </option>
+                            ))}
+                            <option value="WRONG_LOCKER">WRONG_LOCKER</option>
+                            <option value="LOST_ITEMS">LOST_ITEMS</option>
+                        </select>
+
+                        <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                            <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <input
+                                type="date"
+                                aria-label="Từ ngày"
+                                value={fromDate}
+                                max={toDate || undefined}
+                                onChange={(e) => setFromDate(e.target.value)}
+                                className="px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 focus:bg-white focus:border-blue-500 focus:outline-none"
+                            />
+                            <span>→</span>
+                            <input
+                                type="date"
+                                aria-label="Đến ngày"
+                                value={toDate}
+                                min={fromDate || undefined}
+                                onChange={(e) => setToDate(e.target.value)}
+                                className="px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 focus:bg-white focus:border-blue-500 focus:outline-none"
+                            />
+                        </div>
+
+                        {hasActiveFilter && (
+                            <>
+                                <span className="text-xs font-semibold text-slate-500">
+                                    {visibleIncidents.length}/{incidents.length} sự cố
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={resetFilters}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-xs font-semibold transition cursor-pointer"
+                                >
+                                    <RotateCcw className="w-3 h-3" />
+                                    Xóa lọc
+                                </button>
+                            </>
+                        )}
                     </div>
                 </div>
             </div>

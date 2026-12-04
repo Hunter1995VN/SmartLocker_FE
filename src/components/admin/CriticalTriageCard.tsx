@@ -3,7 +3,8 @@
  * Component hiển thị Cảnh báo sự cố khẩn cấp: Real-time Critical Triage.
  * Thể hiện danh sách sự cố phần cứng, lỗi ô tủ hoặc mất kết nối thiết bị theo thời gian thực.
  */
-import { ShieldAlert, CheckCircle2, MapPin, Wrench } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ShieldAlert, CheckCircle2, MapPin, Wrench, Search, RotateCcw } from 'lucide-react';
 import type { IncidentDto } from '../../api/adminDashboardService';
 import Pagination, { usePagination } from './Pagination';
 
@@ -14,13 +15,40 @@ interface CriticalTriageCardProps {
 }
 
 const INCIDENT_PAGE_SIZE = 9;
+type TriageSeverityFilter = 'ALL' | 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
 
 export default function CriticalTriageCard({
     incidents,
     maintenanceLockers,
     isLoading,
 }: CriticalTriageCardProps) {
-    const { page, setPage, totalPages, pageItems, from, to } = usePagination(incidents, INCIDENT_PAGE_SIZE);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [severityFilter, setSeverityFilter] = useState<TriageSeverityFilter>('ALL');
+
+    const filteredIncidents = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        return incidents.filter((item) => {
+            const matchSeverity =
+                severityFilter === 'ALL' ||
+                (item.severity || '').toUpperCase() === severityFilter;
+            if (!matchSeverity) return false;
+            if (!q) return true;
+            return (
+                (item.stationName || '').toLowerCase().includes(q) ||
+                (item.lockerCode || '').toLowerCase().includes(q) ||
+                (item.type || '').toLowerCase().includes(q) ||
+                (item.description || '').toLowerCase().includes(q)
+            );
+        });
+    }, [incidents, searchQuery, severityFilter]);
+
+    const hasActiveFilter = searchQuery.trim() !== '' || severityFilter !== 'ALL';
+    const resetFilters = () => {
+        setSearchQuery('');
+        setSeverityFilter('ALL');
+    };
+
+    const { page, setPage, totalPages, pageItems, from, to } = usePagination(filteredIncidents, INCIDENT_PAGE_SIZE);
     const criticalCount = incidents.filter(
         (i) => i.severity?.toUpperCase() === 'CRITICAL' || i.severity?.toUpperCase() === 'HIGH'
     ).length;
@@ -29,7 +57,7 @@ export default function CriticalTriageCard({
         <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between select-none">
             {/* Header */}
             <div>
-                <div className="flex items-center justify-between mb-1.5">
+                <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
                     <div className="flex items-center gap-2">
                         <span className="p-1.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200/60">
                             <ShieldAlert className="w-4 h-4" />
@@ -44,13 +72,69 @@ export default function CriticalTriageCard({
                             </span>
                         )}
                         <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold text-xs border border-amber-200">
-                            {incidents.length} Active
+                            {hasActiveFilter ? `${filteredIncidents.length}/${incidents.length}` : `${incidents.length} Active`}
                         </span>
                     </div>
                 </div>
                 <p className="text-xs text-slate-500">
                     Cảnh báo sự cố phần cứng, kẹt chốt khóa điện tử và các bất thường cần can thiệp xử lý.
                 </p>
+
+                {incidents.length > 0 && (
+                    <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-2">
+                        <div className="relative flex-1">
+                            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Lọc theo trạm, ô tủ, loại sự cố..."
+                                aria-label="Tìm kiếm sự cố trên bảng điều khiển"
+                                className="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                            />
+                        </div>
+                        <div className="flex items-center gap-1 flex-wrap">
+                            {(
+                                [
+                                    { key: 'ALL', label: 'Tất cả' },
+                                    { key: 'CRITICAL', label: 'Critical' },
+                                    { key: 'HIGH', label: 'High' },
+                                    { key: 'MEDIUM', label: 'Medium' },
+                                    { key: 'LOW', label: 'Low' },
+                                ] as { key: TriageSeverityFilter; label: string }[]
+                            ).map((opt) => (
+                                <button
+                                    key={opt.key}
+                                    type="button"
+                                    onClick={() => setSeverityFilter(opt.key)}
+                                    className={`px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                                        severityFilter === opt.key
+                                            ? opt.key === 'CRITICAL'
+                                                ? 'bg-rose-600 text-white'
+                                                : opt.key === 'HIGH'
+                                                ? 'bg-rose-100 text-rose-800'
+                                                : opt.key === 'MEDIUM'
+                                                ? 'bg-amber-100 text-amber-800'
+                                                : 'bg-slate-800 text-white'
+                                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                    }`}
+                                >
+                                    {opt.label}
+                                </button>
+                            ))}
+                            {hasActiveFilter && (
+                                <button
+                                    type="button"
+                                    onClick={resetFilters}
+                                    title="Xóa bộ lọc"
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                                >
+                                    <RotateCcw className="w-3 h-3" />
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                )}
             </div>
 
             {isLoading ? (
@@ -65,6 +149,18 @@ export default function CriticalTriageCard({
                     <p className="text-xs text-emerald-600 mt-0.5">
                         Tất cả các trạm và ô tủ đang hoạt động ổn định, không có phiếu cảnh báo.
                     </p>
+                </div>
+            ) : incidents.length > 0 && filteredIncidents.length === 0 ? (
+                <div className="my-6 p-5 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2">
+                    <p className="text-xs font-semibold text-slate-600">Không có sự cố khớp bộ lọc hiện tại.</p>
+                    <button
+                        type="button"
+                        onClick={resetFilters}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold transition cursor-pointer"
+                    >
+                        <RotateCcw className="w-3 h-3" />
+                        Xóa lọc
+                    </button>
                 </div>
             ) : (
                 <div className="my-3 space-y-2.5 max-h-64 overflow-y-auto pr-1 scrollbar-thin">
@@ -124,8 +220,8 @@ export default function CriticalTriageCard({
                     )}
                 </div>
             )}
-            {incidents.length > 0 && (
-                <Pagination page={page} totalPages={totalPages} total={incidents.length} from={from} to={to} onPageChange={setPage} label="sự cố" />
+            {filteredIncidents.length > 0 && (
+                <Pagination page={page} totalPages={totalPages} total={filteredIncidents.length} from={from} to={to} onPageChange={setPage} label="sự cố" />
             )}
 
             {/* Footer Notice */}
