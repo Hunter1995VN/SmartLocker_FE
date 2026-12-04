@@ -15,6 +15,7 @@
  */
 import { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import type { AuthResponse } from '../../api/authService';
+import ThemeSwitcher from '../../components/ui/ThemeSwitcher';
 import adminDashboardService from '../../api/adminDashboardService';
 import type {
     AdminDashboardStatsDto,
@@ -210,6 +211,21 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
 
             {/* Right Main Viewport */}
             <div className="flex-1 flex flex-col min-w-0 overflow-y-auto relative">
+                {/* Admin / Staff Top Utility Header */}
+                <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 lg:px-7 py-2.5 flex items-center justify-between gap-3 print:hidden">
+                    <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200">
+                            {role.toLowerCase() === 'admin' ? 'ADMIN' : 'STAFF'}
+                        </span>
+                        <span className="text-xs font-semibold text-slate-600 truncate">
+                            SmartLocker Operations Portal
+                        </span>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                        <ThemeSwitcher />
+                    </div>
+                </header>
+
                 {toast && (
                     <div className={`fixed top-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-xl border text-sm font-semibold transition-all duration-200 ${
                         toast.type === 'error'
