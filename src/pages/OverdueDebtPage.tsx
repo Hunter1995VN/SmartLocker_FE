@@ -4,6 +4,7 @@ import {
     RefreshCw, AlertCircle, Building
 } from 'lucide-react';
 import CustomerHeader from '../components/layout/CustomerHeader';
+import CustomerFooter from '../components/layout/CustomerFooter';
 import profileService from '../api/profileService';
 import type { UserOverdueDebtResponse } from '../api/profileService';
 import { useT } from '../i18n';
@@ -391,6 +392,7 @@ export const OverdueDebtPage: React.FC<OverdueDebtPageProps> = ({ onLogout, onNa
                     </div>
                 )}
             </main>
+            <CustomerFooter onNavigate={onNavigate} />
         </div>
     );
 };

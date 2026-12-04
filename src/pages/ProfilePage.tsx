@@ -7,6 +7,7 @@ import {
     Eye, EyeOff, Sparkles, Copy, Check
 } from 'lucide-react';
 import CustomerHeader from '../components/layout/CustomerHeader';
+import CustomerFooter from '../components/layout/CustomerFooter';
 import profileService from '../api/profileService';
 import type { UserProfileDto, UserOverdueDebtResponse } from '../api/profileService';
 import { getApiErrorMessage, resolveAssetUrl } from '../api/client';
@@ -714,6 +715,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
                 )}
 
             </main>
+            <CustomerFooter onNavigate={onNavigate} />
         </div>
     );
 };
