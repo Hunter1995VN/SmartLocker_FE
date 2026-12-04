@@ -1,5 +1,5 @@
 import { openLegal, openSupport } from '../utils/contact';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   ShieldCheck,
   ChevronRight,
@@ -19,7 +19,8 @@ import {
   CheckCircle,
   WifiOff,
   ExternalLink,
-  Zap
+  Zap,
+  X
 } from 'lucide-react';
 import { ExtendBookingModal } from '../components/booking/ExtendBookingModal';
 import { CancelBookingModal } from '../components/booking/CancelBookingModal';
@@ -46,6 +47,10 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
     const t = useT();
   const [activeTab, setActiveTab] = useState<'active' | 'history'>('active');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [showHistoryFilter, setShowHistoryFilter] = useState<boolean>(false);
+  const [historyStatusFilter, setHistoryStatusFilter] = useState<'ALL' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED'>('ALL');
+  const [historySizeFilter, setHistorySizeFilter] = useState<'ALL' | 'S' | 'M' | 'L'>('ALL');
+  const [historySort, setHistorySort] = useState<'newest' | 'oldest'>('newest');
 
   // API State
   const [activeBookings, setActiveBookings] = useState<BookingListItemDto[]>([]);
@@ -165,11 +170,43 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
     });
   }, [activeBookings.length, userGps?.lat, userGps?.lng]);
 
-  // Filter history
-  const filteredHistory = historyBookings.filter(item =>
-    item.stationName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    item.bookingCode.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const activeHistoryFilterCount =
+    (historyStatusFilter !== 'ALL' ? 1 : 0) +
+    (historySizeFilter !== 'ALL' ? 1 : 0) +
+    (historySort !== 'newest' ? 1 : 0);
+
+  const resetHistoryFilters = () => {
+    setSearchQuery('');
+    setHistoryStatusFilter('ALL');
+    setHistorySizeFilter('ALL');
+    setHistorySort('newest');
+  };
+
+  // Filter & sort history
+  const filteredHistory = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = historyBookings.filter((item) => {
+      if (q) {
+        const hay = `${item.stationName} ${item.bookingCode} ${item.lockerCode ?? ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (historyStatusFilter === 'COMPLETED') {
+        if (!['COMPLETED', 'COMPLETED_MANUAL'].includes(item.status)) return false;
+      } else if (historyStatusFilter === 'CANCELLED') {
+        if (item.status !== 'CANCELLED') return false;
+      } else if (historyStatusFilter === 'EXPIRED') {
+        if (!['EXPIRED', 'NO_SHOW'].includes(item.status)) return false;
+      }
+      if (historySizeFilter !== 'ALL' && item.size !== historySizeFilter) return false;
+      return true;
+    });
+
+    return [...list].sort((a, b) => {
+      const ta = new Date(parseServerTime(a.startAt)).getTime();
+      const tb = new Date(parseServerTime(b.startAt)).getTime();
+      return historySort === 'newest' ? tb - ta : ta - tb;
+    });
+  }, [historyBookings, searchQuery, historyStatusFilter, historySizeFilter, historySort]);
 
   return (
     <div className="bg-surface-bright text-on-surface font-body-md antialiased min-h-screen flex flex-col selection:bg-primary-container selection:text-white pb-12">
@@ -589,25 +626,136 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                 <p className="text-sm text-secondary">{t('Các lần gửi đồ đã xác nhận, đã hoàn tất và hóa đơn điện tử')}</p>
               </div>
               {/* Search & Filter Controls */}
-              <div className="flex items-center gap-2">
-                <div className="relative">
-                  <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex-1 sm:flex-initial">
+                  <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="h-9 pl-9 pr-3 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-primary-container focus:border-primary-container bg-white w-56"
+                    className="h-9 pl-9 pr-8 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-primary-container focus:border-primary-container bg-white w-full sm:w-72"
                     placeholder={t('Tìm theo trạm hoặc mã đơn...')}
                     type="text"
                   />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label={t('Xóa tìm kiếm')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
-                <button className="h-9 px-3 border border-slate-200 rounded-xl bg-white text-xs font-semibold text-slate-700 flex items-center gap-1 hover:bg-slate-50 cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => setShowHistoryFilter((prev) => !prev)}
+                  aria-expanded={showHistoryFilter}
+                  className={`h-9 px-3 border rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    showHistoryFilter || activeHistoryFilterCount > 0
+                      ? 'border-blue-500 bg-blue-50 text-blue-700'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
-                  Filter
+                  <span>{t('Bộ lọc')}</span>
+                  {activeHistoryFilterCount > 0 && (
+                    <span className="px-1.5 py-0.2 rounded-full bg-blue-600 text-white text-[10px] font-bold">
+                      {activeHistoryFilterCount}
+                    </span>
+                  )}
                 </button>
               </div>
             </div>
 
+            {showHistoryFilter && (
+              <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-4">
+                  {/* Status Filter */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-bold text-slate-500 mr-1">{t('Trạng thái')}:</span>
+                    {(
+                      [
+                        { id: 'ALL', label: t('Tất cả') },
+                        { id: 'COMPLETED', label: t('Hoàn tất') },
+                        { id: 'CANCELLED', label: t('Đã hủy') },
+                        { id: 'EXPIRED', label: t('Hết hạn') },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setHistoryStatusFilter(opt.id)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                          historyStatusFilter === opt.id
+                            ? 'bg-slate-900 text-white'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Size Filter */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-bold text-slate-500 mr-1">{t('Cỡ tủ')}:</span>
+                    {(['ALL', 'S', 'M', 'L'] as const).map((sz) => (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() => setHistorySizeFilter(sz)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                          historySizeFilter === sz
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        {sz === 'ALL' ? t('Tất cả') : sz}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between lg:justify-end gap-2.5">
+                  <select
+                    aria-label={t('Sắp xếp')}
+                    value={historySort}
+                    onChange={(e) => setHistorySort(e.target.value as 'newest' | 'oldest')}
+                    className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="newest">{t('Mới nhất')}</option>
+                    <option value="oldest">{t('Cũ nhất')}</option>
+                  </select>
+                  {(activeHistoryFilterCount > 0 || searchQuery.trim().length > 0) && (
+                    <button
+                      type="button"
+                      onClick={resetHistoryFilters}
+                      className="h-8 px-2.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                    >
+                      {t('Xóa bộ lọc')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Past Bookings List */}
+            {filteredHistory.length === 0 ? (
+              <div className="bg-white border border-outline-variant/30 rounded-2xl p-10 text-center space-y-2">
+                <p className="text-sm font-bold text-slate-800">{t('Không tìm thấy đơn đặt chỗ phù hợp')}</p>
+                <p className="text-xs text-secondary">{t('Thử thay đổi từ khóa hoặc bộ lọc trạng thái để xem lại lịch sử.')}</p>
+                {(activeHistoryFilterCount > 0 || searchQuery.trim().length > 0) && (
+                  <button
+                    type="button"
+                    onClick={resetHistoryFilters}
+                    className="mt-2 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    {t('Xóa bộ lọc')}
+                  </button>
+                )}
+              </div>
+            ) : (
             <div className="space-y-3">
               {filteredHistory.map((item) => (
                 <div
@@ -680,6 +828,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                 </div>
               ))}
             </div>
+            )}
           </section>
         )}
       </main>
