@@ -214,28 +214,31 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
             {/* RIGHT SIDE - Register Form */}
             <main className="w-full lg:w-[56%] flex flex-col bg-white overflow-y-auto">
                 {/* Top Bar */}
-                <div className="flex items-center justify-between px-8 py-5 border-b border-gray-100 shrink-0">
+                <div className="flex items-center justify-between gap-3 px-6 sm:px-8 py-4 border-b border-gray-100 shrink-0">
                     <button
                         type="button"
                         onClick={() => onNavigate('login')}
-                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-blue-600 transition-colors group"
+                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-blue-600 transition-colors group shrink-0"
                     >
                         <ChevronLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
                         {t('Đăng nhập')}
                     </button>
-                    <div className="flex items-center gap-2">
-                        <ThemeSwitcher />
-                        <LanguageSwitcher />
-                    </div>
-                    <div className="text-sm text-gray-500">
-                        {t('Đã có tài khoản?')}{' '}
-                        <button
-                            type="button"
-                            onClick={() => onNavigate('login')}
-                            className="font-bold text-blue-600 hover:text-blue-700 transition-colors"
-                        >
-                            {t('Đăng nhập ngay')}
-                        </button>
+                    <div className="flex items-center gap-2.5 flex-wrap justify-end">
+                        <div className="flex items-center gap-0.5">
+                            <LanguageSwitcher />
+                            <ThemeSwitcher />
+                        </div>
+                        <span className="hidden sm:block h-4 w-px bg-gray-200" aria-hidden="true" />
+                        <div className="text-sm text-gray-500">
+                            {t('Đã có tài khoản?')}{' '}
+                            <button
+                                type="button"
+                                onClick={() => onNavigate('login')}
+                                className="font-bold text-blue-600 hover:text-blue-700 transition-colors"
+                            >
+                                {t('Đăng nhập ngay')}
+                            </button>
+                        </div>
                     </div>
                 </div>
 

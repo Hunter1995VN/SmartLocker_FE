@@ -151,13 +151,16 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                     </div>
 
                     {/* 2. Trailing System Status & User Profile */}
-                    <div className="flex items-center gap-2 sm:gap-3">
-                        <ThemeSwitcher />
-                        <LanguageSwitcher />
-                        <NotificationBell
-                            onNavigate={onNavigate}
-                            onOpenPreferences={() => setNotifPrefsOpen(true)}
-                        />
+                    <div className="flex items-center gap-1.5 sm:gap-2">
+                        <div className="flex items-center gap-0.5">
+                            <LanguageSwitcher />
+                            <ThemeSwitcher />
+                            <NotificationBell
+                                onNavigate={onNavigate}
+                                onOpenPreferences={() => setNotifPrefsOpen(true)}
+                            />
+                        </div>
+                        <div className="hidden sm:block h-5 w-px bg-outline-soft/70 mx-1" aria-hidden="true" />
                         {/* User Dropdown */}
                         <div className="relative" ref={dropdownRef}>
                             <button

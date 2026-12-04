@@ -1,32 +1,23 @@
+import { Globe } from 'lucide-react';
 import { useLanguage } from '../../i18n';
-import type { Lang } from '../../i18n';
 
-const OPTIONS: { code: Lang; label: string; name: string }[] = [
-    { code: 'VI', label: 'VI', name: 'Tiếng Việt' },
-    { code: 'EN', label: 'EN', name: 'English' },
-];
-
-/** Nút chuyển ngôn ngữ Việt / Anh cho web khách. Nhớ lựa chọn trong trình duyệt. */
+/** Minimal single-button VI / EN language toggle for headers and auth bars. */
 export default function LanguageSwitcher({ className = 'inline-flex' }: { className?: string }) {
     const { lang, setLang } = useLanguage();
+    const nextLang = lang === 'VI' ? 'EN' : 'VI';
+    const title = lang === 'VI' ? 'Switch to English' : 'Chuyển sang Tiếng Việt';
+
     return (
-        <div role="group" aria-label="Language / Ngôn ngữ" className={`items-center rounded-xl border border-outline-soft bg-white p-0.5 ${className}`}>
-            {OPTIONS.map((o) => (
-                <button
-                    key={o.code}
-                    type="button"
-                    lang={o.code === 'VI' ? 'vi' : 'en'}
-                    aria-pressed={lang === o.code}
-                    aria-label={o.name}
-                    title={o.name}
-                    onClick={() => setLang(o.code)}
-                    className={`min-w-9 h-7 px-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                        lang === o.code ? 'bg-primary-container text-white' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low'
-                    }`}
-                >
-                    {o.label}
-                </button>
-            ))}
-        </div>
+        <button
+            type="button"
+            lang={lang === 'VI' ? 'vi' : 'en'}
+            aria-label={title}
+            title={title}
+            onClick={() => setLang(nextLang)}
+            className={`h-8 px-2.5 items-center gap-1.5 rounded-lg text-xs font-semibold tracking-wide text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800/80 transition-colors cursor-pointer ${className}`}
+        >
+            <Globe className="w-4 h-4 shrink-0" strokeWidth={1.8} />
+            <span className="text-on-surface dark:text-slate-100">{lang}</span>
+        </button>
     );
 }
