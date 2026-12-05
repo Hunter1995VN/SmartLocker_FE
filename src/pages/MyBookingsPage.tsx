@@ -332,17 +332,17 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
         <div className="space-y-3">
           {/* Smart Distance & ETA Alert + 1-Tap PayOS Upsell */}
           {smartAlerts.map(({ booking: b, alert }) => (
-            <div key={`smart-eta-${b.id}`} className="p-4 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs animate-fade-in-up">
+            <div key={`smart-eta-${b.id}`} className="p-4 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/50 dark:to-orange-950/35 border-2 border-amber-300 dark:border-amber-500/40 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs animate-fade-in-up">
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5">
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-xs text-amber-950 font-extrabold">
+                  <p className="text-xs text-amber-950 dark:text-amber-200 font-extrabold">
                     {alert.title} · Đơn #{b.bookingCode}
                   </p>
-                  <p className="text-xs text-amber-900 leading-relaxed">{alert.message}</p>
-                  <p className="text-[11px] text-amber-800 font-semibold">
+                  <p className="text-xs text-amber-900 dark:text-amber-300 leading-relaxed">{alert.message}</p>
+                  <p className="text-[11px] text-amber-800 dark:text-amber-300/90 font-semibold">
                     Gia hạn +{alert.recommendedHours}h chỉ {formatCurrency(alert.extensionFee)}đ · Tránh phí quá hạn {formatCurrency(alert.effectiveOverdueFee)}đ/h
                   </p>
                 </div>
