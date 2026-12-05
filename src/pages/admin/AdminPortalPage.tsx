@@ -320,23 +320,12 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
                                 onRefresh={handleManualRefresh}
                             />
 
-                            {/* Section 1: KPI Stat Cards Row (8 metric boxes) */}
+                            {/* Section 1: KPI Stat Cards Row (2x4 balanced grid) */}
                             <KpiSummaryRow stats={stats} isLoading={isLoadingStats} />
 
-                            {/* Section 2: Locker Compartment Allocation (Multi-segment utilization bar) */}
-                            <LockerCompartmentAllocation
-                                totalLockers={stats?.totalLockers ?? 0}
-                                availableLockers={stats?.availableLockers ?? 0}
-                                occupiedLockers={stats?.occupiedLockers ?? 0}
-                                maintenanceLockers={stats?.maintenanceLockers ?? 0}
-                                isLoading={isLoadingStats}
-                                onNavigateOccupancy={() => setActiveMenu('occupancy')}
-                            />
-
-                            {/* Section 3: Two Columns Grid */}
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                                {/* Left Column: Revenue Chart + IoT Fleet Telemetry */}
-                                <div className="space-y-5 flex flex-col">
+                            {/* Section 2: Primary Charts Row (Revenue 8 cols + IoT Telemetry 4 cols) */}
+                            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+                                <div className="xl:col-span-8">
                                     <RevenueChart
                                         data={revenueData}
                                         isLoading={isLoadingChart}
@@ -345,26 +334,40 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
                                         onDaysChange={handleDaysChange}
                                         onRetry={() => fetchChart(selectedDays)}
                                     />
-
-                                    <div
-                                        onClick={() => setActiveMenu('devices')}
-                                        className="cursor-pointer transition hover:opacity-95"
-                                        title="Bấm để mở trang Quản lý Thiết bị IoT"
-                                    >
-                                        <IoTTelemetryCard
-                                            offlineDevicesCount={stats?.offlineIoTDevices ?? 0}
-                                            totalStations={stats?.totalStations ?? 0}
-                                            isLoading={isLoadingStats}
-                                        />
-                                    </div>
                                 </div>
 
-                                {/* Right Column: Real-time Critical Triage (Incidents & Anomalies) */}
-                                <div className="flex flex-col">
+                                <div
+                                    onClick={() => setActiveMenu('devices')}
+                                    className="xl:col-span-4 cursor-pointer"
+                                    title="Bấm để mở trang Quản lý Thiết bị IoT"
+                                >
+                                    <IoTTelemetryCard
+                                        offlineDevicesCount={stats?.offlineIoTDevices ?? 0}
+                                        totalStations={stats?.totalStations ?? 0}
+                                        isLoading={isLoadingStats}
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Section 3: Secondary Visual Row (Locker Allocation 7 cols + Critical Triage 5 cols) */}
+                            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+                                <div className="xl:col-span-7">
+                                    <LockerCompartmentAllocation
+                                        totalLockers={stats?.totalLockers ?? 0}
+                                        availableLockers={stats?.availableLockers ?? 0}
+                                        occupiedLockers={stats?.occupiedLockers ?? 0}
+                                        maintenanceLockers={stats?.maintenanceLockers ?? 0}
+                                        isLoading={isLoadingStats}
+                                        onNavigateOccupancy={() => setActiveMenu('occupancy')}
+                                    />
+                                </div>
+
+                                <div className="xl:col-span-5">
                                     <CriticalTriageCard
                                         incidents={incidents}
                                         maintenanceLockers={stats?.maintenanceLockers ?? 0}
                                         isLoading={isLoadingStats}
+                                        onNavigateIncidents={() => setActiveMenu('incidents')}
                                     />
                                 </div>
                             </div>
