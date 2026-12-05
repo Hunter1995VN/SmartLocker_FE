@@ -179,11 +179,11 @@ const Stations = () => {
                         backgroundSize: '40px 40px',
                       }}
                     ></div>
-                    <svg className="absolute inset-0 w-full h-full opacity-30" viewBox="0 0 400 500" preserveAspectRatio="none">
-                      <path d="M 0 250 Q 100 200, 200 250 T 400 250" stroke="#94a3b8" strokeWidth="3" fill="none" />
-                      <path d="M 200 0 L 200 500" stroke="#94a3b8" strokeWidth="3" fill="none" />
-                      <path d="M 0 100 L 400 150" stroke="#cbd5e1" strokeWidth="2" fill="none" />
-                      <path d="M 0 400 L 400 380" stroke="#cbd5e1" strokeWidth="2" fill="none" />
+                    <svg className="absolute inset-0 w-full h-full opacity-35 text-slate-400 dark:text-slate-600" viewBox="0 0 400 500" preserveAspectRatio="none">
+                      <path d="M 0 250 Q 100 200, 200 250 T 400 250" stroke="currentColor" strokeWidth="3" fill="none" />
+                      <path d="M 200 0 L 200 500" stroke="currentColor" strokeWidth="3" fill="none" />
+                      <path d="M 0 100 L 400 150" stroke="currentColor" strokeOpacity="0.65" strokeWidth="2" fill="none" />
+                      <path d="M 0 400 L 400 380" stroke="currentColor" strokeOpacity="0.65" strokeWidth="2" fill="none" />
                     </svg>
                   </div>
                   {pins.map(({ station, left, top }) => {
