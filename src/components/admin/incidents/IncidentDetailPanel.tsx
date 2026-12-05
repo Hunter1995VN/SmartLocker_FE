@@ -539,7 +539,7 @@ export default function IncidentDetailPanel({
                                     <span>{t('Cập nhật xử lý sự cố')}</span>
                                 </h3>
                                 <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
-                                    Staff / Admin
+                                    {t('Nhân viên / Quản trị')}
                                 </span>
                             </div>
 
