@@ -127,11 +127,11 @@ const BookingPaymentPage: React.FC<BookingPaymentPageProps> = ({ onNavigate, boo
 
   const [useFallbackQr, setUseFallbackQr] = useState(false);
 
-  // Đếm ngược thời gian giữ chỗ
+  // Đếm ngược thời gian giữ chỗ (15 phút)
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
   useEffect(() => {
     const calculateTimeLeft = () => {
-      if (!bookingData?.paymentExpiresAt) return 600;
+      if (!bookingData?.paymentExpiresAt) return 900;
       const diff = new Date(bookingData.paymentExpiresAt).getTime() - new Date().getTime();
       return Math.max(0, Math.floor(diff / 1000));
     };
@@ -332,6 +332,27 @@ const BookingPaymentPage: React.FC<BookingPaymentPageProps> = ({ onNavigate, boo
             </div>
           </div>
         </nav>
+
+        {/* THÔNG BÁO GIỮ CHỖ 15 PHÚT & EMAIL */}
+        <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+              <Clock className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-amber-950">
+                {t('Hệ thống sẽ giữ trạng thái đặt tủ trong vòng 15 phút')}
+              </p>
+              <p className="text-xs text-amber-900/90 mt-0.5 leading-relaxed">
+                {t('Trong thời gian giữ chỗ, người dùng khác không thể đặt tủ này. Quý khách vui lòng hoàn thành nghiệp vụ thanh toán trước khi hết giờ để sử dụng dịch vụ. Thông báo trạng thái đã được gửi về email')} <strong className="font-semibold">{travelerEmail}</strong>.
+              </p>
+            </div>
+          </div>
+          <div className="shrink-0 flex items-center gap-2 self-end sm:self-center bg-white border border-amber-300 rounded-xl px-3.5 py-2">
+            <span className="text-xs font-semibold text-amber-800">{t('Giữ chỗ còn:')}</span>
+            <span className="font-mono text-base font-extrabold text-amber-700">{formatTimer(secondsLeft)}</span>
+          </div>
+        </div>
 
         {/* CỘT ĐÔI CÂN XỨNG: BÊN TRÁI THÔNG TIN ĐƠN, BÊN PHẢI MÃ VIETQR PAYOS */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
