@@ -1,12 +1,11 @@
 ﻿/**
  * AD-FE-06: UC-T14 → A08, S-02, UC-S04, UC-S05 — Emergency Incident List View
  *
- * Màn hình chính "Cứu hộ khẩn cấp & Mở khoá tủ từ xa":
+ * Màn hình "Cứu hộ khẩn cấp & Mở khóa tủ từ xa":
  *   - Tải danh sách sự cố từ GET /api/admin/incidents
- *   - Hiển thị filter theo status (Tất cả / Đang mở / Đang xử lý / Đã xử lý) và mức độ nghiêm trọng (Severity)
- *   - Nút "+ Tiếp nhận / Báo cáo sự cố mới" mở modal tạo phiếu sự cố
- *   - Click incident → hiện IncidentDetailPanel bên phải (desktop) / bên dưới (mobile)
- *   - Loading, Empty, Error state đầy đủ
+ *   - Bộ lọc 2 tầng chuẩn Grid (Trạng thái, Mức độ, Tìm kiếm, Trạm, Loại, Khoảng ngày)
+ *   - Bố cục Master–Detail 5/7 cân đối cho mọi kích thước màn hình, hỗ trợ Light/Dark theme
+ *   - Nút "Báo cáo sự cố mới" mở modal tạo phiếu sự cố
  */
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
@@ -36,6 +35,7 @@ import adminStationService, {
     type LockerGridItemDto,
 } from '../../../api/adminStationService';
 import IncidentDetailPanel from './IncidentDetailPanel';
+import { parseIncidentType } from './incidentUtils';
 import ModalOverlay from '../../ui/ModalOverlay';
 import Pagination, { usePagination } from '../Pagination';
 
@@ -46,6 +46,12 @@ interface EmergencyIncidentListViewProps {
     userRole: string;
     onOpenCountChange?: (count: number) => void;
     onIncidentsChanged?: () => void;
+    /** Ẩn tiêu đề trang riêng khi nhúng bên trong IncidentsSupportHub */
+    embedded?: boolean;
+    createModalOpen?: boolean;
+    onCreateModalOpenChange?: (open: boolean) => void;
+    externalRefreshSignal?: number;
+    onRefreshingChange?: (refreshing: boolean) => void;
 }
 
 // ─── Types & Constants ────────────────────────────────────────────────────────
@@ -72,17 +78,6 @@ const SEVERITY_OPTIONS: { value: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'; label: 
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-export function parseIncidentType(type: string, desc?: string): { displayType: string; cleanDescription: string } {
-    if (type === 'OTHER' && desc) {
-        const match = desc.match(/^\[([A-Z_]+)\]\s*(.*)$/s);
-        if (match && ['SENSOR_ERROR', 'INTRUSION', 'SYSTEM_ERROR', 'WRONG_LOCKER', 'LOST_ITEMS'].includes(match[1])) {
-            return { displayType: match[1], cleanDescription: match[2] || desc };
-        }
-    }
-    return { displayType: type || 'OTHER', cleanDescription: desc || '' };
-}
-
-
 function severityDot(severity: string): string {
     const s = (severity || '').toUpperCase();
     if (s === 'CRITICAL') return 'bg-rose-600';
@@ -104,7 +99,7 @@ function statusChip(status: string) {
     const cfg = map[upper] ?? { label: status, cls: 'bg-slate-100 text-slate-600 border-slate-200' };
     return (
         <span
-            className={`inline-block px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider border ${cfg.cls}`}
+            className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold border shrink-0 ${cfg.cls}`}
         >
             {cfg.label}
         </span>
@@ -117,6 +112,11 @@ export default function EmergencyIncidentListView({
     userRole,
     onOpenCountChange,
     onIncidentsChanged,
+    embedded = false,
+    createModalOpen,
+    onCreateModalOpenChange,
+    externalRefreshSignal = 0,
+    onRefreshingChange,
 }: EmergencyIncidentListViewProps) {
     const canUnlock =
         userRole.toLowerCase() === 'admin' || userRole.toLowerCase() === 'staff';
@@ -134,54 +134,81 @@ export default function EmergencyIncidentListView({
     const [fromDate, setFromDate] = useState('');
     const [toDate, setToDate] = useState('');
     const [selected, setSelected] = useState<IncidentDetailDto | null>(null);
-    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+    const [internalCreateOpen, setInternalCreateOpen] = useState(false);
+
+    const isCreateModalOpen = createModalOpen ?? internalCreateOpen;
+    const setIsCreateModalOpen = useCallback(
+        (open: boolean) => {
+            if (onCreateModalOpenChange) {
+                onCreateModalOpenChange(open);
+            } else {
+                setInternalCreateOpen(open);
+            }
+        },
+        [onCreateModalOpenChange]
+    );
 
     const onOpenCountChangeRef = useRef(onOpenCountChange);
+    const onRefreshingChangeRef = useRef(onRefreshingChange);
+    const prevRefreshSignalRef = useRef(externalRefreshSignal);
+
     useEffect(() => {
         onOpenCountChangeRef.current = onOpenCountChange;
     }, [onOpenCountChange]);
 
+    useEffect(() => {
+        onRefreshingChangeRef.current = onRefreshingChange;
+    }, [onRefreshingChange]);
+
+    useEffect(() => {
+        onRefreshingChangeRef.current?.(isLoading || isRefreshing);
+    }, [isLoading, isRefreshing]);
+
     // ── Fetch ──────────────────────────────────────────────────────────────────
-    const fetchIncidents = useCallback(
-        async (showSpinner = true) => {
-            if (showSpinner) setIsLoading(true);
-            setLoadError(null);
-            try {
-                // Tải toàn bộ danh sách để đồng bộ chính xác số lượng badge và các tab lọc client-side
-                const res = await adminIncidentService.getIncidents();
-                if (res.success && Array.isArray(res.data)) {
-                    setIncidents(res.data);
-                    const openCount = res.data.filter((i) =>
-                        ['OPEN', 'IN_PROGRESS'].includes((i.status || '').toUpperCase())
-                    ).length;
-                    onOpenCountChangeRef.current?.(openCount);
-                    setSelected((prev) => {
-                        if (!prev) return null;
-                        const updated = res.data.find((i) => i.id === prev.id);
-                        return updated ?? prev;
-                    });
-                } else {
-                    setLoadError(res.message ?? 'Không thể tải danh sách sự cố.');
-                }
-            } catch {
-                setLoadError('Lỗi kết nối. Vui lòng thử lại.');
-            } finally {
-                setIsLoading(false);
-                setIsRefreshing(false);
+    const fetchIncidents = useCallback(async (showSpinner = true) => {
+        if (showSpinner) setIsLoading(true);
+        setLoadError(null);
+        try {
+            // Tải toàn bộ danh sách để đồng bộ chính xác số lượng badge và các tab lọc client-side
+            const res = await adminIncidentService.getIncidents();
+            if (res.success && Array.isArray(res.data)) {
+                setIncidents(res.data);
+                const openCount = res.data.filter((i) =>
+                    ['OPEN', 'IN_PROGRESS'].includes((i.status || '').toUpperCase())
+                ).length;
+                onOpenCountChangeRef.current?.(openCount);
+                setSelected((prev) => {
+                    if (!prev) return null;
+                    const updated = res.data.find((i) => i.id === prev.id);
+                    return updated ?? prev;
+                });
+            } else {
+                setLoadError(res.message ?? 'Không thể tải danh sách sự cố.');
             }
-        },
-        []
-    );
+        } catch {
+            setLoadError('Lỗi kết nối. Vui lòng thử lại.');
+        } finally {
+            setIsLoading(false);
+            setIsRefreshing(false);
+        }
+    }, []);
 
     useEffect(() => {
         void fetchIncidents();
         setSelected(null);
     }, [fetchIncidents]);
 
-    const handleRefresh = () => {
+    const handleRefresh = useCallback(() => {
         setIsRefreshing(true);
         void fetchIncidents(false);
-    };
+    }, [fetchIncidents]);
+
+    useEffect(() => {
+        if (externalRefreshSignal > prevRefreshSignalRef.current) {
+            prevRefreshSignalRef.current = externalRefreshSignal;
+            handleRefresh();
+        }
+    }, [externalRefreshSignal, handleRefresh]);
 
     // ── Incident update callback from detail panel ─────────────────────────────
     const handleIncidentUpdated = (updated: IncidentDetailDto) => {
@@ -289,59 +316,59 @@ export default function EmergencyIncidentListView({
     // ── Render ─────────────────────────────────────────────────────────────────
 
     return (
-        <div className="space-y-5">
-            {/* Page Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
+        <div className="space-y-4">
+            {/* Standalone Header (chỉ hiện khi không nhúng trong IncidentsSupportHub) */}
+            {!embedded && (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
-                        <span className="p-2 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-600">
+                        <span className="p-2 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-600 shrink-0">
                             <ShieldAlert className="w-5 h-5" aria-hidden="true" />
                         </span>
                         <div>
-                            <h1 className="text-lg font-extrabold text-slate-900 tracking-tight">
-                                Cứu hộ khẩn cấp &amp; Mở khoá tủ từ xa
+                            <h1 className="text-lg font-extrabold text-on-surface tracking-tight">
+                                Cứu hộ khẩn cấp &amp; Mở khóa tủ từ xa
                             </h1>
-                            <p className="text-xs text-slate-500">
-                                Tiếp nhận xử lý sự cố & Mở khóa khẩn cấp có ghi vết an ninh
+                            <p className="text-xs text-on-surface-muted">
+                                Tiếp nhận xử lý sự cố &amp; Mở khóa khẩn cấp có ghi vết an ninh
                             </p>
                         </div>
                     </div>
-                </div>
 
-                <div className="flex items-center gap-2 flex-wrap">
-                    {canUnlock && (
+                    <div className="flex items-center gap-2 flex-wrap">
+                        {canUnlock && (
+                            <button
+                                type="button"
+                                onClick={() => setIsCreateModalOpen(true)}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm shadow-rose-500/20 transition cursor-pointer shrink-0"
+                            >
+                                <Plus className="w-4 h-4" aria-hidden="true" />
+                                <span>Báo cáo sự cố mới</span>
+                            </button>
+                        )}
+
                         <button
                             type="button"
-                            onClick={() => setIsCreateModalOpen(true)}
-                            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm shadow-rose-500/20 transition cursor-pointer shrink-0"
+                            onClick={handleRefresh}
+                            disabled={isLoading || isRefreshing}
+                            aria-label="Tải lại danh sách sự cố"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container-low text-xs font-semibold transition disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed shrink-0"
                         >
-                            <Plus className="w-4 h-4" aria-hidden="true" />
-                            <span>+ Báo cáo sự cố mới</span>
+                            <RefreshCw
+                                className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin motion-reduce:animate-none' : ''}`}
+                                aria-hidden="true"
+                            />
+                            <span>Làm mới</span>
                         </button>
-                    )}
-
-                    <button
-                        type="button"
-                        onClick={handleRefresh}
-                        disabled={isLoading || isRefreshing}
-                        aria-label="Tải lại danh sách sự cố"
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold transition disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed shrink-0"
-                    >
-                        <RefreshCw
-                            className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`}
-                            aria-hidden="true"
-                        />
-                        Làm mới
-                    </button>
+                    </div>
                 </div>
-            </div>
+            )}
 
-            {/* Filters Bar: Status Tabs + Severity + Search / Station / Type / Date */}
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-xs space-y-3">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            {/* Filters Bar: Hàng 1 (Trạng thái + Mức độ), Hàng 2 (CSS Grid Tìm kiếm/Trạm/Loại/Ngày) */}
+            <div className="bg-surface-container-lowest border border-outline-soft rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-3">
+                <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
                     {/* Status Tabs */}
                     <div
-                        className="flex gap-1.5 bg-slate-50 border border-slate-200/80 rounded-xl p-1 w-fit flex-wrap"
+                        className="flex flex-wrap items-center gap-1 bg-surface-container-low dark:bg-slate-800/80 border border-outline-soft rounded-xl p-1"
                         role="tablist"
                         aria-label="Lọc sự cố theo trạng thái"
                     >
@@ -352,46 +379,44 @@ export default function EmergencyIncidentListView({
                                 { key: 'IN_PROGRESS', label: 'Đang xử lý' },
                                 { key: 'RESOLVED', label: 'Đã xử lý' },
                             ] as { key: FilterTab; label: string }[]
-                        ).map(({ key, label }) => (
-                            <button
-                                key={key}
-                                type="button"
-                                role="tab"
-                                aria-selected={filter === key}
-                                onClick={() => setFilter(key)}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                                    filter === key
-                                        ? 'bg-blue-600 text-white shadow-sm'
-                                        : 'text-slate-600 hover:bg-white'
-                                }`}
-                            >
-                                {label}
-                                {key !== 'ALL' && (
+                        ).map(({ key, label }) => {
+                            const count =
+                                key === 'ALL'
+                                    ? incidents.length
+                                    : incidents.filter((i) => (i.status || '').toUpperCase() === key).length;
+                            return (
+                                <button
+                                    key={key}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={filter === key}
+                                    onClick={() => setFilter(key)}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                                        filter === key
+                                            ? 'bg-primary-container text-white shadow-xs'
+                                            : 'text-on-surface-variant hover:bg-surface-container-lowest/80 dark:hover:bg-slate-700/60 hover:text-on-surface'
+                                    }`}
+                                >
+                                    <span>{label}</span>
                                     <span
-                                        className={`ml-1 font-mono ${
-                                            filter === key ? 'text-blue-100' : 'text-slate-500'
+                                        className={`tabular-nums text-xs ${
+                                            filter === key ? 'text-blue-100' : 'text-on-surface-muted'
                                         }`}
                                     >
-                                        (
-                                        {
-                                            incidents.filter(
-                                                (i) => (i.status || '').toUpperCase() === key
-                                            ).length
-                                        }
-                                        )
+                                        ({count})
                                     </span>
-                                )}
-                            </button>
-                        ))}
+                                </button>
+                            );
+                        })}
                     </div>
 
                     {/* Severity Filter */}
-                    <div className="flex items-center gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-1.5 w-fit flex-wrap">
-                        <Filter className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
-                        <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+                    <div className="flex flex-wrap items-center gap-1.5 bg-surface-container-low dark:bg-slate-800/80 border border-outline-soft rounded-xl px-2.5 py-1">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-on-surface-muted mr-0.5 shrink-0">
+                            <Filter className="w-3.5 h-3.5" aria-hidden="true" />
                             Mức độ:
                         </span>
-                        <div className="flex items-center gap-1 flex-wrap">
+                        <div className="flex flex-wrap items-center gap-1">
                             {(
                                 [
                                     { key: 'ALL', label: 'Tất cả' },
@@ -405,16 +430,18 @@ export default function EmergencyIncidentListView({
                                     key={key}
                                     type="button"
                                     onClick={() => setSeverityFilter(key)}
-                                    className={`px-2 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
                                         severityFilter === key
                                             ? key === 'CRITICAL'
-                                                ? 'bg-rose-600 text-white'
+                                                ? 'bg-rose-600 text-white shadow-2xs'
                                                 : key === 'HIGH'
-                                                ? 'bg-rose-100 text-rose-800'
+                                                ? 'bg-rose-100 text-rose-800 dark:bg-rose-500/25 dark:text-rose-200 ring-1 ring-rose-300/70 dark:ring-rose-500/40'
                                                 : key === 'MEDIUM'
-                                                ? 'bg-amber-100 text-amber-800'
-                                                : 'bg-slate-800 text-white'
-                                            : 'text-slate-600 hover:bg-white'
+                                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/25 dark:text-amber-200 ring-1 ring-amber-300/70 dark:ring-amber-500/40'
+                                                : key === 'LOW'
+                                                ? 'bg-slate-700 text-white dark:bg-slate-600 dark:text-white shadow-2xs'
+                                                : 'bg-primary-container text-white shadow-2xs'
+                                            : 'text-on-surface-variant hover:bg-surface-container-lowest/80 dark:hover:bg-slate-700/60 hover:text-on-surface'
                                     }`}
                                 >
                                     {label}
@@ -424,142 +451,157 @@ export default function EmergencyIncidentListView({
                     </div>
                 </div>
 
-                {/* Row 2: Search, Station, Type, Date Range & Reset */}
-                <div className="flex flex-col xl:flex-row xl:items-center gap-2.5 pt-2.5 border-t border-slate-100">
-                    <div className="relative flex-1 min-w-[220px]">
-                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                {/* Row 2: Search, Station, Type, Date Range (CSS Grid chống tràn) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-2.5 pt-2.5 border-t border-outline-soft">
+                    <div className="relative sm:col-span-2 xl:col-span-4 min-w-0">
+                        <Search className="w-3.5 h-3.5 text-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Tìm mã phiếu, mã đơn, mã ô tủ, trạm, mô tả..."
+                            placeholder="Tìm mã phiếu, mã đơn, ô tủ, trạm..."
                             aria-label="Tìm kiếm sự cố"
-                            className="w-full pl-8.5 pr-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                            className="w-full pl-9 pr-8 py-2 rounded-xl bg-surface-container-low dark:bg-slate-900/60 border border-outline-soft text-xs text-on-surface placeholder:text-on-surface-muted focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500 transition"
                         />
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                        <select
-                            aria-label="Lọc theo trạm"
-                            value={stationFilter}
-                            onChange={(e) => setStationFilter(e.target.value)}
-                            className="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:bg-white focus:border-blue-500 focus:outline-none cursor-pointer"
-                        >
-                            <option value="ALL">Tất cả trạm</option>
-                            {stationOptions.map((st) => (
-                                <option key={st.id} value={st.id}>
-                                    {st.name}
-                                </option>
-                            ))}
-                        </select>
-
-                        <select
-                            aria-label="Lọc theo loại sự cố"
-                            value={typeFilter}
-                            onChange={(e) => setTypeFilter(e.target.value)}
-                            className="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:bg-white focus:border-blue-500 focus:outline-none cursor-pointer"
-                        >
-                            <option value="ALL">Tất cả loại sự cố</option>
-                            {INCIDENT_TYPES.map((t) => (
-                                <option key={t.value} value={t.value}>
-                                    {t.value}
-                                </option>
-                            ))}
-                            <option value="WRONG_LOCKER">WRONG_LOCKER</option>
-                            <option value="LOST_ITEMS">LOST_ITEMS</option>
-                        </select>
-
-                        <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                            <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                            <input
-                                type="date"
-                                aria-label="Từ ngày"
-                                value={fromDate}
-                                max={toDate || undefined}
-                                onChange={(e) => setFromDate(e.target.value)}
-                                className="px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 focus:bg-white focus:border-blue-500 focus:outline-none"
-                            />
-                            <span>→</span>
-                            <input
-                                type="date"
-                                aria-label="Đến ngày"
-                                value={toDate}
-                                min={fromDate || undefined}
-                                onChange={(e) => setToDate(e.target.value)}
-                                className="px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 focus:bg-white focus:border-blue-500 focus:outline-none"
-                            />
-                        </div>
-
-                        {hasActiveFilter && (
-                            <>
-                                <span className="text-xs font-semibold text-slate-500">
-                                    {visibleIncidents.length}/{incidents.length} sự cố
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={resetFilters}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-xs font-semibold transition cursor-pointer"
-                                >
-                                    <RotateCcw className="w-3 h-3" />
-                                    Xóa lọc
-                                </button>
-                            </>
+                        {searchQuery && (
+                            <button
+                                type="button"
+                                onClick={() => setSearchQuery('')}
+                                aria-label="Xóa từ khóa tìm kiếm"
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-on-surface-muted hover:text-on-surface cursor-pointer"
+                            >
+                                <X className="w-3.5 h-3.5" />
+                            </button>
                         )}
                     </div>
+
+                    <select
+                        aria-label="Lọc theo trạm"
+                        value={stationFilter}
+                        onChange={(e) => setStationFilter(e.target.value)}
+                        className="xl:col-span-3 w-full min-w-0 truncate px-2.5 py-2 rounded-xl bg-surface-container-low dark:bg-slate-900/60 border border-outline-soft text-xs font-semibold text-on-surface focus:bg-surface-container-lowest focus:border-blue-500 focus:outline-none cursor-pointer"
+                    >
+                        <option value="ALL">Tất cả trạm</option>
+                        {stationOptions.map((st) => (
+                            <option key={st.id} value={st.id}>
+                                {st.name}
+                            </option>
+                        ))}
+                    </select>
+
+                    <select
+                        aria-label="Lọc theo loại sự cố"
+                        value={typeFilter}
+                        onChange={(e) => setTypeFilter(e.target.value)}
+                        className="xl:col-span-2 w-full min-w-0 truncate px-2.5 py-2 rounded-xl bg-surface-container-low dark:bg-slate-900/60 border border-outline-soft text-xs font-semibold text-on-surface focus:bg-surface-container-lowest focus:border-blue-500 focus:outline-none cursor-pointer"
+                    >
+                        <option value="ALL">Tất cả loại</option>
+                        {INCIDENT_TYPES.map((t) => (
+                            <option key={t.value} value={t.value}>
+                                {t.value}
+                            </option>
+                        ))}
+                        <option value="WRONG_LOCKER">WRONG_LOCKER</option>
+                        <option value="LOST_ITEMS">LOST_ITEMS</option>
+                    </select>
+
+                    <div className="sm:col-span-2 xl:col-span-3 flex items-center gap-1.5 min-w-0 text-xs text-on-surface-muted">
+                        <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <input
+                            type="date"
+                            aria-label="Từ ngày"
+                            value={fromDate}
+                            max={toDate || undefined}
+                            onChange={(e) => setFromDate(e.target.value)}
+                            className="flex-1 min-w-0 w-full px-2 py-2 rounded-xl bg-surface-container-low dark:bg-slate-900/60 border border-outline-soft text-xs text-on-surface focus:bg-surface-container-lowest focus:border-blue-500 focus:outline-none"
+                        />
+                        <span className="shrink-0" aria-hidden="true">→</span>
+                        <input
+                            type="date"
+                            aria-label="Đến ngày"
+                            value={toDate}
+                            min={fromDate || undefined}
+                            onChange={(e) => setToDate(e.target.value)}
+                            className="flex-1 min-w-0 w-full px-2 py-2 rounded-xl bg-surface-container-low dark:bg-slate-900/60 border border-outline-soft text-xs text-on-surface focus:bg-surface-container-lowest focus:border-blue-500 focus:outline-none"
+                        />
+                    </div>
                 </div>
+
+                {hasActiveFilter && (
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-outline-soft/70 text-xs">
+                        <span className="font-semibold text-on-surface-muted tabular-nums">
+                            Đang hiển thị <strong className="text-on-surface">{visibleIncidents.length}</strong> / {incidents.length} sự cố
+                        </span>
+                        <button
+                            type="button"
+                            onClick={resetFilters}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container-low hover:bg-rose-50 text-on-surface-variant hover:text-rose-600 font-semibold transition cursor-pointer"
+                        >
+                            <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                            Xóa bộ lọc
+                        </button>
+                    </div>
+                )}
             </div>
 
-            {/* Main Content: List + Detail */}
-            <div className="flex flex-col lg:flex-row gap-5 min-h-[400px]">
+            {/* Main Content: Responsive 5/7 Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                 {/* ── Left: Incident List ─────────────────────────────────────── */}
-                <div className="lg:w-[400px] shrink-0">
-                    <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
-                        {/* List header */}
-                        <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-                            <h2 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                                Danh sách sự cố
-                            </h2>
-                            {!isLoading && (
-                                <span className="text-xs text-slate-500 font-mono">
-                                    {visibleIncidents.length} sự cố
-                                </span>
-                            )}
-                        </div>
-
-                        {/* List body */}
-                        <div
-                            className="divide-y divide-slate-100 max-h-[600px] overflow-y-auto"
-                            role="list"
-                            aria-label="Danh sách sự cố khẩn cấp"
-                        >
-                            {isLoading ? (
-                                <LoadingRows />
-                            ) : loadError ? (
-                                <ErrorState
-                                    message={loadError}
-                                    onRetry={() => void fetchIncidents()}
-                                />
-                            ) : visibleIncidents.length === 0 ? (
-                                <EmptyState />
-                            ) : (
-                                pgIncidents.pageItems.map((inc) => (
-                                    <IncidentRow
-                                        key={inc.id}
-                                        incident={inc}
-                                        isSelected={selected?.id === inc.id}
-                                        onClick={() => setSelected(inc)}
-                                    />
-                                ))
-                            )}
-                        </div>
-                        <div className="px-3 pb-3">
-                            <Pagination page={pgIncidents.page} totalPages={pgIncidents.totalPages} total={visibleIncidents.length} from={pgIncidents.from} to={pgIncidents.to} onPageChange={pgIncidents.setPage} label="sự cố" />
-                        </div>
+                <div className="lg:col-span-5 min-w-0 bg-surface-container-lowest border border-outline-soft rounded-2xl shadow-xs overflow-hidden">
+                    <div className="px-4 py-3 border-b border-outline-soft flex items-center justify-between gap-2">
+                        <h2 className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">
+                            Danh sách sự cố
+                        </h2>
+                        {!isLoading && (
+                            <span className="px-2 py-0.5 rounded-full bg-surface-container-low border border-outline-soft text-xs text-on-surface-muted font-semibold tabular-nums">
+                                {visibleIncidents.length} phiếu
+                            </span>
+                        )}
                     </div>
+
+                    <div
+                        className="divide-y divide-outline-soft max-h-[560px] overflow-y-auto"
+                        role="list"
+                        aria-label="Danh sách sự cố khẩn cấp"
+                    >
+                        {isLoading ? (
+                            <LoadingRows />
+                        ) : loadError ? (
+                            <ErrorState
+                                message={loadError}
+                                onRetry={() => void fetchIncidents()}
+                            />
+                        ) : visibleIncidents.length === 0 ? (
+                            <EmptyState />
+                        ) : (
+                            pgIncidents.pageItems.map((inc) => (
+                                <IncidentRow
+                                    key={inc.id}
+                                    incident={inc}
+                                    isSelected={selected?.id === inc.id}
+                                    onClick={() => setSelected(inc)}
+                                />
+                            ))
+                        )}
+                    </div>
+
+                    {visibleIncidents.length > 0 && (
+                        <div className="px-3.5 pb-3 pt-1 border-t border-outline-soft">
+                            <Pagination
+                                page={pgIncidents.page}
+                                totalPages={pgIncidents.totalPages}
+                                total={visibleIncidents.length}
+                                from={pgIncidents.from}
+                                to={pgIncidents.to}
+                                onPageChange={pgIncidents.setPage}
+                                label="sự cố"
+                            />
+                        </div>
+                    )}
                 </div>
 
                 {/* ── Right: Detail Panel ─────────────────────────────────────── */}
-                <div className="flex-1 min-w-0">
+                <div className="lg:col-span-7 min-w-0 lg:sticky lg:top-20">
                     {selected ? (
                         <IncidentDetailPanel
                             incident={selected}
@@ -567,15 +609,15 @@ export default function EmergencyIncidentListView({
                             onIncidentUpdated={handleIncidentUpdated}
                         />
                     ) : (
-                        <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs flex flex-col items-center justify-center min-h-[300px] text-center p-10">
-                            <span className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-slate-500 mb-4">
-                                <ShieldAlert className="w-8 h-8" aria-hidden="true" />
+                        <div className="bg-surface-container-lowest border border-outline-soft rounded-2xl shadow-xs flex flex-col items-center justify-center min-h-[360px] text-center p-8">
+                            <span className="p-3.5 rounded-2xl bg-surface-container-low border border-outline-soft text-on-surface-muted mb-3">
+                                <ShieldAlert className="w-7 h-7" aria-hidden="true" />
                             </span>
-                            <h3 className="text-sm font-bold text-slate-700 mb-1">
-                                Chưa chọn sự cố
+                            <h3 className="text-sm font-bold text-on-surface mb-1">
+                                Chưa chọn phiếu sự cố
                             </h3>
-                            <p className="text-xs text-slate-500 max-w-xs">
-                                Chọn một sự cố từ danh sách bên trái để xem chi tiết, cập nhật biên bản xử lý hoặc mở khóa tủ từ xa.
+                            <p className="text-xs text-on-surface-muted max-w-xs leading-relaxed">
+                                Chọn một sự cố ở danh sách bên trái để xem thông tin chi tiết, cập nhật biên bản xử lý hoặc mở khóa tủ từ xa.
                             </p>
                         </div>
                     )}
@@ -644,6 +686,7 @@ function CreateIncidentModal({
         };
         reader.readAsDataURL(file);
     };
+
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [isLoadingStations, setIsLoadingStations] = useState<boolean>(true);
     const [isLoadingLockers, setIsLoadingLockers] = useState<boolean>(false);
@@ -711,7 +754,6 @@ function CreateIncidentModal({
         };
     }, [stationId]);
 
-
     const matchedLocker = lockers.find((l) => l.id === lockerId);
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -732,8 +774,6 @@ function CreateIncidentModal({
         setIsSubmitting(true);
         setErrorMsg(null);
 
-        // Safe backend compatibility mapping:
-        // Đảm bảo tương thích với cả backend hiện tại lẫn backend cập nhật
         let apiType = type;
         let apiDescription = description.trim();
         if (['SENSOR_ERROR', 'INTRUSION', 'SYSTEM_ERROR'].includes(type)) {
@@ -784,11 +824,14 @@ function CreateIncidentModal({
         }
     };
 
+    const fieldCls =
+        'w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest dark:bg-slate-900/60 text-on-surface font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500/30';
+
     return (
         <ModalOverlay onClose={onClose}>
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg border border-slate-200/80 overflow-hidden">
+            <div className="bg-surface-container-lowest rounded-2xl shadow-2xl w-full max-w-lg border border-outline-soft overflow-hidden">
                 {/* Header */}
-                <div className="px-6 pt-5 pb-4 border-b border-slate-100 flex items-start justify-between gap-3 bg-slate-50/60">
+                <div className="px-6 pt-5 pb-4 border-b border-outline-soft flex items-start justify-between gap-3 bg-surface-container-low/70">
                     <div className="flex items-center gap-2.5">
                         <span className="p-2 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-600 shrink-0">
                             <ShieldAlert className="w-5 h-5" aria-hidden="true" />
@@ -796,11 +839,11 @@ function CreateIncidentModal({
                         <div>
                             <h2
                                 id="create-incident-modal-title"
-                                className="text-base font-extrabold text-slate-900 tracking-tight"
+                                className="text-base font-extrabold text-on-surface tracking-tight"
                             >
                                 Tiếp nhận / Báo cáo sự cố mới
                             </h2>
-                            <p className="text-xs text-slate-500 mt-0.5">
+                            <p className="text-xs text-on-surface-muted mt-0.5">
                                 Tạo phiếu Incident Ticket để theo dõi xử lý kẹt tủ, lỗi cảm biến hoặc cảnh báo an ninh.
                             </p>
                         </div>
@@ -811,7 +854,7 @@ function CreateIncidentModal({
                         onClick={onClose}
                         disabled={isSubmitting}
                         aria-label="Đóng hộp thoại tạo sự cố"
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition shrink-0 cursor-pointer"
+                        className="p-1.5 rounded-lg text-on-surface-muted hover:text-on-surface hover:bg-surface-container-low transition shrink-0 cursor-pointer"
                     >
                         <X className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -829,19 +872,19 @@ function CreateIncidentModal({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {/* Station Select */}
                         <div>
-                            <label className="block font-bold text-slate-700 mb-1">
+                            <label className="block font-bold text-on-surface-variant mb-1">
                                 Trạm tủ (Station) <span className="text-rose-500">*</span>
                             </label>
                             {isLoadingStations ? (
-                                <div className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 font-medium flex items-center gap-2">
-                                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-slate-500" />
+                                <div className="w-full px-3 py-2 rounded-xl border border-outline-soft bg-surface-container-low text-on-surface-muted font-medium flex items-center gap-2">
+                                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                                     <span>Đang tải danh sách trạm...</span>
                                 </div>
                             ) : stations.length > 0 ? (
                                 <select
                                     value={stationId}
                                     onChange={(e) => setStationId(e.target.value)}
-                                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                                    className={fieldCls}
                                 >
                                     {stations.map((st) => (
                                         <option key={st.id} value={st.id}>
@@ -855,26 +898,26 @@ function CreateIncidentModal({
                                     value={stationId}
                                     onChange={(e) => setStationId(e.target.value)}
                                     placeholder="Nhập ID trạm tủ..."
-                                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 font-mono"
+                                    className={`${fieldCls} font-mono`}
                                 />
                             )}
                         </div>
 
                         {/* Locker Select */}
                         <div>
-                            <label className="block font-bold text-slate-700 mb-1">
+                            <label className="block font-bold text-on-surface-variant mb-1">
                                 Ô tủ gặp sự cố (Locker) <span className="text-rose-500">*</span>
                             </label>
                             {isLoadingLockers ? (
-                                <div className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 font-medium flex items-center gap-2">
-                                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-slate-500" />
+                                <div className="w-full px-3 py-2 rounded-xl border border-outline-soft bg-surface-container-low text-on-surface-muted font-medium flex items-center gap-2">
+                                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                                     <span>Đang tải danh sách ô tủ...</span>
                                 </div>
                             ) : lockers.length > 0 ? (
                                 <select
                                     value={lockerId}
                                     onChange={(e) => setLockerId(e.target.value)}
-                                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 font-semibold font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                                    className={`${fieldCls} font-mono`}
                                 >
                                     {lockers.map((lk) => (
                                         <option key={lk.id} value={lk.id}>
@@ -894,14 +937,14 @@ function CreateIncidentModal({
                     {/* Hiển thị thông tin đơn thuê nếu ô tủ đang có khách */}
                     {matchedLocker?.currentBooking && (
                         <div className="p-3 rounded-xl bg-blue-50 border border-blue-200/80 text-blue-900 text-xs flex items-center justify-between gap-2">
-                            <div>
+                            <div className="min-w-0">
                                 <span className="font-bold text-blue-700">Đơn thuê liên kết: </span>
                                 <span className="font-mono font-bold">#{matchedLocker.currentBooking.bookingCode}</span>
-                                <p className="text-xs text-blue-600 mt-0.5">
+                                <p className="text-xs text-blue-600 mt-0.5 truncate">
                                     Khách: {matchedLocker.currentBooking.customerName} ({matchedLocker.currentBooking.customerPhone || 'Không có SĐT'})
                                 </p>
                             </div>
-                            <span className="px-2 py-0.5 rounded-lg bg-blue-600 text-white font-bold text-xs">
+                            <span className="px-2 py-0.5 rounded-lg bg-blue-600 text-white font-bold text-xs shrink-0">
                                 Đang lưu đồ
                             </span>
                         </div>
@@ -910,13 +953,13 @@ function CreateIncidentModal({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {/* Incident Type */}
                         <div>
-                            <label className="block font-bold text-slate-700 mb-1">
+                            <label className="block font-bold text-on-surface-variant mb-1">
                                 Phân loại sự cố <span className="text-rose-500">*</span>
                             </label>
                             <select
                                 value={type}
                                 onChange={(e) => setType(e.target.value)}
-                                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                                className={fieldCls}
                             >
                                 {INCIDENT_TYPES.map((t) => (
                                     <option key={t.value} value={t.value}>
@@ -928,7 +971,7 @@ function CreateIncidentModal({
 
                         {/* Severity */}
                         <div>
-                            <label className="block font-bold text-slate-700 mb-1">
+                            <label className="block font-bold text-on-surface-variant mb-1">
                                 Mức độ nghiêm trọng <span className="text-rose-500">*</span>
                             </label>
                             <select
@@ -938,7 +981,7 @@ function CreateIncidentModal({
                                         e.target.value as 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
                                     )
                                 }
-                                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                                className={fieldCls}
                             >
                                 {SEVERITY_OPTIONS.map((sev) => (
                                     <option key={sev.value} value={sev.value}>
@@ -951,7 +994,7 @@ function CreateIncidentModal({
 
                     {/* Description */}
                     <div>
-                        <label className="block font-bold text-slate-700 mb-1">
+                        <label className="block font-bold text-on-surface-variant mb-1">
                             Mô tả chi tiết hiện trạng sự cố <span className="text-rose-500">*</span>
                         </label>
                         <textarea
@@ -959,14 +1002,14 @@ function CreateIncidentModal({
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
                             placeholder="Nhập chi tiết hiện tượng (VD: Khách báo đã thanh toán nhưng chốt khóa ngăn A-02 bị kẹt cơ khí không bung cửa)..."
-                            className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                            className="w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest dark:bg-slate-900/60 text-on-surface placeholder:text-on-surface-muted focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                         />
                     </div>
 
                     {/* Evidence Photo Upload */}
                     <div>
                         <div className="flex items-center justify-between mb-1">
-                            <label className="block font-bold text-slate-700">
+                            <label className="block font-bold text-on-surface-variant">
                                 Ảnh bằng chứng hiện trường / kẹt tủ (Tùy chọn)
                             </label>
                             {evidenceImage && (
@@ -999,24 +1042,26 @@ function CreateIncidentModal({
                         )}
 
                         {evidenceImage ? (
-                            <div className="relative rounded-xl border border-slate-200 overflow-hidden bg-slate-50 p-2 flex items-center gap-3">
-                                <img loading="lazy" decoding="async"
+                            <div className="relative rounded-xl border border-outline-soft overflow-hidden bg-surface-container-low p-2.5 flex items-center gap-3">
+                                <img
+                                    loading="lazy"
+                                    decoding="async"
                                     src={evidenceImage}
                                     alt="Bằng chứng sự cố"
-                                    className="w-20 h-20 rounded-lg object-cover border border-slate-200"
+                                    className="w-20 h-20 rounded-lg object-cover border border-outline-soft shrink-0"
                                 />
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                    <p className="text-xs font-bold text-on-surface flex items-center gap-1.5">
                                         <Camera className="w-3.5 h-3.5 text-blue-600" />
                                         Đã đính kèm ảnh bằng chứng
                                     </p>
-                                    <p className="text-xs text-slate-500 mt-0.5">
+                                    <p className="text-xs text-on-surface-muted mt-0.5">
                                         Ảnh sẽ được lưu vào biên bản sự cố để kiểm tra đối chiếu an ninh.
                                     </p>
                                     <button
                                         type="button"
                                         onClick={() => fileInputRef.current?.click()}
-                                        className="mt-1 text-xs text-blue-600 hover:text-blue-800 font-semibold cursor-pointer"
+                                        className="mt-1 text-xs text-primary hover:underline font-semibold cursor-pointer"
                                     >
                                         Đổi ảnh khác
                                     </button>
@@ -1025,16 +1070,16 @@ function CreateIncidentModal({
                         ) : (
                             <label
                                 htmlFor="incident-evidence-file"
-                                className="border-2 border-dashed border-slate-300 hover:border-blue-400 rounded-xl p-3 flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer transition bg-slate-50/50 hover:bg-blue-50/20"
+                                className="border-2 border-dashed border-outline-variant hover:border-blue-400 rounded-xl p-3 flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer transition bg-surface-container-low/60 hover:bg-blue-50/20"
                             >
                                 <div className="p-2 rounded-full bg-blue-50 text-blue-600">
                                     <Upload className="w-4 h-4" />
                                 </div>
                                 <div>
-                                    <span className="font-bold text-slate-700 text-xs">
+                                    <span className="font-bold text-on-surface text-xs">
                                         {isReadingPhoto ? 'Đang xử lý ảnh...' : 'Bấm để tải ảnh lên'}
                                     </span>
-                                    <p className="text-xs text-slate-500 mt-0.5">
+                                    <p className="text-xs text-on-surface-muted mt-0.5">
                                         Hỗ trợ PNG, JPG, JPEG, WEBP (Tối đa 5MB)
                                     </p>
                                 </div>
@@ -1043,12 +1088,12 @@ function CreateIncidentModal({
                     </div>
 
                     {/* Actions */}
-                    <div className="pt-2 flex justify-end gap-2.5 border-t border-slate-100">
+                    <div className="pt-3 flex justify-end gap-2.5 border-t border-outline-soft">
                         <button
                             type="button"
                             onClick={onClose}
                             disabled={isSubmitting}
-                            className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-50 transition cursor-pointer"
+                            className="px-4 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-semibold hover:bg-surface-container-low transition cursor-pointer"
                         >
                             Hủy
                         </button>
@@ -1070,6 +1115,7 @@ function CreateIncidentModal({
         </ModalOverlay>
     );
 }
+
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 function IncidentRow({
@@ -1083,6 +1129,7 @@ function IncidentRow({
 }) {
     const resolved =
         (incident.status || '').toUpperCase() === 'RESOLVED' || incident.remoteUnlocked;
+    const parsed = parseIncidentType(incident.type, incident.description);
 
     return (
         <button
@@ -1091,50 +1138,55 @@ function IncidentRow({
             onClick={onClick}
             aria-pressed={isSelected}
             aria-label={`Sự cố ${incident.incidentCode} tại ${incident.stationName}`}
-            className={`w-full text-left px-4 py-3.5 flex items-start gap-3 transition group cursor-pointer ${
+            className={`w-full text-left px-4 py-3 flex items-start gap-2.5 transition group cursor-pointer ${
                 isSelected
-                    ? 'bg-blue-50 border-l-2 border-l-blue-600'
-                    : 'hover:bg-slate-50/80 border-l-2 border-l-transparent'
+                    ? 'bg-blue-50/70 dark:bg-blue-500/15 ring-1 ring-inset ring-blue-300/75 dark:ring-blue-500/35'
+                    : 'hover:bg-surface-container-low/70'
             }`}
         >
             {/* Severity dot */}
             <span
-                className={`w-2.5 h-2.5 rounded-full mt-1 shrink-0 ${severityDot(incident.severity)}`}
+                className={`w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 ${severityDot(incident.severity)}`}
                 aria-hidden="true"
             />
 
             {/* Content */}
-            <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5 mb-0.5">
-                    <span className="text-xs font-bold text-slate-900 font-mono truncate">
-                        {incident.incidentCode}
-                    </span>
-                    {incident.remoteUnlocked && (
-                        <CheckCircle2
-                            className="w-3 h-3 text-emerald-500 shrink-0"
-                            aria-label="Đã mở khóa từ xa"
-                        />
-                    )}
+            <div className="flex-1 min-w-0 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-xs font-bold text-on-surface font-mono truncate">
+                            {incident.incidentCode}
+                        </span>
+                        {incident.remoteUnlocked && (
+                            <CheckCircle2
+                                className="w-3.5 h-3.5 text-emerald-500 shrink-0"
+                                aria-label="Đã mở khóa từ xa"
+                            />
+                        )}
+                    </div>
+                    {statusChip(resolved ? 'RESOLVED' : incident.status)}
                 </div>
 
-                <p className="text-xs text-slate-600 flex items-center gap-1 truncate">
-                    <span className="font-mono font-semibold text-blue-700">
+                <p className="text-xs text-on-surface-variant flex items-center gap-1.5 truncate">
+                    <span className="font-mono font-semibold text-primary shrink-0">
                         {incident.lockerCode}
                     </span>
-                    <span className="text-slate-500">·</span>
+                    <span className="text-on-surface-muted shrink-0">·</span>
                     <span className="truncate">{incident.stationName}</span>
                 </p>
 
-                <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                    {statusChip(resolved ? 'RESOLVED' : incident.status)}
-                    {incident.evidenceImageUrl && (
-                        <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200/80 px-1.5 py-0.5 rounded">
-                            <Camera className="w-2.5 h-2.5" />
-                            Có ảnh
-                        </span>
-                    )}
-                    <span className="text-xs text-slate-500 flex items-center gap-1">
-                        <Clock className="w-2.5 h-2.5" aria-hidden="true" />
+                <div className="flex items-center justify-between gap-2 text-xs text-on-surface-muted">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-mono font-medium truncate">{parsed.displayType}</span>
+                        {incident.evidenceImageUrl && (
+                            <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200/80 px-1.5 py-0.5 rounded shrink-0">
+                                <Camera className="w-3 h-3" />
+                                Ảnh
+                            </span>
+                        )}
+                    </div>
+                    <span className="inline-flex items-center gap-1 shrink-0 tabular-nums">
+                        <Clock className="w-3 h-3" aria-hidden="true" />
                         {new Date(incident.createdAt).toLocaleTimeString('vi-VN', {
                             hour: '2-digit',
                             minute: '2-digit',
@@ -1145,7 +1197,7 @@ function IncidentRow({
 
             <ChevronRight
                 className={`w-4 h-4 shrink-0 mt-1 transition ${
-                    isSelected ? 'text-blue-500' : 'text-slate-300 group-hover:text-slate-500'
+                    isSelected ? 'text-primary' : 'text-outline-variant group-hover:text-on-surface-variant'
                 }`}
                 aria-hidden="true"
             />
@@ -1166,7 +1218,7 @@ function LoadingRows() {
                     </div>
                 </div>
             ))}
-            <p className="px-4 py-3 text-center text-xs text-slate-500" role="status">
+            <p className="px-4 py-3 text-center text-xs text-on-surface-muted" role="status">
                 Đang tải danh sách sự cố...
             </p>
         </>
@@ -1176,11 +1228,11 @@ function LoadingRows() {
 function EmptyState() {
     return (
         <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-            <span className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-slate-500 mb-3">
+            <span className="p-3 rounded-2xl bg-surface-container-low border border-outline-soft text-on-surface-muted mb-3">
                 <Inbox className="w-7 h-7" aria-hidden="true" />
             </span>
-            <p className="text-sm font-bold text-slate-600">Không có sự cố nào</p>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-sm font-bold text-on-surface">Không có sự cố nào</p>
+            <p className="text-xs text-on-surface-muted mt-1">
                 Không tìm thấy sự cố phù hợp với bộ lọc hiện tại.
             </p>
         </div>
@@ -1193,12 +1245,12 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
             <span className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-500 mb-1">
                 <AlertTriangle className="w-7 h-7" aria-hidden="true" />
             </span>
-            <p className="text-sm font-bold text-slate-700">Không thể tải dữ liệu</p>
-            <p className="text-xs text-slate-500 max-w-[200px]">{message}</p>
+            <p className="text-sm font-bold text-on-surface">Không thể tải dữ liệu</p>
+            <p className="text-xs text-on-surface-muted max-w-[220px]">{message}</p>
             <button
                 type="button"
                 onClick={onRetry}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface-variant text-xs font-semibold transition cursor-pointer"
             >
                 <RefreshCw className="w-3 h-3" aria-hidden="true" />
                 Thử lại
