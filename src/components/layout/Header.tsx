@@ -57,7 +57,7 @@ const Header = ({ onNavigate }: HeaderProps) => {
             <div className="flex flex-col">
               <span className="text-lg font-bold text-on-surface flex items-center gap-2 tracking-tight leading-tight whitespace-nowrap">
                 SmartLocker
-                <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-tertiary-fixed/30 text-emerald-700 border border-emerald-200 uppercase tracking-wider whitespace-nowrap">
+                <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 uppercase tracking-wider whitespace-nowrap">
                   24/7 Online
                 </span>
               </span>
