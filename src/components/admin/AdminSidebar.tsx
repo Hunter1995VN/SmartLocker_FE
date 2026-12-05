@@ -27,6 +27,7 @@ export type AdminMenuKey =
     | 'dashboard'
     | 'bookings'
     | 'stations'
+    | 'pricing'
     | 'promotions'
     | 'rbac'
     | 'users'
