@@ -4122,5 +4122,10 @@ export const EN: Record<string, string> = {
   "phiếu": "tickets",
   "Đã phát lệnh mở khóa ô tủ {code} để kiểm tra.": "Unlock command sent for compartment {code} for inspection.",
   "Đã đối soát giao dịch hủy đơn và duyệt hoàn tiền": "Reconciled cancellation transaction and approved refund",
+  "Vali 20\" cabin": "20\" cabin suitcase",
+  "Chọn thời lượng gửi tủ": "Select storage duration",
+  "Mạng lưới SmartLocker": "SmartLocker Network",
+  "{n} trạm hoạt động": "{n} active stations",
+  "Đang kết nối trạm": "Connecting to stations",
   "ƯU ĐÃI": "PROMO",
 };
