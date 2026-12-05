@@ -4,7 +4,7 @@
  * Thể hiện danh sách sự cố phần cứng, lỗi ô tủ hoặc mất kết nối thiết bị theo thời gian thực.
  */
 import { useMemo, useState } from 'react';
-import { ShieldAlert, CheckCircle2, MapPin, Wrench, Search, RotateCcw } from 'lucide-react';
+import { ShieldAlert, CheckCircle2, MapPin, Wrench, Search, RotateCcw, ArrowUpRight } from 'lucide-react';
 import type { IncidentDto } from '../../api/adminDashboardService';
 import Pagination, { usePagination } from './Pagination';
 
@@ -12,6 +12,7 @@ interface CriticalTriageCardProps {
     incidents: IncidentDto[];
     maintenanceLockers: number;
     isLoading: boolean;
+    onNavigateIncidents?: () => void;
 }
 
 const INCIDENT_PAGE_SIZE = 9;
@@ -21,6 +22,7 @@ export default function CriticalTriageCard({
     incidents,
     maintenanceLockers,
     isLoading,
+    onNavigateIncidents,
 }: CriticalTriageCardProps) {
     const [searchQuery, setSearchQuery] = useState('');
     const [severityFilter, setSeverityFilter] = useState<TriageSeverityFilter>('ALL');
@@ -54,31 +56,39 @@ export default function CriticalTriageCard({
     ).length;
 
     return (
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between select-none">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-full select-none">
             {/* Header */}
             <div>
-                <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
-                    <div className="flex items-center gap-2">
-                        <span className="p-1.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200/60">
+                <div className="flex items-start justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-2.5">
+                        <span className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 border border-rose-200/70 flex items-center justify-center shrink-0">
                             <ShieldAlert className="w-4 h-4" />
                         </span>
-                        <h2 className="text-sm font-bold text-slate-900 tracking-tight">Sự cố nghiêm trọng thời gian thực</h2>
+                        <div>
+                            <h2 className="text-sm font-bold text-slate-900 tracking-tight">Sự cố nghiêm trọng thời gian thực</h2>
+                            <p className="text-xs text-slate-500">
+                                Giám sát lỗi phần cứng, kẹt khóa điện tử &amp; bảo trì
+                            </p>
+                        </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 shrink-0">
                         {criticalCount > 0 && (
-                            <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold text-xs border border-rose-200">
+                            <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold text-xs border border-rose-200 tabular-nums">
                                 {criticalCount} P1 Critical
                             </span>
                         )}
-                        <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold text-xs border border-amber-200">
+                        <span
+                            className={`px-2.5 py-0.5 rounded-full font-bold text-xs border tabular-nums ${
+                                incidents.length > 0
+                                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                    : 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                            }`}
+                        >
                             {hasActiveFilter ? `${filteredIncidents.length}/${incidents.length}` : `${incidents.length} Active`}
                         </span>
                     </div>
                 </div>
-                <p className="text-xs text-slate-500">
-                    Cảnh báo sự cố phần cứng, kẹt chốt khóa điện tử và các bất thường cần can thiệp xử lý.
-                </p>
 
                 {incidents.length > 0 && (
                     <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-2">
@@ -138,19 +148,41 @@ export default function CriticalTriageCard({
             </div>
 
             {isLoading ? (
-                <div className="py-12 flex flex-col items-center justify-center space-y-2">
+                <div className="flex-1 py-12 flex flex-col items-center justify-center space-y-2">
                     <div className="w-7 h-7 rounded-full border-2 border-rose-500/20 border-t-rose-500 animate-spin" />
                     <p className="text-xs text-slate-500">Đang quét danh sách sự cố...</p>
                 </div>
-            ) : incidents.length === 0 && maintenanceLockers === 0 ? (
-                <div className="my-6 p-6 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-center">
-                    <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
-                    <p className="text-xs font-bold text-emerald-800">Không ghi nhận sự cố hoạt động</p>
-                    <p className="text-xs text-emerald-600 mt-0.5">
-                        Tất cả các trạm và ô tủ đang hoạt động ổn định, không có phiếu cảnh báo.
-                    </p>
+            ) : incidents.length === 0 ? (
+                <div className="flex-1 flex flex-col justify-center gap-3 my-4">
+                    <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/80 flex items-center gap-3">
+                        <span className="w-9 h-9 rounded-xl bg-emerald-100/80 text-emerald-600 border border-emerald-200/80 flex items-center justify-center shrink-0">
+                            <CheckCircle2 className="w-5 h-5" />
+                        </span>
+                        <div className="min-w-0">
+                            <p className="text-xs font-bold text-emerald-800">Không ghi nhận sự cố hoạt động</p>
+                            <p className="text-xs text-emerald-700/90 mt-0.5">
+                                Tất cả thiết bị phần cứng và khóa điện tử đang vận hành ổn định.
+                            </p>
+                        </div>
+                    </div>
+
+                    {maintenanceLockers > 0 && (
+                        <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200/80 flex items-center gap-3">
+                            <span className="w-9 h-9 rounded-xl bg-amber-100/70 text-amber-600 border border-amber-200/80 flex items-center justify-center shrink-0">
+                                <Wrench className="w-4 h-4" />
+                            </span>
+                            <div className="min-w-0">
+                                <p className="text-xs font-bold text-amber-900">
+                                    {maintenanceLockers.toLocaleString('vi-VN')} ô tủ đang tạm bảo dưỡng
+                                </p>
+                                <p className="text-xs text-amber-700 mt-0.5">
+                                    Đang được cách ly khỏi luồng đặt chỗ để kỹ thuật viên kiểm tra.
+                                </p>
+                            </div>
+                        </div>
+                    )}
                 </div>
-            ) : incidents.length > 0 && filteredIncidents.length === 0 ? (
+            ) : filteredIncidents.length === 0 ? (
                 <div className="my-6 p-5 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2">
                     <p className="text-xs font-semibold text-slate-600">Không có sự cố khớp bộ lọc hiện tại.</p>
                     <button
@@ -212,12 +244,6 @@ export default function CriticalTriageCard({
                         );
                     })}
 
-                    {incidents.length === 0 && maintenanceLockers > 0 && (
-                        <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center gap-2">
-                            <Wrench className="w-4 h-4 text-amber-600 shrink-0" />
-                            <span>Ghi nhận {maintenanceLockers} ô tủ đang trong danh sách tạm dừng để bảo dưỡng.</span>
-                        </div>
-                    )}
                 </div>
             )}
             {filteredIncidents.length > 0 && (
@@ -225,9 +251,20 @@ export default function CriticalTriageCard({
             )}
 
             {/* Footer Notice */}
-            <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span className="text-xs">Cơ chế cứu hộ từ xa sẵn sàng qua phân hệ Incident Center</span>
-                <span className="text-xs font-semibold text-blue-600">Phân loại sự cố v2.1</span>
+            <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs text-slate-500">
+                <span>Cứu hộ từ xa sẵn sàng · Phân loại v2.1</span>
+                {onNavigateIncidents ? (
+                    <button
+                        type="button"
+                        onClick={onNavigateIncidents}
+                        className="inline-flex items-center gap-0.5 font-semibold text-blue-600 hover:underline cursor-pointer shrink-0"
+                    >
+                        <span>Incident Center</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                    </button>
+                ) : (
+                    <span className="text-xs font-semibold text-blue-600 shrink-0">Incident Center</span>
+                )}
             </div>
         </div>
     );

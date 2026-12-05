@@ -1,9 +1,8 @@
 /**
  * AD-FE-02: UC-A02 — Operations Dashboard
- * Component hiển thị thông tin đo đạc kết nối phần cứng: IoT Fleet Telemetry.
- * Thể hiện tỷ lệ uptime, số thiết bị online vs offline, và độ trễ ping biên.
+ * Thẻ giám sát kết nối thiết bị IoT Clean UI: vòng tròn tỷ lệ online & thông số kết nối gọn gàng.
  */
-import { Cpu, CheckCircle2 } from 'lucide-react';
+import { Cpu, CheckCircle2, Wifi, WifiOff, ArrowUpRight } from 'lucide-react';
 
 interface IoTTelemetryCardProps {
     offlineDevicesCount: number;
@@ -16,38 +15,43 @@ export default function IoTTelemetryCard({
     totalStations,
     isLoading,
 }: IoTTelemetryCardProps) {
-    const totalDevices = Math.max(totalStations, 1);
+    const totalDevices = Math.max(totalStations, 0);
     const onlineDevices = Math.max(0, totalDevices - offlineDevicesCount);
-    const uptimeRate = totalDevices > 0
-        ? Math.min(100, Math.max(0, +((onlineDevices / totalDevices) * 100).toFixed(1)))
-        : 100;
+    const uptimeRate =
+        totalDevices > 0
+            ? Math.min(100, Math.max(0, +((onlineDevices / totalDevices) * 100).toFixed(1)))
+            : 100;
+
+    const isHealthy = offlineDevicesCount === 0;
 
     // Donut SVG constants
-    const radius = 38;
+    const radius = 44;
     const circumference = 2 * Math.PI * radius;
     const strokeDashoffset = circumference - (uptimeRate / 100) * circumference;
 
     return (
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between select-none">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs hover:shadow-md hover:border-slate-300/90 transition-all flex flex-col justify-between h-full select-none">
             {/* Header */}
-            <div>
-                <div className="flex items-center justify-between mb-1.5">
-                    <div className="flex items-center gap-2">
-                        <span className="p-1.5 rounded-lg bg-blue-50 text-blue-600 border border-blue-200/60">
-                            <Cpu className="w-4 h-4" />
-                        </span>
-                        <h2 className="text-sm font-bold text-slate-900 tracking-tight">IoT Fleet Telemetry</h2>
-                        <span className="text-xs font-bold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
-                            MQTT v5.0
-                        </span>
-                    </div>
-                    <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                        ● Mesh Active
+            <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                    <span className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 border border-blue-200/70 flex items-center justify-center shrink-0">
+                        <Cpu className="w-4 h-4" />
                     </span>
+                    <div>
+                        <h2 className="text-sm font-bold text-slate-900 tracking-tight">Giám sát thiết bị IoT</h2>
+                        <p className="text-xs text-slate-500">Kết nối ESP32 &amp; cảm biến cửa</p>
+                    </div>
                 </div>
-                <p className="text-xs text-slate-500">
-                    Chỉ số giám sát kết nối vi điều khiển ESP32, cảm biến quang và khóa điện tử trạm.
-                </p>
+                <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border shrink-0 ${
+                        isHealthy
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-rose-50 text-rose-700 border-rose-200'
+                    }`}
+                >
+                    <span className={`w-1.5 h-1.5 rounded-full ${isHealthy ? 'bg-emerald-500' : 'bg-rose-500 animate-pulse'}`} />
+                    {isHealthy ? 'Ổn định' : 'Cảnh báo'}
+                </span>
             </div>
 
             {isLoading ? (
@@ -56,87 +60,93 @@ export default function IoTTelemetryCard({
                     <p className="text-xs text-slate-500">Đang kiểm tra kết nối thiết bị...</p>
                 </div>
             ) : (
-                <div className="my-4 space-y-4">
-                    {/* Donut & Stats Breakdown */}
-                    <div className="flex items-center gap-6 p-4 rounded-xl bg-slate-50 border border-slate-200/80">
-                        {/* Donut Progress */}
-                        <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
-                            <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                                <circle
-                                    cx="50"
-                                    cy="50"
-                                    r={radius}
-                                    className="stroke-slate-200"
-                                    strokeWidth="8"
-                                    fill="transparent"
-                                />
-                                <circle
-                                    cx="50"
-                                    cy="50"
-                                    r={radius}
-                                    className={`transition-all duration-700 ${
-                                        uptimeRate > 95 ? 'stroke-emerald-500' : 'stroke-rose-500'
-                                    }`}
-                                    strokeWidth="8"
-                                    strokeDasharray={circumference}
-                                    strokeDashoffset={strokeDashoffset}
-                                    strokeLinecap="round"
-                                    fill="transparent"
-                                />
-                            </svg>
-                            <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                                <span className="text-base font-extrabold text-slate-900">{uptimeRate}%</span>
-                                <span className="text-xs text-slate-500 uppercase font-semibold">Uptime</span>
-                            </div>
-                        </div>
-
-                        {/* Breakdown List */}
-                        <div className="space-y-2 w-full text-xs">
-                            <div className="flex items-center justify-between">
-                                <span className="flex items-center gap-2 text-slate-600">
-                                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                                    <span>Thiết bị đang kết nối</span>
-                                </span>
-                                <span className="font-bold text-slate-900">{onlineDevices}</span>
-                            </div>
-
-                            <div className="flex items-center justify-between">
-                                <span className="flex items-center gap-2 text-slate-600">
-                                    <span className="w-2 h-2 rounded-full bg-rose-500" />
-                                    <span>Thiết bị mất kết nối</span>
-                                </span>
-                                <span className={`font-bold ${offlineDevicesCount > 0 ? 'text-rose-600' : 'text-slate-900'}`}>
-                                    {offlineDevicesCount}
-                                </span>
-                            </div>
+                <div className="my-5 flex flex-col items-center gap-5">
+                    {/* Center Ring Gauge */}
+                    <div className="relative w-32 h-32 flex items-center justify-center">
+                        <svg className="w-full h-full -rotate-90" viewBox="0 0 112 112">
+                            <circle
+                                cx="56"
+                                cy="56"
+                                r={radius}
+                                className="text-slate-400"
+                                stroke="currentColor"
+                                strokeOpacity={0.14}
+                                strokeWidth="10"
+                                fill="transparent"
+                            />
+                            <circle
+                                cx="56"
+                                cy="56"
+                                r={radius}
+                                stroke={uptimeRate >= 90 ? '#10b981' : uptimeRate >= 70 ? '#f59e0b' : '#f43f5e'}
+                                strokeWidth="10"
+                                strokeDasharray={circumference}
+                                strokeDashoffset={strokeDashoffset}
+                                strokeLinecap="round"
+                                fill="transparent"
+                                className="transition-all duration-700"
+                            />
+                        </svg>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                            <span className="text-2xl font-extrabold text-slate-900 tabular-nums leading-none">
+                                {uptimeRate}%
+                            </span>
+                            <span className="text-[11px] font-semibold text-slate-500 mt-1">
+                                Tỷ lệ trực tuyến
+                            </span>
                         </div>
                     </div>
 
-                    {/* Edge Ping Latency */}
-                    <div className="space-y-1.5 text-xs">
-                        <div className="flex items-center justify-between text-slate-600">
-                            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                                Edge Ping Latency (P99)
-                            </span>
-                            <span className="font-bold text-emerald-600">24.5ms (Optimal)</span>
+                    {/* 2 Clean Metric Tiles */}
+                    <div className="grid grid-cols-2 gap-2.5 w-full text-xs">
+                        <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/70">
+                            <div className="flex items-center gap-1.5 text-emerald-700 font-semibold">
+                                <Wifi className="w-3.5 h-3.5 shrink-0" />
+                                <span>Đang kết nối</span>
+                            </div>
+                            <p className="text-xl font-extrabold text-slate-900 tabular-nums mt-1.5">
+                                {onlineDevices}
+                                <span className="text-xs font-medium text-slate-500 ml-1">trạm</span>
+                            </p>
                         </div>
-                        <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden flex">
-                            <div className="bg-emerald-500 h-full rounded-l-full" style={{ width: '85%' }} />
-                            <div className="bg-amber-400 h-full" style={{ width: '10%' }} />
-                            <div className="bg-rose-500 h-full rounded-r-full" style={{ width: '5%' }} />
+
+                        <div
+                            className={`p-3 rounded-xl border ${
+                                offlineDevicesCount > 0
+                                    ? 'bg-rose-50/70 border-rose-200'
+                                    : 'bg-slate-50/80 border-slate-200/80'
+                            }`}
+                        >
+                            <div
+                                className={`flex items-center gap-1.5 font-semibold ${
+                                    offlineDevicesCount > 0 ? 'text-rose-700' : 'text-slate-600'
+                                }`}
+                            >
+                                <WifiOff className="w-3.5 h-3.5 shrink-0" />
+                                <span>Mất kết nối</span>
+                            </div>
+                            <p
+                                className={`text-xl font-extrabold tabular-nums mt-1.5 ${
+                                    offlineDevicesCount > 0 ? 'text-rose-600' : 'text-slate-900'
+                                }`}
+                            >
+                                {offlineDevicesCount}
+                                <span className="text-xs font-medium text-slate-500 ml-1">trạm</span>
+                            </p>
                         </div>
                     </div>
                 </div>
             )}
 
-            {/* Broker Status Footer */}
+            {/* Footer Link */}
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                    <span>MQTT Broker: <strong className="text-slate-700 font-mono text-xs">broker.smartlocker.vn</strong></span>
+                <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                    <span>Giao thức MQTT thời gian thực</span>
                 </span>
-                <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-xs border border-emerald-200">
-                    STABLE
+                <span className="inline-flex items-center gap-0.5 font-semibold text-blue-600">
+                    <span>Chi tiết</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
                 </span>
             </div>
         </div>
