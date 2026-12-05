@@ -460,8 +460,30 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
                 </main>
 
                 {/* Footer */}
-                <footer className="w-full py-4 text-center text-xs text-slate-500 border-t border-slate-200/80 bg-white mt-auto print:hidden">
-                    <span>SmartLocker Management System (SLMS) · Operations & Fleet Control</span>
+                <footer className="w-full border-t border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 mt-auto print:hidden">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-7 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                        <div className="flex items-center gap-2 min-w-0">
+                            <img src="/logo-mark.svg" alt="SmartLocker" className="w-4 h-4 rounded-sm object-cover shrink-0" />
+                            <span className="font-semibold text-slate-700 dark:text-slate-200 shrink-0">SmartLocker SLMS</span>
+                            <span className="text-slate-300 dark:text-slate-700 hidden sm:inline" aria-hidden="true">·</span>
+                            <span className="truncate hidden sm:inline">{t('Hệ thống điều hành & giám sát mạng lưới tủ')}</span>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                            <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-medium">
+                                <span
+                                    className={`w-1.5 h-1.5 rounded-full ${
+                                        (stats?.offlineIoTDevices ?? 0) > 0 ? 'bg-amber-500' : 'bg-emerald-500'
+                                    }`}
+                                    aria-hidden="true"
+                                />
+                                {(stats?.offlineIoTDevices ?? 0) > 0
+                                    ? t('{n} thiết bị ngoại tuyến', { n: stats?.offlineIoTDevices ?? 0 })
+                                    : t('Hệ thống ổn định')}
+                            </span>
+                            <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">|</span>
+                            <span>© {new Date().getFullYear()} SmartLocker</span>
+                        </div>
+                    </div>
                 </footer>
             </div>
         </div>
