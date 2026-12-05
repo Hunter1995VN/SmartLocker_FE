@@ -430,10 +430,10 @@ export default function EmergencyIncidentListView({
                             {(
                                 [
                                     { key: 'ALL', label: t('Tất cả') },
-                                    { key: 'CRITICAL', label: 'Critical' },
-                                    { key: 'HIGH', label: 'High' },
-                                    { key: 'MEDIUM', label: 'Medium' },
-                                    { key: 'LOW', label: 'Low' },
+                                    { key: 'CRITICAL', label: t('Nghiêm trọng') },
+                                    { key: 'HIGH', label: t('Cao') },
+                                    { key: 'MEDIUM', label: t('Trung bình') },
+                                    { key: 'LOW', label: t('Thấp') },
                                 ] as { key: SeverityFilter; label: string }[]
                             ).map(({ key, label }) => (
                                 <button

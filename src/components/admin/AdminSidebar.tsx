@@ -277,7 +277,7 @@ export default function AdminSidebar({
                                             : 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
                                     }`}
                                 >
-                                    PROMO
+                                    {t('ƯU ĐÃI')}
                                 </span>
                             </button>
 
@@ -344,7 +344,7 @@ export default function AdminSidebar({
                                             : 'bg-purple-50 text-purple-700 border border-purple-200/80'
                                     }`}
                                 >
-                                    REFUND
+                                    {t('HOÀN TIỀN')}
                                 </span>
                             </button>
 
@@ -425,7 +425,7 @@ export default function AdminSidebar({
                                             : 'bg-indigo-50 text-indigo-700 border border-indigo-200/80'
                                     }`}
                                 >
-                                    REPORT
+                                    {t('BÁO CÁO')}
                                 </span>
                             </button>
                         </div>
@@ -452,7 +452,7 @@ export default function AdminSidebar({
                                         : 'bg-slate-100 text-slate-700'
                                 }`}
                             >
-                                {role || 'Staff'}
+                                {isAdmin ? t('Quản trị') : isStaff ? t('Nhân viên') : (role || t('Nhân viên'))}
                             </span>
                         </div>
                     </div>
