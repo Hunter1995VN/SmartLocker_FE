@@ -51,6 +51,7 @@ const IncidentsSupportHub = lazy(() => import('../../components/admin/incidents/
 const FinancialReconciliationView = lazy(() => import('../../components/admin/finance/FinancialReconciliationView'));
 const FinancialRevenueReportView = lazy(() => import('../../components/admin/finance/FinancialRevenueReportView'));
 const ManualRefundManagementView = lazy(() => import('../../components/admin/refunds/ManualRefundManagementView'));
+const AdminRefundsManagementView = lazy(() => import('../../components/admin/refunds/AdminRefundsManagementView'));
 const AuditLogView = lazy(() => import('../../components/admin/audit/AuditLogView'));
 
 interface AdminPortalPageProps {
@@ -312,6 +313,10 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
                             userRole={role}
                             onNavigateReconciliation={() => setActiveMenu('reconciliation')}
                             onNavigateAudit={() => setActiveMenu('audit')}
+                        />
+                    ) : activeMenu === 'refund-requests' ? (
+                        <AdminRefundsManagementView
+                            onRefundsChanged={() => window.dispatchEvent(new CustomEvent('smartlocker:notifications-refresh'))}
                         />
                     ) : activeMenu === 'audit' ? (
                         <AuditLogView />
