@@ -406,28 +406,28 @@ export const SmartKioskNavigationCard: React.FC<SmartKioskNavigationCardProps> =
 
         {/* Smart Distance-Aware Expiry Alert & 1-Tap PayOS Upsell */}
         {smartAlert.shouldAlert && (
-          <div className="rounded-2xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 via-orange-50/70 to-white p-4 space-y-3 shadow-xs animate-fade-in-up">
+          <div className="rounded-2xl border-2 border-amber-300 dark:border-amber-500/40 bg-gradient-to-br from-amber-50 via-orange-50/70 to-white dark:from-amber-950/50 dark:via-orange-950/35 dark:to-slate-900/90 p-4 space-y-3 shadow-xs animate-fade-in-up">
             <div className="flex items-start gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div className="space-y-1 flex-1">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-xs font-extrabold text-amber-950">
+                  <span className="text-xs font-extrabold text-amber-950 dark:text-amber-200">
                     {smartAlert.title}
                   </span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900 text-[10px] font-bold">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-200/80 dark:bg-amber-500/20 text-amber-900 dark:text-amber-200 text-[10px] font-bold">
                     <Clock className="w-3 h-3" /> Còn {smartAlert.remainingMinutes}p · ETA ~{smartAlert.etaMinutes}p
                   </span>
                 </div>
-                <p className="text-xs text-amber-900 leading-relaxed">{smartAlert.message}</p>
+                <p className="text-xs text-amber-900 dark:text-amber-300 leading-relaxed">{smartAlert.message}</p>
               </div>
             </div>
 
             {/* Cost Comparison: Extension vs Overdue Fee (UC-T14 vs UC-T19) */}
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                <span className="text-[10px] font-bold uppercase text-emerald-700 block">
+              <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-500/30">
+                <span className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300 block">
                   Gia hạn +{smartAlert.recommendedHours} giờ (UC-T14)
                 </span>
                 <span className="text-sm font-extrabold text-emerald-800">
