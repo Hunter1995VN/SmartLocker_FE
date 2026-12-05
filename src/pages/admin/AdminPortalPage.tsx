@@ -14,6 +14,7 @@
  * - Tra cứu Nhật ký Truy vết An ninh toàn hệ thống Nhật ký kiểm tra (UC-A08)
  */
 import { Suspense, lazy, useState, useEffect, useCallback } from 'react';
+import { LogOut } from 'lucide-react';
 import type { AuthResponse } from '../../api/authService';
 import ThemeSwitcher from '../../components/ui/ThemeSwitcher';
 import LanguageSwitcher from '../../components/ui/LanguageSwitcher';
@@ -269,13 +270,12 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
                 user={user}
                 openIncidentsCount={openIncidentsBadge ?? (stats?.openSecurityIncidents ?? 0)}
                 offlineDevicesCount={stats?.offlineIoTDevices ?? 0}
-                onLogout={onLogout}
                 activeMenu={activeMenu}
                 onSelectMenu={setActiveMenu}
             />
 
             {/* Right Main Viewport */}
-            <div className="flex-1 flex flex-col min-w-0 overflow-y-auto relative">
+            <div className="flex-1 flex flex-col min-w-0 min-h-screen relative">
                 {/* Admin / Staff Top Utility Header */}
                 <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 lg:px-7 py-2.5 flex items-center justify-between gap-3 print:hidden">
                     <div className="flex items-center gap-2 min-w-0">
@@ -293,6 +293,17 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
                         />
                         <LanguageSwitcher />
                         <ThemeSwitcher />
+                        <div className="h-5 w-px bg-slate-200/80 hidden sm:block" aria-hidden="true" />
+                        <button
+                            type="button"
+                            onClick={onLogout}
+                            title={t('Đăng xuất')}
+                            aria-label={t('Đăng xuất')}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200/90 bg-white text-slate-600 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 text-xs font-semibold transition cursor-pointer shrink-0"
+                        >
+                            <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span className="hidden sm:inline">{t('Đăng xuất')}</span>
+                        </button>
                     </div>
                 </header>
 

@@ -20,7 +20,6 @@ import {
     PackageX,
     FileText,
     BarChart3,
-    LogOut,
     Lock,
 } from 'lucide-react';
 import type { AuthResponse } from '../../api/authService';
@@ -50,7 +49,6 @@ interface AdminSidebarProps {
     user: AuthResponse | null;
     openIncidentsCount: number;
     offlineDevicesCount: number;
-    onLogout?: () => void;
     activeMenu?: AdminMenuKey;
     onSelectMenu?: (menu: AdminMenuKey) => void;
 }
@@ -59,7 +57,6 @@ export default function AdminSidebar({
     user,
     openIncidentsCount,
     offlineDevicesCount,
-    onLogout,
     activeMenu = 'dashboard',
     onSelectMenu,
 }: AdminSidebarProps) {
@@ -432,39 +429,28 @@ export default function AdminSidebar({
                     </div>
                 </nav>
 
-            {/* Bottom Profile & Logout Footer */}
+            {/* Bottom Profile Footer */}
             <div className="p-3 border-t border-slate-100 bg-slate-50/60 shrink-0">
-                <div className="p-2.5 rounded-xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0 border border-blue-200">
-                            {user?.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}
-                        </div>
-                        <div className="min-w-0 text-left">
-                            <p className="text-xs font-bold text-slate-800 truncate" title={user?.fullName || t('Người dùng Quản trị')}>
-                                {user?.fullName || t('Người dùng Quản trị')}
-                            </p>
-                            <span
-                                className={`inline-block text-xs font-extrabold uppercase px-1.5 py-0.5 rounded ${
-                                    isAdmin
-                                        ? 'bg-purple-100 text-purple-700'
-                                        : isStaff
-                                        ? 'bg-teal-100 text-teal-700'
-                                        : 'bg-slate-100 text-slate-700'
-                                }`}
-                            >
-                                {isAdmin ? t('Quản trị') : isStaff ? t('Nhân viên') : (role || t('Nhân viên'))}
-                            </span>
-                        </div>
+                <div className="p-2.5 rounded-xl bg-white border border-slate-200/80 shadow-xs flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0 border border-blue-200">
+                        {user?.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}
                     </div>
-
-                    <button
-                        type="button"
-                        onClick={onLogout}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                        title={t('Đăng xuất')}
-                    >
-                        <LogOut className="w-4 h-4" />
-                    </button>
+                    <div className="min-w-0 text-left">
+                        <p className="text-xs font-bold text-slate-800 truncate" title={user?.fullName || t('Người dùng Quản trị')}>
+                            {user?.fullName || t('Người dùng Quản trị')}
+                        </p>
+                        <span
+                            className={`inline-block text-xs font-extrabold uppercase px-1.5 py-0.5 rounded ${
+                                isAdmin
+                                    ? 'bg-purple-100 text-purple-700'
+                                    : isStaff
+                                    ? 'bg-teal-100 text-teal-700'
+                                    : 'bg-slate-100 text-slate-700'
+                            }`}
+                        >
+                            {isAdmin ? t('Quản trị') : isStaff ? t('Nhân viên') : (role || t('Nhân viên'))}
+                        </span>
+                    </div>
                 </div>
             </div>
         </aside>
