@@ -36,6 +36,7 @@ function formatRelativeTime(isoDate: string, lang: 'VI' | 'EN'): string {
 function getNotificationStyle(type: string) {
     switch (type) {
         case 'OVERDUE_ALERT':
+        case 'OVERDUE_START':
             return {
                 icon: AlertTriangle,
                 bg: 'bg-rose-50 text-rose-600 border-rose-200',
@@ -47,11 +48,13 @@ function getNotificationStyle(type: string) {
                 bg: 'bg-emerald-50 text-emerald-600 border-emerald-200',
             };
         case 'CHECK_IN_STORED':
+        case 'STORED_CONFIRM':
             return {
                 icon: Package,
                 bg: 'bg-blue-50 text-blue-600 border-blue-200',
             };
         case 'BOOKING_COMPLETED':
+        case 'COMPLETED':
             return {
                 icon: CheckCircle2,
                 bg: 'bg-teal-50 text-teal-600 border-teal-200',
@@ -61,6 +64,13 @@ function getNotificationStyle(type: string) {
             return {
                 icon: XCircle,
                 bg: 'bg-slate-100 text-slate-600 border-slate-200',
+            };
+        case 'BOOKING_HOLD_15M':
+        case 'CHECKIN_REMINDER':
+        case 'EXPIRY_WARNING':
+            return {
+                icon: Clock,
+                bg: 'bg-amber-50 text-amber-600 border-amber-200',
             };
         case 'WELCOME_SYSTEM':
             return {
@@ -82,12 +92,6 @@ function getNotificationStyle(type: string) {
             return {
                 icon: Ticket,
                 bg: 'bg-purple-50 text-purple-600 border-purple-200',
-            };
-        case 'CHECKIN_REMINDER':
-        case 'EXPIRY_WARNING':
-            return {
-                icon: Clock,
-                bg: 'bg-amber-50 text-amber-600 border-amber-200',
             };
         default:
             return {
