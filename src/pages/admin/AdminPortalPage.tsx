@@ -58,6 +58,7 @@ const VALID_ADMIN_MENUS: ReadonlySet<AdminMenuKey> = new Set<AdminMenuKey>([
     'dashboard',
     'bookings',
     'stations',
+    'pricing',
     'promotions',
     'rbac',
     'users',
@@ -344,8 +345,11 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
                         <AdminBookingsManagementView
                             onNotify={(msg, type) => showToast(msg, type)}
                         />
-                    ) : activeMenu === 'stations' ? (
-                        <StationManagementView />
+                    ) : activeMenu === 'stations' || activeMenu === 'pricing' ? (
+                        <StationManagementView
+                            key={activeMenu}
+                            initialTab={activeMenu === 'pricing' ? 'pricing' : 'info'}
+                        />
 
                     ) : activeMenu === 'promotions' ? (
                         <PromotionVoucherManagementView

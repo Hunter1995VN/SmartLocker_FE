@@ -41,11 +41,21 @@ interface AdminHeaderProps {
     onLogout: () => void;
 }
 
-type OpenDropdown = 'operations' | 'management' | 'finance' | 'user' | 'mobile' | null;
+type OpenDropdown = 'operations' | 'management' | 'security' | 'user' | 'mobile' | null;
 
 const OPERATIONS_KEYS: AdminMenuKey[] = ['reviews', 'stations', 'lockers', 'occupancy', 'devices', 'incidents'];
-const MANAGEMENT_KEYS: AdminMenuKey[] = ['bookings', 'promotions', 'users', 'debt', 'abandoned', 'refund-requests'];
-const FINANCE_KEYS: AdminMenuKey[] = ['reconciliation', 'refunds', 'reports', 'audit'];
+const MANAGEMENT_KEYS: AdminMenuKey[] = [
+    'bookings',
+    'pricing',
+    'promotions',
+    'users',
+    'debt',
+    'reconciliation',
+    'refunds',
+    'abandoned',
+    'refund-requests',
+];
+const SECURITY_KEYS: AdminMenuKey[] = ['audit', 'reports'];
 
 export default function AdminHeader({
     user,
@@ -282,7 +292,7 @@ export default function AdminHeader({
                             </button>
 
                             {openDropdown === 'management' && (
-                                <div className="absolute left-0 top-full mt-2 w-64 bg-white rounded-2xl shadow-xl border border-surface-container py-1.5 z-50">
+                                <div className="absolute left-0 top-full mt-2 w-64 max-h-[calc(100vh-5rem)] overflow-y-auto bg-white rounded-2xl shadow-xl border border-surface-container py-1.5 z-50">
                                     <button
                                         type="button"
                                         onClick={() => selectMenu('bookings')}
@@ -295,8 +305,8 @@ export default function AdminHeader({
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={() => selectMenu('stations')}
-                                        className={dropdownItemClass(false)}
+                                        onClick={() => selectMenu('pricing')}
+                                        className={dropdownItemClass(activeMenu === 'pricing')}
                                     >
                                         <span className="flex items-center gap-2.5">
                                             <DollarSign className="w-4 h-4 text-primary-container shrink-0" />
@@ -338,6 +348,29 @@ export default function AdminHeader({
                                     </button>
                                     <button
                                         type="button"
+                                        onClick={() => selectMenu('reconciliation')}
+                                        className={dropdownItemClass(activeMenu === 'reconciliation')}
+                                    >
+                                        <span className="flex items-center gap-2.5">
+                                            <CreditCard className="w-4 h-4 text-primary-container shrink-0" />
+                                            <span>{t('Đối soát PayOS')}</span>
+                                        </span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => selectMenu('refunds')}
+                                        className={dropdownItemClass(activeMenu === 'refunds')}
+                                    >
+                                        <span className="flex items-center gap-2.5">
+                                            <RotateCcw className="w-4 h-4 text-purple-500 shrink-0" />
+                                            <span>{t('Duyệt hoàn tiền')}</span>
+                                        </span>
+                                        <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase bg-purple-50 text-purple-700 border border-purple-200/80">
+                                            {t('HOÀN TIỀN')}
+                                        </span>
+                                    </button>
+                                    <button
+                                        type="button"
                                         onClick={() => selectMenu('abandoned')}
                                         className={dropdownItemClass(activeMenu === 'abandoned')}
                                     >
@@ -363,46 +396,33 @@ export default function AdminHeader({
                             )}
                         </div>
 
-                        {/* Finance & Security Logs Dropdown */}
+                        {/* Security & Logs Dropdown (exact original left-sidebar group) */}
                         <div className="relative">
                             <button
                                 type="button"
-                                onClick={() => toggleDropdown('finance')}
-                                aria-expanded={openDropdown === 'finance'}
-                                className={navTriggerClass(isGroupActive(FINANCE_KEYS) || openDropdown === 'finance')}
+                                onClick={() => toggleDropdown('security')}
+                                aria-expanded={openDropdown === 'security'}
+                                className={navTriggerClass(isGroupActive(SECURITY_KEYS) || openDropdown === 'security')}
                             >
-                                <BarChart3 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                                <span className="xl:hidden">{t('Tài chính')}</span>
-                                <span className="hidden xl:inline">{t('Tài chính & Nhật ký')}</span>
+                                <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                <span className="xl:hidden">{t('Bảo mật')}</span>
+                                <span className="hidden xl:inline">{t('Bảo mật & Nhật ký')}</span>
                                 <ChevronDown
-                                    className={`w-3.5 h-3.5 transition-transform ${openDropdown === 'finance' ? 'rotate-180' : ''}`}
+                                    className={`w-3.5 h-3.5 transition-transform ${openDropdown === 'security' ? 'rotate-180' : ''}`}
                                     aria-hidden="true"
                                 />
                             </button>
 
-                            {openDropdown === 'finance' && (
+                            {openDropdown === 'security' && (
                                 <div className="absolute left-0 top-full mt-2 w-64 bg-white rounded-2xl shadow-xl border border-surface-container py-1.5 z-50">
                                     <button
                                         type="button"
-                                        onClick={() => selectMenu('reconciliation')}
-                                        className={dropdownItemClass(activeMenu === 'reconciliation')}
+                                        onClick={() => selectMenu('audit')}
+                                        className={dropdownItemClass(activeMenu === 'audit')}
                                     >
                                         <span className="flex items-center gap-2.5">
-                                            <CreditCard className="w-4 h-4 text-primary-container shrink-0" />
-                                            <span>{t('Đối soát PayOS')}</span>
-                                        </span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => selectMenu('refunds')}
-                                        className={dropdownItemClass(activeMenu === 'refunds')}
-                                    >
-                                        <span className="flex items-center gap-2.5">
-                                            <RotateCcw className="w-4 h-4 text-purple-500 shrink-0" />
-                                            <span>{t('Duyệt hoàn tiền')}</span>
-                                        </span>
-                                        <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase bg-purple-50 text-purple-700 border border-purple-200/80">
-                                            {t('HOÀN TIỀN')}
+                                            <FileText className="w-4 h-4 text-primary-container shrink-0" />
+                                            <span>{t('Nhật ký hệ thống')}</span>
                                         </span>
                                     </button>
                                     <button
@@ -416,16 +436,6 @@ export default function AdminHeader({
                                         </span>
                                         <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase bg-indigo-50 text-indigo-700 border border-indigo-200/80">
                                             {t('BÁO CÁO')}
-                                        </span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => selectMenu('audit')}
-                                        className={dropdownItemClass(activeMenu === 'audit')}
-                                    >
-                                        <span className="flex items-center gap-2.5">
-                                            <FileText className="w-4 h-4 text-primary-container shrink-0" />
-                                            <span>{t('Nhật ký hệ thống')}</span>
                                         </span>
                                     </button>
                                 </div>
@@ -694,6 +704,16 @@ export default function AdminHeader({
                             </button>
                             <button
                                 type="button"
+                                onClick={() => selectMenu('pricing')}
+                                className={`rounded-xl ${dropdownItemClass(activeMenu === 'pricing')}`}
+                            >
+                                <span className="flex items-center gap-2.5">
+                                    <DollarSign className="w-4 h-4 text-primary-container" />
+                                    <span>{t('Bảng giá & Phụ phí')}</span>
+                                </span>
+                            </button>
+                            <button
+                                type="button"
                                 onClick={() => selectMenu('promotions')}
                                 className={`rounded-xl ${dropdownItemClass(activeMenu === 'promotions')}`}
                             >
@@ -724,6 +744,26 @@ export default function AdminHeader({
                             </button>
                             <button
                                 type="button"
+                                onClick={() => selectMenu('reconciliation')}
+                                className={`rounded-xl ${dropdownItemClass(activeMenu === 'reconciliation')}`}
+                            >
+                                <span className="flex items-center gap-2.5">
+                                    <CreditCard className="w-4 h-4 text-primary-container" />
+                                    <span>{t('Đối soát PayOS')}</span>
+                                </span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => selectMenu('refunds')}
+                                className={`rounded-xl ${dropdownItemClass(activeMenu === 'refunds')}`}
+                            >
+                                <span className="flex items-center gap-2.5">
+                                    <RotateCcw className="w-4 h-4 text-purple-500" />
+                                    <span>{t('Duyệt hoàn tiền')}</span>
+                                </span>
+                            </button>
+                            <button
+                                type="button"
                                 onClick={() => selectMenu('abandoned')}
                                 className={`rounded-xl ${dropdownItemClass(activeMenu === 'abandoned')}`}
                             >
@@ -747,27 +787,17 @@ export default function AdminHeader({
 
                     <div>
                         <p className="px-2 text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-                            {t('Tài chính & Nhật ký')}
+                            {t('Bảo mật & Nhật ký')}
                         </p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
                             <button
                                 type="button"
-                                onClick={() => selectMenu('reconciliation')}
-                                className={`rounded-xl ${dropdownItemClass(activeMenu === 'reconciliation')}`}
+                                onClick={() => selectMenu('audit')}
+                                className={`rounded-xl ${dropdownItemClass(activeMenu === 'audit')}`}
                             >
                                 <span className="flex items-center gap-2.5">
-                                    <CreditCard className="w-4 h-4 text-primary-container" />
-                                    <span>{t('Đối soát PayOS')}</span>
-                                </span>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => selectMenu('refunds')}
-                                className={`rounded-xl ${dropdownItemClass(activeMenu === 'refunds')}`}
-                            >
-                                <span className="flex items-center gap-2.5">
-                                    <RotateCcw className="w-4 h-4 text-purple-500" />
-                                    <span>{t('Duyệt hoàn tiền')}</span>
+                                    <FileText className="w-4 h-4 text-primary-container" />
+                                    <span>{t('Nhật ký hệ thống')}</span>
                                 </span>
                             </button>
                             <button
@@ -778,16 +808,6 @@ export default function AdminHeader({
                                 <span className="flex items-center gap-2.5">
                                     <BarChart3 className="w-4 h-4 text-indigo-500" />
                                     <span>{t('Báo cáo tài chính')}</span>
-                                </span>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => selectMenu('audit')}
-                                className={`rounded-xl ${dropdownItemClass(activeMenu === 'audit')}`}
-                            >
-                                <span className="flex items-center gap-2.5">
-                                    <FileText className="w-4 h-4 text-primary-container" />
-                                    <span>{t('Nhật ký hệ thống')}</span>
                                 </span>
                             </button>
                         </div>

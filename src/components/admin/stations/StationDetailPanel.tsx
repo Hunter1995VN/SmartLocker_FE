@@ -27,6 +27,7 @@ import StationHardwareTab from './StationHardwareTab';
 interface StationDetailPanelProps {
     station: StationAdminDetailDto | null;
     isLoading: boolean;
+    initialTab?: 'info' | 'lockers' | 'pricing' | 'hardware';
     onUpdateStation: (req: UpdateStationRequest) => Promise<boolean>;
     onDeleteRequest: () => void;
     onRefreshStation: () => void;
@@ -37,6 +38,7 @@ interface StationDetailPanelProps {
 export default function StationDetailPanel({
     station,
     isLoading,
+    initialTab = 'info',
     onUpdateStation,
     onDeleteRequest,
     onRefreshStation,
@@ -44,7 +46,7 @@ export default function StationDetailPanel({
     onShowToast,
 }: StationDetailPanelProps) {
     const t = useT();
-    const [activeTab, setActiveTab] = useState<'info' | 'lockers' | 'pricing' | 'hardware'>('info');
+    const [activeTab, setActiveTab] = useState<'info' | 'lockers' | 'pricing' | 'hardware'>(initialTab);
 
     if (isLoading) {
         return (
