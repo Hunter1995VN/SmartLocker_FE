@@ -881,7 +881,9 @@
 .dark .text-orange-600 {
   color: #fb923c;
 }
-.dark .text-orange-700 {
+.dark .text-orange-700,
+.dark .text-orange-800,
+.dark .text-orange-900 {
   color: #fdba74;
 }
 .dark .text-amber-900\/90 {
@@ -896,7 +898,8 @@
 }
 .dark .text-blue-700,
 .dark .text-blue-800,
-.dark .text-blue-900 {
+.dark .text-blue-900,
+.dark .text-blue-950 {
   color: #93c5fd;
 }
 .dark .text-emerald-600 {
@@ -904,7 +907,8 @@
 }
 .dark .text-emerald-700,
 .dark .text-emerald-800,
-.dark .text-emerald-900 {
+.dark .text-emerald-900,
+.dark .text-emerald-950 {
   color: #6ee7b7;
 }
 .dark .text-amber-600 {
@@ -925,9 +929,11 @@
 .dark .text-rose-700,
 .dark .text-rose-800,
 .dark .text-rose-900,
+.dark .text-rose-950,
 .dark .text-red-700,
 .dark .text-red-800,
-.dark .text-red-900 {
+.dark .text-red-900,
+.dark .text-red-950 {
   color: #fda4af;
 }
 .dark .text-indigo-600 {
@@ -935,12 +941,14 @@
 }
 .dark .text-indigo-700,
 .dark .text-indigo-800,
-.dark .text-indigo-900 {
+.dark .text-indigo-900,
+.dark .text-indigo-950 {
   color: #a5b4fc;
 }
 .dark .text-purple-700,
 .dark .text-purple-800,
-.dark .text-purple-900 {
+.dark .text-purple-900,
+.dark .text-purple-950 {
   color: #d8b4fe;
 }
 .dark .text-sky-700,
