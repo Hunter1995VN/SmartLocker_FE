@@ -1206,6 +1206,11 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                           });
                         } else {
                           setApiError(res.message || t('Không thể tạo đơn đặt tủ. Vui lòng thử lại.'));
+                          if (currentStation.id) {
+                            void getStationById(currentStation.id, start.toISOString(), end.toISOString())
+                              .then((fresh) => { if (fresh) setStationDetail(fresh); })
+                              .catch(() => {});
+                          }
                         }
                       } catch (error: any) {
                         let errorMsg = t('Lỗi kết nối máy chủ. Vui lòng thử lại.');
@@ -1223,6 +1228,12 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                           errorMsg = error.message;
                         }
                         setApiError(errorMsg);
+                        if (currentStation.id) {
+                          const { start, end } = getBookingDates();
+                          void getStationById(currentStation.id, start.toISOString(), end.toISOString())
+                            .then((fresh) => { if (fresh) setStationDetail(fresh); })
+                            .catch(() => {});
+                        }
                       } finally {
                         setIsSubmitting(false);
                       }
