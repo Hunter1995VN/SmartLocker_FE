@@ -5,6 +5,7 @@ import { stationReviewService } from '../../../api/stationReviewService';
 import type { AdminReview, ReviewFilter, ReviewPage, ReviewReport } from '../../../api/stationReviewService';
 import ReviewCriteria from '../../booking/ReviewCriteria';
 import ReviewStars from '../../booking/ReviewStars';
+import StationRatingSummary from '../incidents/StationRatingSummary';
 import { useLanguage, useT } from '../../../i18n';
 
 const filters: { id: ReviewFilter; label: string }[] = [
@@ -191,10 +192,17 @@ export default function ReviewManagementView() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 id="manage-reviews-title" className="text-2xl font-extrabold tracking-tight">{t('Quản lý đánh giá')}</h1>
-          <p className="mt-1 text-sm text-slate-600">{t('Xem đánh giá sau khi khách lấy đồ và xử lý báo cáo từ người dùng.')}</p>
+          <p className="mt-1 text-sm text-slate-600">{t('Theo dõi điểm sao theo từng trạm, xem đánh giá sau khi khách lấy đồ và xử lý báo cáo từ người dùng.')}</p>
         </div>
         <button type="button" className={control} onClick={refresh} disabled={loading || busy !== null}><RefreshCw className="h-4 w-4" aria-hidden="true" />{t('Tải lại')}</button>
       </header>
+
+      <StationRatingSummary
+        embedded
+        externalRefreshSignal={retry}
+        selectedStationName={stationFilter === 'ALL' ? undefined : stationFilter}
+        onSelectStation={name => setStationFilter(name ?? 'ALL')}
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('Lọc đánh giá')}>
