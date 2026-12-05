@@ -41,6 +41,7 @@ export type AdminMenuKey =
     | 'abandoned'
     | 'reconciliation'
     | 'refunds'
+    | 'refund-requests'
     | 'reports'
     | 'audit';
 
@@ -360,15 +361,26 @@ export default function AdminSidebar({
                             </button>
                             <button
                                 type="button"
-                                onClick={() => onSelectMenu?.('refunds')}
-                                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl transition cursor-pointer text-left ${
-                                    activeMenu === 'refunds'
+                                onClick={() => onSelectMenu?.('refund-requests')}
+                                className={`w-full flex items-center justify-between px-3 py-2 rounded-xl transition cursor-pointer text-left ${
+                                    activeMenu === 'refund-requests'
                                         ? 'bg-blue-600 text-white font-semibold shadow-sm shadow-blue-600/30'
                                         : 'text-slate-600 hover:bg-slate-50'
                                 }`}
                             >
-                                <CreditCard className={`w-4 h-4 ${activeMenu === 'refunds' ? 'text-white' : 'text-slate-500'}`} />
-                                <span>Yêu cầu hoàn tiền</span>
+                                <span className="flex items-center gap-2.5">
+                                    <CreditCard className={`w-4 h-4 ${activeMenu === 'refund-requests' ? 'text-white' : 'text-emerald-500'}`} />
+                                    <span>Yêu cầu hoàn tiền</span>
+                                </span>
+                                <span
+                                    className={`px-1.5 py-0.2 rounded text-xs font-extrabold uppercase ${
+                                        activeMenu === 'refund-requests'
+                                            ? 'bg-white/20 text-white'
+                                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
+                                    }`}
+                                >
+                                    HỦY ĐƠN
+                                </span>
                             </button>
                         </div>
                     </div>
