@@ -176,14 +176,18 @@ export default function EmergencyIncidentListView({
                 // Tải toàn bộ danh sách để đồng bộ chính xác số lượng badge và các tab lọc client-side
                 const res = await adminIncidentService.getIncidents();
                 if (res.success && Array.isArray(res.data)) {
-                    setIncidents(res.data);
-                    const openCount = res.data.filter((i) =>
+                    // Loại bỏ phiếu gương tìm đồ thất lạc (LF-...) — xử lý riêng ở tab Tìm đồ thất lạc
+                    const emergencyOnly = res.data.filter(
+                        (i) => !i.incidentCode?.toUpperCase().startsWith('LF-')
+                    );
+                    setIncidents(emergencyOnly);
+                    const openCount = emergencyOnly.filter((i) =>
                         ['OPEN', 'IN_PROGRESS'].includes((i.status || '').toUpperCase())
                     ).length;
                     onOpenCountChangeRef.current?.(openCount);
                     setSelected((prev) => {
                         if (!prev) return null;
-                        const updated = res.data.find((i) => i.id === prev.id);
+                        const updated = emergencyOnly.find((i) => i.id === prev.id);
                         return updated ?? prev;
                     });
                 } else {
