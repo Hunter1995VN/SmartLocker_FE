@@ -392,7 +392,7 @@ export default function KioskPage() {
     }
     const rejection = (serverMessage?: string) =>
       qrHint?.expiresAt !== undefined && qrHint.expiresAt <= Date.now() ? x('qrExpired')
-        : lang === 'VI' ? (serverMessage || x('authError')) : x('authError');
+        : (serverMessage || x('authError'));
 
     setLoading(true);
     setErrorMessage('');
@@ -950,7 +950,18 @@ export default function KioskPage() {
             )}
 
             {authMethod === 'ACCESS_CODE' && (
-              <div key="pin" className="kiosk-enter space-y-4">
+              <div
+                key="pin"
+                className="kiosk-enter space-y-4"
+                onPaste={(e) => {
+                  const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 8);
+                  if (pasted) {
+                    e.preventDefault();
+                    setAccessCode(pasted);
+                    setErrorMessage('');
+                  }
+                }}
+              >
                 <div className="flex items-center justify-center gap-1.5 font-mono" aria-live="polite" aria-label={`${accessCode.length}/8`}>
                   {Array.from({ length: 8 }).map((_, idx) => {
                     const char = accessCode[idx];
