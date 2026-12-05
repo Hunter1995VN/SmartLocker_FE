@@ -23,6 +23,7 @@ import adminAuditService from '../../../api/adminAuditService';
 import type { AuditLogItemDto, AuditLogQueryResponse } from '../../../api/adminAuditService';
 import ModalOverlay from '../../ui/ModalOverlay';
 import Pagination, { usePagination } from '../Pagination';
+import { useLanguage, useT } from '../../../i18n';
 
 const FALLBACK_AUDIT_LOGS: AuditLogItemDto[] = [
     {
@@ -106,6 +107,8 @@ const FALLBACK_AUDIT_LOGS: AuditLogItemDto[] = [
 ];
 
 export default function AuditLogView() {
+    const t = useT();
+    const { lang } = useLanguage();
     const [data, setData] = useState<AuditLogQueryResponse | null>(null);
     const [logs, setLogs] = useState<AuditLogItemDto[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -178,7 +181,7 @@ export default function AuditLogView() {
         const headers = ['ID', 'ThoiGian', 'NguoiThucHien', 'Email', 'VaiTro', 'HanhDong', 'DoiTuong', 'MaDoiTuong', 'IP', 'ChiTiet'];
         const rows = filteredLogs.map((l) => [
             l.id,
-            new Date(l.createdAt).toLocaleString('vi-VN'),
+            new Date(l.createdAt).toLocaleString(lang === 'EN' ? 'en-US' : 'vi-VN'),
             `"${(l.userName || '').replace(/"/g, '""')}"`,
             l.userEmail,
             l.userRole,
@@ -214,14 +217,14 @@ export default function AuditLogView() {
                     <div>
                         <div className="flex items-center gap-2 flex-wrap">
                             <h1 className="text-lg font-extrabold text-slate-900">
-                                Nhật Ký Truy Vết Hệ Thống (Nhật ký kiểm tra)
+                                {t('Nhật Ký Truy Vết Hệ Thống (Nhật ký kiểm tra)')}
                             </h1>
                             <span className="px-2 py-0.5 text-xs font-bold uppercase tracking-wider rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                BẢN GHI BẤT BIẾN
+                                {t('BẢN GHI BẤT BIẾN')}
                             </span>
                         </div>
                         <p className="text-xs text-slate-500 mt-0.5">
-                            Ghi vết bất biến toàn bộ thao tác: Mở tủ khẩn cấp, Duyệt xử lý đồ quá hạn 72h, Tạm khóa nợ cước, Cấu hình giá và Đối soát cổng PayOS.
+                            {t('Ghi vết bất biến toàn bộ thao tác: Mở tủ khẩn cấp, Duyệt xử lý đồ quá hạn 72h, Tạm khóa nợ cước, Cấu hình giá và Đối soát cổng PayOS.')}
                         </p>
                     </div>
                 </div>
@@ -233,7 +236,7 @@ export default function AuditLogView() {
                         className="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-2 transition cursor-pointer"
                     >
                         <Download className="w-3.5 h-3.5 text-slate-500" />
-                        <span>Xuất CSV</span>
+                        <span>{t('Xuất CSV')}</span>
                     </button>
                     <button
                         type="button"
@@ -241,7 +244,7 @@ export default function AuditLogView() {
                         className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-2 shadow-xs transition cursor-pointer"
                     >
                         <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-                        <span>Làm mới</span>
+                        <span>{t('Làm mới')}</span>
                     </button>
                 </div>
             </div>
@@ -250,10 +253,10 @@ export default function AuditLogView() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 shadow-xs flex items-center justify-between">
                     <div>
-                        <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Tổng Bản Ghi Truy Vết</p>
+                        <p className="text-xs font-bold uppercase tracking-wider text-slate-500">{t('Tổng Bản Ghi Truy Vết')}</p>
                         <p className="text-xl font-extrabold text-slate-900 mt-0.5">{totalLogs}</p>
                         <span className="inline-flex items-center gap-1 text-xs text-emerald-600 font-semibold mt-0.5">
-                            <Lock className="w-3 h-3" /> Chống chỉnh sửa (Append-Only)
+                            <Lock className="w-3 h-3" /> {t('Chống chỉnh sửa (Append-Only)')}
                         </span>
                     </div>
                     <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
@@ -263,9 +266,9 @@ export default function AuditLogView() {
 
                 <div className="bg-white rounded-2xl border border-rose-200/80 p-3.5 shadow-xs flex items-center justify-between">
                     <div>
-                        <p className="text-xs font-bold uppercase tracking-wider text-rose-500">Lệnh Mở Tủ Khẩn Cấp</p>
+                        <p className="text-xs font-bold uppercase tracking-wider text-rose-500">{t('Lệnh Mở Tủ Khẩn Cấp')}</p>
                         <p className="text-xl font-extrabold text-rose-600 mt-0.5">{unlockLogs}</p>
-                        <span className="text-xs text-slate-500 mt-0.5 block">100% có lý do xác thực Audit</span>
+                        <span className="text-xs text-slate-500 mt-0.5 block">{t('100% có lý do xác thực Audit')}</span>
                     </div>
                     <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
                         <Unlock className="w-4 h-4" />
@@ -274,9 +277,9 @@ export default function AuditLogView() {
 
                 <div className="bg-white rounded-2xl border border-amber-200/80 p-3.5 shadow-xs flex items-center justify-between">
                     <div>
-                        <p className="text-xs font-bold uppercase tracking-wider text-amber-600">Hành Lý Lưu Kho 72h</p>
+                        <p className="text-xs font-bold uppercase tracking-wider text-amber-600">{t('Hành Lý Lưu Kho 72h')}</p>
                         <p className="text-xl font-extrabold text-amber-600 mt-0.5">{abandonedLogs}</p>
-                        <span className="text-xs text-slate-500 mt-0.5 block">Kiểm soát chéo Quy tắc 4 mắt</span>
+                        <span className="text-xs text-slate-500 mt-0.5 block">{t('Kiểm soát chéo Quy tắc 4 mắt')}</span>
                     </div>
                     <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
                         <PackageX className="w-4 h-4" />
@@ -285,9 +288,9 @@ export default function AuditLogView() {
 
                 <div className="bg-white rounded-2xl border border-blue-200/80 p-3.5 shadow-xs flex items-center justify-between">
                     <div>
-                        <p className="text-xs font-bold uppercase tracking-wider text-blue-600">Chính Sách & Đối Soát</p>
+                        <p className="text-xs font-bold uppercase tracking-wider text-blue-600">{t('Chính Sách & Đối Soát')}</p>
                         <p className="text-xl font-extrabold text-blue-600 mt-0.5">{policyLogs}</p>
-                        <span className="text-xs text-slate-500 mt-0.5 block">Biểu giá, hoàn hủy & PayOS</span>
+                        <span className="text-xs text-slate-500 mt-0.5 block">{t('Biểu giá, hoàn hủy & PayOS')}</span>
                     </div>
                     <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                         <Sliders className="w-4 h-4" />
@@ -303,7 +306,7 @@ export default function AuditLogView() {
                         type="text"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Tìm theo mã hành động, email, mã tủ, biên bản hoặc nội dung..."
+                        placeholder={t('Tìm theo mã hành động, email, mã tủ, biên bản hoặc nội dung...')}
                         className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     />
                 </div>
@@ -314,14 +317,14 @@ export default function AuditLogView() {
                         onChange={(e) => setActionFilter(e.target.value)}
                         className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 focus:outline-none"
                     >
-                        <option value="ALL">Tất cả loại hành động</option>
-                        <option value="UNLOCK">Mở khóa tủ khẩn cấp</option>
-                        <option value="ABANDONED">Biên bản hành lý lưu kho 72h</option>
-                        <option value="HANDOVER">Bàn giao đồ thất lạc</option>
-                        <option value="PRICING">Cấu hình biểu giá & hoàn hủy</option>
-                        <option value="DEBT">Quản lý & Chặn nợ cước</option>
-                        <option value="RECONCIL">Đối soát tài chính PayOS</option>
-                        <option value="INCIDENT">Xử lý sự cố trạm</option>
+                        <option value="ALL">{t('Tất cả loại hành động')}</option>
+                        <option value="UNLOCK">{t('Mở khóa tủ khẩn cấp')}</option>
+                        <option value="ABANDONED">{t('Biên bản hành lý lưu kho 72h')}</option>
+                        <option value="HANDOVER">{t('Bàn giao đồ thất lạc')}</option>
+                        <option value="PRICING">{t('Cấu hình biểu giá & hoàn hủy')}</option>
+                        <option value="DEBT">{t('Quản lý & Chặn nợ cước')}</option>
+                        <option value="RECONCIL">{t('Đối soát tài chính PayOS')}</option>
+                        <option value="INCIDENT">{t('Xử lý sự cố trạm')}</option>
                     </select>
 
                     <select
@@ -329,13 +332,13 @@ export default function AuditLogView() {
                         onChange={(e) => setEntityFilter(e.target.value)}
                         className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 focus:outline-none"
                     >
-                        <option value="ALL">Mọi đối tượng (Entity)</option>
-                        <option value="Locker">Ô tủ (Locker)</option>
-                        <option value="SecurityIncident">Sự cố (SecurityIncident)</option>
-                        <option value="AbandonedPropertyRecord">Hành lý lưu kho (AbandonedProperty)</option>
-                        <option value="PricingPolicy">Chính sách giá (PricingPolicy)</option>
-                        <option value="User">Tài khoản (User)</option>
-                        <option value="Payment">Giao dịch (Payment)</option>
+                        <option value="ALL">{t('Mọi đối tượng (Entity)')}</option>
+                        <option value="Locker">{t('Ô tủ (Locker)')}</option>
+                        <option value="SecurityIncident">{t('Sự cố (SecurityIncident)')}</option>
+                        <option value="AbandonedPropertyRecord">{t('Hành lý lưu kho (AbandonedProperty)')}</option>
+                        <option value="PricingPolicy">{t('Chính sách giá (PricingPolicy)')}</option>
+                        <option value="User">{t('Tài khoản (User)')}</option>
+                        <option value="Payment">{t('Giao dịch (Payment)')}</option>
                     </select>
 
                     <select
@@ -343,7 +346,7 @@ export default function AuditLogView() {
                         onChange={(e) => setRoleFilter(e.target.value)}
                         className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 focus:outline-none"
                     >
-                        <option value="ALL">Mọi vai trò</option>
+                        <option value="ALL">{t('Mọi vai trò')}</option>
                         <option value="ADMIN">ADMIN</option>
                         <option value="STAFF">STAFF</option>
                     </select>
@@ -356,25 +359,25 @@ export default function AuditLogView() {
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="bg-slate-50/90 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
-                                <th className="py-3 px-4">Mã Log / Thời gian</th>
-                                <th className="py-3 px-4">Người thực hiện</th>
-                                <th className="py-3 px-4">Hành động</th>
-                                <th className="py-3 px-4">Đối tượng tác động</th>
-                                <th className="py-3 px-4">Nội dung chi tiết</th>
-                                <th className="py-3 px-4 text-right">Chi tiết</th>
+                                <th className="py-3 px-4">{t('Mã Log / Thời gian')}</th>
+                                <th className="py-3 px-4">{t('Người thực hiện')}</th>
+                                <th className="py-3 px-4">{t('Hành động')}</th>
+                                <th className="py-3 px-4">{t('Đối tượng tác động')}</th>
+                                <th className="py-3 px-4">{t('Nội dung chi tiết')}</th>
+                                <th className="py-3 px-4 text-right">{t('Chi tiết')}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 text-xs">
                             {isLoading ? (
                                 <tr>
                                     <td colSpan={6} className="py-12 text-center text-slate-500">
-                                        Đang tải nhật ký truy vết từ cơ sở dữ liệu...
+                                        {t('Đang tải nhật ký truy vết từ cơ sở dữ liệu...')}
                                     </td>
                                 </tr>
                             ) : filteredLogs.length === 0 ? (
                                 <tr>
                                     <td colSpan={6} className="py-12 text-center text-slate-500">
-                                        Không tìm thấy bản ghi Audit Log nào khớp với bộ lọc hiện tại.
+                                        {t('Không tìm thấy bản ghi Audit Log nào khớp với bộ lọc hiện tại.')}
                                     </td>
                                 </tr>
                             ) : (
@@ -388,7 +391,7 @@ export default function AuditLogView() {
                                             <div className="font-mono font-bold text-slate-800">#{log.id}</div>
                                             <div className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
                                                 <Clock className="w-3 h-3" />
-                                                {new Date(log.createdAt).toLocaleString('vi-VN')}
+                                                {new Date(log.createdAt).toLocaleString(lang === 'EN' ? 'en-US' : 'vi-VN')}
                                             </div>
                                         </td>
 
@@ -427,7 +430,7 @@ export default function AuditLogView() {
 
                                         <td className="py-3.5 px-4 max-w-md">
                                             <p className="text-slate-700 line-clamp-2 leading-relaxed">
-                                                {log.details || 'Không có mô tả chi tiết'}
+                                                {log.details || t('Không có mô tả chi tiết')}
                                             </p>
                                         </td>
 
@@ -441,7 +444,7 @@ export default function AuditLogView() {
                                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-600 font-semibold text-xs transition cursor-pointer"
                                             >
                                                 <Eye className="w-3.5 h-3.5" />
-                                                <span>Xem</span>
+                                                <span>{t('Xem')}</span>
                                             </button>
                                         </td>
                                     </tr>
@@ -464,10 +467,10 @@ export default function AuditLogView() {
                                 <UserCheck className="w-5 h-5 text-emerald-400" />
                                 <div>
                                     <h3 className="text-sm font-extrabold">
-                                        Chi Tiết Bản Ghi Truy Vết #{selectedLog.id}
+                                        {t('Chi Tiết Bản Ghi Truy Vết #{id}', { id: selectedLog.id })}
                                     </h3>
                                     <p className="text-xs text-slate-500">
-                                        Bản ghi an ninh bất biến (Immutable Record)
+                                        {t('Bản ghi an ninh bất biến (Immutable Record)')}
                                     </p>
                                 </div>
                             </div>
@@ -483,24 +486,24 @@ export default function AuditLogView() {
                         <div className="p-4 sm:p-5 space-y-4 text-xs">
                             <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
                                 <div>
-                                    <p className="text-xs font-bold uppercase text-slate-500">Hành động</p>
+                                    <p className="text-xs font-bold uppercase text-slate-500">{t('Hành động')}</p>
                                     <p className="font-mono font-bold text-slate-900 mt-0.5">{selectedLog.action}</p>
                                 </div>
                                 <div>
-                                    <p className="text-xs font-bold uppercase text-slate-500">Thời điểm ghi nhận</p>
+                                    <p className="text-xs font-bold uppercase text-slate-500">{t('Thời điểm ghi nhận')}</p>
                                     <p className="font-semibold text-slate-800 mt-0.5">
-                                        {new Date(selectedLog.createdAt).toLocaleString('vi-VN')}
+                                        {new Date(selectedLog.createdAt).toLocaleString(lang === 'EN' ? 'en-US' : 'vi-VN')}
                                     </p>
                                 </div>
                                 <div>
-                                    <p className="text-xs font-bold uppercase text-slate-500">Người thực hiện</p>
+                                    <p className="text-xs font-bold uppercase text-slate-500">{t('Người thực hiện')}</p>
                                     <p className="font-bold text-slate-800 mt-0.5">
                                         {selectedLog.userName} ({selectedLog.userRole})
                                     </p>
                                     <p className="text-xs text-slate-500">{selectedLog.userEmail}</p>
                                 </div>
                                 <div>
-                                    <p className="text-xs font-bold uppercase text-slate-500">Đối tượng & Địa chỉ IP</p>
+                                    <p className="text-xs font-bold uppercase text-slate-500">{t('Đối tượng & Địa chỉ IP')}</p>
                                     <p className="font-semibold text-slate-800 mt-0.5">
                                         {selectedLog.targetEntity} · {selectedLog.targetId || 'N/A'}
                                     </p>
@@ -510,23 +513,23 @@ export default function AuditLogView() {
 
                             <div>
                                 <p className="text-xs font-bold uppercase text-slate-500 mb-1.5">
-                                    Nội dung chi tiết & Lý do Audit
+                                    {t('Nội dung chi tiết & Lý do Audit')}
                                 </p>
                                 <div className="p-3.5 rounded-xl bg-slate-900 text-emerald-300 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words">
-                                    {selectedLog.details || 'Không có dữ liệu chi tiết'}
+                                    {selectedLog.details || t('Không có dữ liệu chi tiết')}
                                 </div>
                             </div>
 
                             <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                                 <span className="inline-flex items-center gap-1.5 text-xs text-emerald-700 font-semibold">
-                                    <CheckCircle2 className="w-4 h-4" /> Đã xác thực toàn vẹn chữ ký nhật ký
+                                    <CheckCircle2 className="w-4 h-4" /> {t('Đã xác thực toàn vẹn chữ ký nhật ký')}
                                 </span>
                                 <button
                                     type="button"
                                     onClick={() => setSelectedLog(null)}
                                     className="px-4 py-2 rounded-xl bg-slate-900 text-white font-semibold text-xs hover:bg-slate-800 transition cursor-pointer"
                                 >
-                                    Đóng
+                                    {t('Đóng')}
                                 </button>
                             </div>
                         </div>

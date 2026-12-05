@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Star, RefreshCw, AlertCircle } from 'lucide-react';
 import apiClient from '../../../api/client';
 import Pagination, { usePagination } from '../Pagination';
+import { useT } from '../../../i18n';
 
 interface Rating {
   stationId: string;
@@ -31,6 +32,7 @@ export default function StationRatingSummary({
   onSummaryLoaded,
   onRefreshingChange,
 }: StationRatingSummaryProps) {
+  const t = useT();
   const [ratings, setRatings] = useState<Rating[] | null>(null);
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -58,11 +60,11 @@ export default function StationRatingSummary({
       setRatings(data);
       setMessage('');
     } catch {
-      setMessage('Không tải được điểm đánh giá trạm.');
+      setMessage(t('Không tải được điểm đánh giá trạm.'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
@@ -99,7 +101,7 @@ export default function StationRatingSummary({
   return (
     <section
       className="bg-surface-container-lowest rounded-2xl border border-outline-soft shadow-xs p-4 sm:p-5 space-y-4"
-      aria-label="Đánh giá chất lượng trạm"
+      aria-label={t('Đánh giá chất lượng trạm')}
     >
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -108,10 +110,10 @@ export default function StationRatingSummary({
           </span>
           <div className="min-w-0">
             <h2 className="text-base font-extrabold text-on-surface tracking-tight">
-              Đánh giá chất lượng trạm
+              {t('Đánh giá chất lượng trạm')}
             </h2>
             <p className="text-xs text-on-surface-muted">
-              Điểm sao khách chấm sau khi lấy đồ. Trạm điểm thấp xếp trước để ưu tiên kiểm tra.
+              {t('Điểm sao khách chấm sau khi lấy đồ. Trạm điểm thấp xếp trước để ưu tiên kiểm tra.')}
             </p>
           </div>
         </div>
@@ -123,7 +125,7 @@ export default function StationRatingSummary({
                 {overall.toFixed(1)}
               </span>
               <span className="text-xs font-semibold text-on-surface-muted tabular-nums">
-                / 5 · {total} lượt · {sorted.length} trạm
+                {t('/ 5 · {total} lượt · {stations} trạm', { total, stations: sorted.length })}
               </span>
             </div>
           )}
@@ -136,7 +138,7 @@ export default function StationRatingSummary({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant shadow-xs text-xs font-semibold text-on-surface-variant hover:bg-surface-container-low transition disabled:opacity-50 cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} />
-              Tải lại
+              {t('Tải lại')}
             </button>
           )}
         </div>
@@ -155,7 +157,7 @@ export default function StationRatingSummary({
         <div role="status" className="h-20 rounded-xl bg-surface-container-low animate-pulse motion-reduce:animate-none" />
       )}
       {ratings?.length === 0 && (
-        <p className="py-8 text-center text-xs text-on-surface-muted">Chưa có đánh giá nào được gửi.</p>
+        <p className="py-8 text-center text-xs text-on-surface-muted">{t('Chưa có đánh giá nào được gửi.')}</p>
       )}
 
       {!!sorted.length && (
@@ -184,7 +186,7 @@ export default function StationRatingSummary({
                   {item.average.toFixed(1)}
                 </span>
                 <span className="shrink-0 w-16 text-right text-xs text-on-surface-muted tabular-nums">
-                  {item.count} lượt
+                  {t('{count} lượt', { count: item.count })}
                 </span>
               </li>
             ))}

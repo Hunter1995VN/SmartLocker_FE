@@ -20,6 +20,7 @@ import type {
     ConfirmManualRefundDisbursementRequest,
 } from '../../../api/adminManualRefundService';
 import ModalOverlay from '../../ui/ModalOverlay';
+import { useT } from '../../../i18n';
 
 interface ReviewManualRefundModalProps {
     item: ManualRefundItemDto | null;
@@ -59,6 +60,7 @@ export default function ReviewManualRefundModal({
     onReject,
     onConfirmDisbursement,
 }: ReviewManualRefundModalProps) {
+    const t = useT();
     const [approvedAmount, setApprovedAmount] = useState<number>(0);
     const [decisionNote, setDecisionNote] = useState('');
     const [disburseImmediately, setDisburseImmediately] = useState(true);
@@ -78,13 +80,13 @@ export default function ReviewManualRefundModal({
         setApprovedAmount(item.approvedAmount ?? item.requestedAmount);
         setDecisionNote(
             item.adminDecisionNote ||
-                'Đã đối chiếu log giao dịch PayOS & biên bản sự cố hiện trường, đủ điều kiện hoàn ngoại lệ.'
+                t('Đã đối chiếu log giao dịch PayOS & biên bản sự cố hiện trường, đủ điều kiện hoàn ngoại lệ.')
         );
         setDisburseImmediately(true);
         setGatewayTransferRef(item.gatewayTransferRef || '');
         setCancelBookingAndReleaseLocker(item.cancelBookingAndReleaseLocker);
         setWaiveRelatedOverdueDebt(item.waiveRelatedOverdueDebt);
-    }, [item, isOpen]);
+    }, [item, isOpen, t]);
 
     if (!isOpen || !item) return null;
 
@@ -93,11 +95,11 @@ export default function ReviewManualRefundModal({
     const handleApproveSubmit = async () => {
         setError(null);
         if (approvedAmount < 1000 || approvedAmount > maxAllowed) {
-            setError(`Số tiền phê duyệt phải từ 1.000đ đến tối đa ${formatVnd(maxAllowed)}.`);
+            setError(t('Số tiền phê duyệt phải từ 1.000đ đến tối đa {max}.', { max: formatVnd(maxAllowed) }));
             return;
         }
         if (decisionNote.trim().length < 5) {
-            setError('Vui lòng nhập ghi chú quyết định thẩm định của Admin (tối thiểu 5 ký tự).');
+            setError(t('Vui lòng nhập ghi chú quyết định thẩm định của Admin (tối thiểu 5 ký tự).'));
             return;
         }
 
@@ -114,7 +116,7 @@ export default function ReviewManualRefundModal({
             onClose();
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string } }; message?: string };
-            setError(axiosErr.response?.data?.message || axiosErr.message || 'Phê duyệt thất bại.');
+            setError(axiosErr.response?.data?.message || axiosErr.message || t('Phê duyệt thất bại.'));
         } finally {
             setSubmitting(false);
         }
@@ -123,7 +125,7 @@ export default function ReviewManualRefundModal({
     const handleRejectSubmit = async () => {
         setError(null);
         if (rejectionReason.trim().length < 5) {
-            setError('Bắt buộc nhập lý do từ chối lệnh hoàn tiền (tối thiểu 5 ký tự).');
+            setError(t('Bắt buộc nhập lý do từ chối lệnh hoàn tiền (tối thiểu 5 ký tự).'));
             return;
         }
         try {
@@ -132,7 +134,7 @@ export default function ReviewManualRefundModal({
             onClose();
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string } }; message?: string };
-            setError(axiosErr.response?.data?.message || axiosErr.message || 'Từ chối lệnh thất bại.');
+            setError(axiosErr.response?.data?.message || axiosErr.message || t('Từ chối lệnh thất bại.'));
         } finally {
             setSubmitting(false);
         }
@@ -141,7 +143,7 @@ export default function ReviewManualRefundModal({
     const handleConfirmPayoutSubmit = async () => {
         setError(null);
         if (gatewayTransferRef.trim().length < 4) {
-            setError('Vui lòng nhập Mã tham chiếu bút toán chuyển khoản ngân hàng (VD: FT2630288412).');
+            setError(t('Vui lòng nhập Mã tham chiếu bút toán chuyển khoản ngân hàng (VD: FT2630288412).'));
             return;
         }
         try {
@@ -156,7 +158,7 @@ export default function ReviewManualRefundModal({
             setError(
                 axiosErr.response?.data?.message ||
                     axiosErr.message ||
-                    'Xác nhận giải ngân thất bại.'
+                    t('Xác nhận giải ngân thất bại.')
             );
         } finally {
             setSubmitting(false);
@@ -175,15 +177,18 @@ export default function ReviewManualRefundModal({
                         <div>
                             <div className="flex items-center gap-2">
                                 <h3 className="text-base font-extrabold tracking-tight">
-                                    Hồ sơ Lệnh Hoàn Tiền Ngoại Lệ: {item.refundCode}
+                                    {t('Hồ sơ Lệnh Hoàn Tiền Ngoại Lệ: {code}', { code: item.refundCode })}
                                 </h3>
                                 <span className="px-2 py-0.5 rounded-full text-xs font-extrabold bg-white/15">
                                     {item.status}
                                 </span>
                             </div>
                             <p className="text-xs text-slate-300">
-                                Đơn {item.bookingCode} · Order PayOS #{item.originalOrderCode} · Trạm{' '}
-                                {item.stationName}
+                                {t('Đơn {bookingCode} · Order PayOS #{orderCode} · Trạm {stationName}', {
+                                    bookingCode: item.bookingCode,
+                                    orderCode: item.originalOrderCode,
+                                    stationName: item.stationName,
+                                })}
                             </p>
                         </div>
                     </div>
@@ -209,66 +214,66 @@ export default function ReviewManualRefundModal({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
                             <p className="font-extrabold text-slate-800 uppercase text-xs tracking-wider">
-                                I. Đối chiếu Giao dịch Gốc (PayOS)
+                                {t('I. Đối chiếu Giao dịch Gốc (PayOS)')}
                             </p>
                             <div className="flex justify-between">
-                                <span className="text-slate-500">Khách hàng:</span>
+                                <span className="text-slate-500">{t('Khách hàng:')}</span>
                                 <strong className="text-slate-900">{item.customerName}</strong>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-slate-500">Liên hệ:</span>
+                                <span className="text-slate-500">{t('Liên hệ:')}</span>
                                 <span className="text-slate-700">
                                     {item.customerPhone || item.customerEmail}
                                 </span>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-slate-500">Thực thu gốc ({item.originalPaymentKind}):</span>
+                                <span className="text-slate-500">{t('Thực thu gốc ({kind}):', { kind: item.originalPaymentKind })}</span>
                                 <strong className="text-emerald-700">
                                     {formatVnd(item.originalPaidAmount)}
                                 </strong>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-slate-500">Đã hoàn lũy kế trước đó:</span>
+                                <span className="text-slate-500">{t('Đã hoàn lũy kế trước đó:')}</span>
                                 <strong className="text-slate-700">
                                     {formatVnd(item.previouslyRefundedAmount)}
                                 </strong>
                             </div>
                             <div className="flex justify-between pt-1.5 border-t border-slate-200">
-                                <span className="font-bold text-slate-700">Trần hoàn tối đa khả dụng:</span>
+                                <span className="font-bold text-slate-700">{t('Trần hoàn tối đa khả dụng:')}</span>
                                 <strong className="text-blue-700">{formatVnd(maxAllowed)}</strong>
                             </div>
                         </div>
 
                         <div className="p-4 rounded-2xl bg-purple-50/50 border border-purple-200/80 space-y-2">
                             <p className="font-extrabold text-purple-900 uppercase text-xs tracking-wider">
-                                II. Đề xuất & Bằng chứng Ngoại lệ
+                                {t('II. Đề xuất & Bằng chứng Ngoại lệ')}
                             </p>
                             <div className="flex justify-between">
-                                <span className="text-slate-500">Người lập phiếu:</span>
+                                <span className="text-slate-500">{t('Người lập phiếu:')}</span>
                                 <strong className="text-slate-800">
                                     {item.requestedByName} ({item.requestedByRole})
                                 </strong>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-slate-500">Thời điểm đề xuất:</span>
+                                <span className="text-slate-500">{t('Thời điểm đề xuất:')}</span>
                                 <span className="text-slate-700">{formatDateTime(item.requestedAt)}</span>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-slate-500">Nhóm ngoại lệ:</span>
+                                <span className="text-slate-500">{t('Nhóm ngoại lệ:')}</span>
                                 <strong className="text-purple-800">
-                                    {CATEGORY_TEXT[item.exceptionCategory] || item.exceptionCategory}
+                                    {t(CATEGORY_TEXT[item.exceptionCategory] || item.exceptionCategory)}
                                 </strong>
                             </div>
                             {item.relatedIncidentCode && (
                                 <div className="flex justify-between">
-                                    <span className="text-slate-500">Biên bản sự cố:</span>
+                                    <span className="text-slate-500">{t('Biên bản sự cố:')}</span>
                                     <span className="font-mono font-bold text-rose-700">
                                         {item.relatedIncidentCode}
                                     </span>
                                 </div>
                             )}
                             <div className="flex justify-between pt-1.5 border-t border-purple-200/70">
-                                <span className="font-bold text-purple-900">Số tiền đề xuất hoàn:</span>
+                                <span className="font-bold text-purple-900">{t('Số tiền đề xuất hoàn:')}</span>
                                 <strong className="text-sm text-purple-700">
                                     {formatVnd(item.requestedAmount)} ({item.refundPercentOfPaid}%)
                                 </strong>
@@ -278,18 +283,18 @@ export default function ReviewManualRefundModal({
 
                     {/* Reason & Evidence Box */}
                     <div className="p-3.5 rounded-xl border border-slate-200 bg-white space-y-1.5">
-                        <p className="font-bold text-slate-800">Lý do ngoại lệ: {item.reasonSummary}</p>
+                        <p className="font-bold text-slate-800">{t('Lý do ngoại lệ: {reason}', { reason: item.reasonSummary })}</p>
                         {item.evidenceNote && (
                             <p className="text-slate-600">
-                                <strong>Bằng chứng hiện trường / Log:</strong> {item.evidenceNote}
+                                <strong>{t('Bằng chứng hiện trường / Log:')}</strong> {item.evidenceNote}
                             </p>
                         )}
                         <div className="pt-1.5 border-t border-slate-100 flex flex-wrap items-center gap-4 text-xs text-slate-600">
                             <span className="flex items-center gap-1">
                                 <Landmark className="w-3.5 h-3.5 text-blue-600" />
-                                Kênh nhận: <strong>{item.refundMethod}</strong>
+                                {t('Kênh nhận:')} <strong>{item.refundMethod}</strong>
                                 {item.bankName
-                                    ? ` · ${item.bankName} — STK ${item.bankAccountNumber || '—'} (${
+                                    ? ` · ${item.bankName} — ${t('STK')} ${item.bankAccountNumber || '—'} (${
                                           item.bankAccountHolder || '—'
                                       })`
                                     : ''}
@@ -304,9 +309,8 @@ export default function ReviewManualRefundModal({
                                 <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-center gap-2.5">
                                     <Lock className="w-4 h-4 text-amber-600 shrink-0" />
                                     <span>
-                                        Phiếu đang chờ <strong>Quản trị viên (ADMIN)</strong> thẩm định độc lập theo
-                                        quy tắc kiểm soát nội bộ 4 mắt. Nhân viên vận hành (STAFF) không được tự duyệt
-                                        chi hoàn tiền.
+                                        {t('Phiếu đang chờ')} <strong>{t('Quản trị viên (ADMIN)')}</strong>{' '}
+                                        {t('thẩm định độc lập theo quy tắc kiểm soát nội bộ 4 mắt. Nhân viên vận hành (STAFF) không được tự duyệt chi hoàn tiền.')}
                                     </span>
                                 </div>
                             ) : !rejectMode ? (
@@ -314,21 +318,21 @@ export default function ReviewManualRefundModal({
                                     <div className="flex items-center justify-between">
                                         <span className="font-extrabold text-emerald-950 flex items-center gap-1.5">
                                             <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                                            <span>Quyết định Phê duyệt của Quản trị viên (ADMIN)</span>
+                                            <span>{t('Quyết định Phê duyệt của Quản trị viên (ADMIN)')}</span>
                                         </span>
                                         <button
                                             type="button"
                                             onClick={() => setRejectMode(true)}
                                             className="text-rose-600 hover:underline font-bold cursor-pointer"
                                         >
-                                            Chuyển sang Từ chối lệnh →
+                                            {t('Chuyển sang Từ chối lệnh →')}
                                         </button>
                                     </div>
 
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                         <div>
                                             <label className="block font-bold text-slate-700 mb-1">
-                                                Số tiền phê duyệt thực tế (VND)
+                                                {t('Số tiền phê duyệt thực tế (VND)')}
                                             </label>
                                             <input
                                                 type="number"
@@ -345,7 +349,7 @@ export default function ReviewManualRefundModal({
 
                                         <div>
                                             <label className="block font-bold text-slate-700 mb-1">
-                                                Chế độ giải ngân kế toán
+                                                {t('Chế độ giải ngân kế toán')}
                                             </label>
                                             <select
                                                 value={disburseImmediately ? 'IMMEDIATE' : 'QUEUE'}
@@ -355,10 +359,10 @@ export default function ReviewManualRefundModal({
                                                 className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-bold text-slate-800"
                                             >
                                                 <option value="IMMEDIATE">
-                                                    Duyệt & Ghi sổ Đã Chuyển khoản Giải ngân ngay
+                                                    {t('Duyệt & Ghi sổ Đã Chuyển khoản Giải ngân ngay')}
                                                 </option>
                                                 <option value="QUEUE">
-                                                    Duyệt lệnh → Chuyển hàng đợi Kế toán chi sau
+                                                    {t('Duyệt lệnh → Chuyển hàng đợi Kế toán chi sau')}
                                                 </option>
                                             </select>
                                         </div>
@@ -367,7 +371,7 @@ export default function ReviewManualRefundModal({
                                     {disburseImmediately && (
                                         <div>
                                             <label className="block font-bold text-slate-700 mb-1">
-                                                Mã bút toán chuyển khoản NH / Napas247 (để trống tự sinh mã FT)
+                                                {t('Mã bút toán chuyển khoản NH / Napas247 (để trống tự sinh mã FT)')}
                                             </label>
                                             <input
                                                 type="text"
@@ -375,7 +379,7 @@ export default function ReviewManualRefundModal({
                                                 onChange={(e) =>
                                                     setGatewayTransferRef(e.target.value.toUpperCase())
                                                 }
-                                                placeholder="VD: FT2630299812"
+                                                placeholder={t('VD: FT2630299812')}
                                                 className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono font-bold text-slate-800"
                                             />
                                         </div>
@@ -392,7 +396,7 @@ export default function ReviewManualRefundModal({
                                                 className="accent-purple-600"
                                             />
                                             <span className="font-semibold text-slate-700">
-                                                Hủy đơn & giải phóng/bảo trì ngăn tủ
+                                                {t('Hủy đơn & giải phóng/bảo trì ngăn tủ')}
                                             </span>
                                         </label>
 
@@ -406,14 +410,14 @@ export default function ReviewManualRefundModal({
                                                 className="accent-emerald-600"
                                             />
                                             <span className="font-semibold text-slate-700">
-                                                Miễn trừ dư nợ quá hạn phát sinh oan
+                                                {t('Miễn trừ dư nợ quá hạn phát sinh oan')}
                                             </span>
                                         </label>
                                     </div>
 
                                     <div>
                                         <label className="block font-bold text-slate-700 mb-1">
-                                            Ghi chú thẩm định của Admin (lưu Audit Log)
+                                            {t('Ghi chú thẩm định của Admin (lưu Audit Log)')}
                                         </label>
                                         <input
                                             type="text"
@@ -429,7 +433,7 @@ export default function ReviewManualRefundModal({
                                             onClick={onClose}
                                             className="px-4 py-2 rounded-xl border border-slate-200 bg-white font-semibold text-slate-600 cursor-pointer"
                                         >
-                                            Đóng
+                                            {t('Đóng')}
                                         </button>
                                         <button
                                             type="button"
@@ -444,8 +448,8 @@ export default function ReviewManualRefundModal({
                                             )}
                                             <span>
                                                 {disburseImmediately
-                                                    ? `Phê duyệt & Hoàn ${formatVnd(approvedAmount)}`
-                                                    : `Phê duyệt Lệnh (${formatVnd(approvedAmount)})`}
+                                                    ? t('Phê duyệt & Hoàn {amount}', { amount: formatVnd(approvedAmount) })
+                                                    : t('Phê duyệt Lệnh ({amount})', { amount: formatVnd(approvedAmount) })}
                                             </span>
                                         </button>
                                     </div>
@@ -455,21 +459,21 @@ export default function ReviewManualRefundModal({
                                     <div className="flex items-center justify-between">
                                         <span className="font-extrabold text-rose-900 flex items-center gap-1.5">
                                             <XCircle className="w-4 h-4 text-rose-600" />
-                                            <span>Từ chối Lệnh Hoàn Tiền Ngoại Lệ</span>
+                                            <span>{t('Từ chối Lệnh Hoàn Tiền Ngoại Lệ')}</span>
                                         </span>
                                         <button
                                             type="button"
                                             onClick={() => setRejectMode(false)}
                                             className="text-blue-600 hover:underline font-bold cursor-pointer"
                                         >
-                                            ← Quay lại Phê duyệt
+                                            {t('← Quay lại Phê duyệt')}
                                         </button>
                                     </div>
                                     <textarea
                                         rows={2}
                                         value={rejectionReason}
                                         onChange={(e) => setRejectionReason(e.target.value)}
-                                        placeholder="Nhập lý do từ chối cụ thể (VD: Khách tự ý hủy muộn không có sự cố kỹ thuật tại trạm)..."
+                                        placeholder={t('Nhập lý do từ chối cụ thể (VD: Khách tự ý hủy muộn không có sự cố kỹ thuật tại trạm)...')}
                                         className="w-full px-3 py-2 rounded-xl border border-rose-300 bg-white text-slate-800"
                                     />
                                     <div className="flex justify-end gap-2">
@@ -479,7 +483,7 @@ export default function ReviewManualRefundModal({
                                             onClick={() => void handleRejectSubmit()}
                                             className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer"
                                         >
-                                            Xác nhận Từ chối Lệnh
+                                            {t('Xác nhận Từ chối Lệnh')}
                                         </button>
                                     </div>
                                 </div>
@@ -491,13 +495,15 @@ export default function ReviewManualRefundModal({
                     {item.status === 'APPROVED_PENDING_PAYOUT' && isAdmin && (
                         <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 space-y-3">
                             <p className="font-extrabold text-blue-950">
-                                Xác nhận Đã Chuyển khoản Giải ngân ({formatVnd(item.approvedAmount ?? item.requestedAmount)})
+                                {t('Xác nhận Đã Chuyển khoản Giải ngân ({amount})', {
+                                    amount: formatVnd(item.approvedAmount ?? item.requestedAmount),
+                                })}
                             </p>
                             <input
                                 type="text"
                                 value={gatewayTransferRef}
                                 onChange={(e) => setGatewayTransferRef(e.target.value.toUpperCase())}
-                                placeholder="Nhập mã bút toán ngân hàng Napas247 (VD: FT2630299481) *"
+                                placeholder={t('Nhập mã bút toán ngân hàng Napas247 (VD: FT2630299481) *')}
                                 className="w-full px-3 py-2 rounded-xl border border-blue-300 bg-white font-mono font-bold text-slate-900"
                             />
                             <div className="flex justify-end gap-2">
@@ -507,7 +513,7 @@ export default function ReviewManualRefundModal({
                                     onClick={() => void handleConfirmPayoutSubmit()}
                                     className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer"
                                 >
-                                    Xác nhận Tất toán & Ghi Sổ Payments
+                                    {t('Xác nhận Tất toán & Ghi Sổ Payments')}
                                 </button>
                             </div>
                         </div>
@@ -524,17 +530,18 @@ export default function ReviewManualRefundModal({
                         >
                             <p className="font-extrabold">
                                 {item.status === 'DISBURSED'
-                                    ? `ĐÃ HOÀN TIỀN THÀNH CÔNG: ${formatVnd(
-                                          item.approvedAmount ?? item.requestedAmount
-                                      )} · Mã FT: ${item.gatewayTransferRef || '—'}`
-                                    : 'LỆNH ĐÃ BỊ TỪ CHỐI'}
+                                    ? t('ĐÃ HOÀN TIỀN THÀNH CÔNG: {amount} · Mã FT: {ref}', {
+                                          amount: formatVnd(item.approvedAmount ?? item.requestedAmount),
+                                          ref: item.gatewayTransferRef || '—',
+                                      })
+                                    : t('LỆNH ĐÃ BỊ TỪ CHỐI')}
                             </p>
                             <p className="text-xs">
-                                Người thẩm định: <strong>{item.reviewedByName || item.reviewedByEmail}</strong> lúc{' '}
-                                {formatDateTime(item.reviewedAt)}
+                                {t('Người thẩm định:')} <strong>{item.reviewedByName || item.reviewedByEmail}</strong>{' '}
+                                {t('lúc')} {formatDateTime(item.reviewedAt)}
                             </p>
                             {item.adminDecisionNote && (
-                                <p className="text-xs">Ghi chú quyết định: {item.adminDecisionNote}</p>
+                                <p className="text-xs">{t('Ghi chú quyết định: {note}', { note: item.adminDecisionNote })}</p>
                             )}
                         </div>
                     )}

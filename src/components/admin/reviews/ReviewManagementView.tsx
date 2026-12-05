@@ -5,6 +5,7 @@ import { stationReviewService } from '../../../api/stationReviewService';
 import type { AdminReview, ReviewFilter, ReviewPage, ReviewReport } from '../../../api/stationReviewService';
 import ReviewCriteria from '../../booking/ReviewCriteria';
 import ReviewStars from '../../booking/ReviewStars';
+import { useLanguage, useT } from '../../../i18n';
 
 const filters: { id: ReviewFilter; label: string }[] = [
   { id: 'all', label: 'Tất cả' },
@@ -13,21 +14,25 @@ const filters: { id: ReviewFilter; label: string }[] = [
   { id: 'hidden', label: 'Đã ẩn' },
 ];
 const control = 'inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50';
-const dateTime = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
-const displayDate = (value: string) => dateTime.format(new Date(value));
+const dateTimeVi = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
+const dateTimeEn = new Intl.DateTimeFormat('en-US', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
+const displayDate = (value: string, lang: 'VI' | 'EN') => (lang === 'EN' ? dateTimeEn : dateTimeVi).format(new Date(value));
 
 function Pagination({ label, page, total, onChange }: { label: string; page: number; total: number; onChange: (page: number) => void }) {
+  const t = useT();
   if (total < 2) return null;
   return (
     <nav aria-label={label} className="flex flex-wrap items-center justify-end gap-3 text-sm">
-      <button type="button" className={control} disabled={page <= 1} onClick={() => onChange(page - 1)}>Trang trước</button>
-      <span>Trang {page} / {total}</span>
-      <button type="button" className={control} disabled={page >= total} onClick={() => onChange(page + 1)}>Trang sau</button>
+      <button type="button" className={control} disabled={page <= 1} onClick={() => onChange(page - 1)}>{t('Trang trước')}</button>
+      <span>{t('Trang {page} / {total}', { page, total })}</span>
+      <button type="button" className={control} disabled={page >= total} onClick={() => onChange(page + 1)}>{t('Trang sau')}</button>
     </nav>
   );
 }
 
 function ReviewReports({ id, onResolved }: { id: string; onResolved: () => void }) {
+  const t = useT();
+  const { lang } = useLanguage();
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<ReviewPage<ReviewReport> | null>(null);
   const [retry, setRetry] = useState(0);
@@ -40,10 +45,10 @@ function ReviewReports({ id, onResolved }: { id: string; onResolved: () => void 
     stationReviewService.reports(id, page, request.signal).then(data => {
       if (!request.signal.aborted) setResult(data);
     }).catch(err => {
-      if (!request.signal.aborted) setLoadError(getApiErrorMessage(err, 'Không tải được báo cáo.'));
+      if (!request.signal.aborted) setLoadError(getApiErrorMessage(err, t('Không tải được báo cáo.')));
     });
     return () => request.abort();
-  }, [id, page, retry]);
+  }, [id, page, retry, t]);
 
   async function resolve(reportId: string) {
     setBusy(reportId);
@@ -55,18 +60,18 @@ function ReviewReports({ id, onResolved }: { id: string; onResolved: () => void 
       setRetry(n => n + 1);
       onResolved();
     } catch (err) {
-      setActionError(getApiErrorMessage(err, 'Không cập nhật được báo cáo.'));
+      setActionError(getApiErrorMessage(err, t('Không cập nhật được báo cáo.')));
     } finally {
       setBusy(null);
     }
   }
 
   return (
-    <section aria-label="Báo cáo của đánh giá" className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-      {loadError && <p role="alert" className="text-sm text-rose-700">{loadError} <button type="button" className="font-semibold underline" onClick={() => { setLoadError(''); setRetry(n => n + 1); }}>Thử lại</button></p>}
+    <section aria-label={t('Báo cáo của đánh giá')} className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+      {loadError && <p role="alert" className="text-sm text-rose-700">{loadError} <button type="button" className="font-semibold underline" onClick={() => { setLoadError(''); setRetry(n => n + 1); }}>{t('Thử lại')}</button></p>}
       {actionError && <p role="alert" className="text-sm text-rose-700">{actionError}</p>}
-      {!result && !loadError && <p role="status" className="text-sm text-slate-600">Đang tải báo cáo…</p>}
-      {result?.count === 0 && <p className="text-sm text-slate-600">Chưa có báo cáo.</p>}
+      {!result && !loadError && <p role="status" className="text-sm text-slate-600">{t('Đang tải báo cáo…')}</p>}
+      {result?.count === 0 && <p className="text-sm text-slate-600">{t('Chưa có báo cáo.')}</p>}
       {result && (
         <>
           <ul className="divide-y divide-slate-200">
@@ -74,17 +79,17 @@ function ReviewReports({ id, onResolved }: { id: string; onResolved: () => void 
               <li key={report.id} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0">
                 <div className="min-w-0 flex-1 basis-48">
                   <p className="whitespace-pre-wrap [overflow-wrap:anywhere] text-sm text-slate-800">{report.reason}</p>
-                  <time dateTime={report.createdAt} className="mt-1 block text-xs text-slate-600">{displayDate(report.createdAt)}</time>
+                  <time dateTime={report.createdAt} className="mt-1 block text-xs text-slate-600">{displayDate(report.createdAt, lang)}</time>
                 </div>
                 {report.resolvedAt
-                  ? <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">Đã xử lý</span>
+                  ? <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">{t('Đã xử lý')}</span>
                   : <button type="button" className={control} disabled={busy !== null} onClick={() => void resolve(report.id)}>
-                      {busy === report.id ? 'Đang lưu…' : 'Đánh dấu đã xử lý'}
+                      {busy === report.id ? t('Đang lưu…') : t('Đánh dấu đã xử lý')}
                     </button>}
               </li>
             ))}
           </ul>
-          <Pagination label="Phân trang báo cáo" page={page} total={Math.ceil(result.count / result.pageSize)} onChange={next => {
+          <Pagination label={t('Phân trang báo cáo')} page={page} total={Math.ceil(result.count / result.pageSize)} onChange={next => {
             if (busy) return;
             setResult(null);
             setPage(next);
@@ -96,6 +101,8 @@ function ReviewReports({ id, onResolved }: { id: string; onResolved: () => void 
 }
 
 export default function ReviewManagementView() {
+  const t = useT();
+  const { lang } = useLanguage();
   const [filter, setFilter] = useState<ReviewFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [starFilter, setStarFilter] = useState<string>('ALL');
@@ -122,11 +129,11 @@ export default function ReviewManagementView() {
     }).catch(err => {
       if (request.signal.aborted) return;
       setResult(null);
-      setError(getApiErrorMessage(err, 'Không tải được danh sách đánh giá.'));
+      setError(getApiErrorMessage(err, t('Không tải được danh sách đánh giá.')));
       setLoading(false);
     });
     return () => request.abort();
-  }, [filter, page, retry]);
+  }, [filter, page, retry, t]);
 
   function refresh() {
     setError('');
@@ -147,8 +154,8 @@ export default function ReviewManagementView() {
 
   const stationOptions = useMemo(() => {
     const names = new Set((result?.items ?? []).map(r => r.stationName).filter(Boolean));
-    return Array.from(names).sort((a, b) => a.localeCompare(b, 'vi'));
-  }, [result]);
+    return Array.from(names).sort((a, b) => a.localeCompare(b, lang === 'EN' ? 'en' : 'vi'));
+  }, [result, lang]);
 
   const filteredReviews = useMemo(() => {
     const list = result?.items ?? [];
@@ -170,10 +177,10 @@ export default function ReviewManagementView() {
     setNotice('');
     try {
       await stationReviewService.setVisibility(review.id, !review.isHidden);
-      setNotice(review.isHidden ? 'Đã hiển thị lại đánh giá.' : 'Đã ẩn đánh giá khỏi trang công khai.');
+      setNotice(review.isHidden ? t('Đã hiển thị lại đánh giá.') : t('Đã ẩn đánh giá khỏi trang công khai.'));
       refresh();
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Không cập nhật được trạng thái đánh giá.'));
+      setError(getApiErrorMessage(err, t('Không cập nhật được trạng thái đánh giá.')));
     } finally {
       setBusy(null);
     }
@@ -183,18 +190,18 @@ export default function ReviewManagementView() {
     <section className="space-y-5 select-text" aria-labelledby="manage-reviews-title">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 id="manage-reviews-title" className="text-2xl font-extrabold tracking-tight">Quản lý đánh giá</h1>
-          <p className="mt-1 text-sm text-slate-600">Xem đánh giá sau khi khách lấy đồ và xử lý báo cáo từ người dùng.</p>
+          <h1 id="manage-reviews-title" className="text-2xl font-extrabold tracking-tight">{t('Quản lý đánh giá')}</h1>
+          <p className="mt-1 text-sm text-slate-600">{t('Xem đánh giá sau khi khách lấy đồ và xử lý báo cáo từ người dùng.')}</p>
         </div>
-        <button type="button" className={control} onClick={refresh} disabled={loading || busy !== null}><RefreshCw className="h-4 w-4" aria-hidden="true" />Tải lại</button>
+        <button type="button" className={control} onClick={refresh} disabled={loading || busy !== null}><RefreshCw className="h-4 w-4" aria-hidden="true" />{t('Tải lại')}</button>
       </header>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc đánh giá">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('Lọc đánh giá')}>
           {filters.map(item => (
             <button type="button" key={item.id} aria-pressed={item.id === filter} disabled={busy !== null}
               className={`${control} aria-pressed:border-blue-600 aria-pressed:bg-blue-50 aria-pressed:text-blue-800`}
-              onClick={() => changeList(item.id, 1)}>{item.label}</button>
+              onClick={() => changeList(item.id, 1)}>{t(item.label)}</button>
           ))}
         </div>
 
@@ -205,14 +212,14 @@ export default function ReviewManagementView() {
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              placeholder="Tìm trạm, mã đơn, nội dung..."
+              placeholder={t('Tìm trạm, mã đơn, nội dung...')}
               className="h-9 pl-9 pr-8 w-56 sm:w-64 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                aria-label="Xóa tìm kiếm"
+                aria-label={t('Xóa tìm kiếm')}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
@@ -221,26 +228,26 @@ export default function ReviewManagementView() {
           </div>
 
           <select
-            aria-label="Lọc theo số sao"
+            aria-label={t('Lọc theo số sao')}
             value={starFilter}
             onChange={e => setStarFilter(e.target.value)}
             className="h-9 px-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
-            <option value="ALL">Tất cả số sao</option>
-            <option value="5">5 sao</option>
-            <option value="4">4 sao</option>
-            <option value="3">3 sao</option>
-            <option value="2">2 sao</option>
-            <option value="1">1 sao</option>
+            <option value="ALL">{t('Tất cả số sao')}</option>
+            <option value="5">{t('{n} sao', { n: 5 })}</option>
+            <option value="4">{t('{n} sao', { n: 4 })}</option>
+            <option value="3">{t('{n} sao', { n: 3 })}</option>
+            <option value="2">{t('{n} sao', { n: 2 })}</option>
+            <option value="1">{t('1 sao')}</option>
           </select>
 
           <select
-            aria-label="Lọc theo trạm"
+            aria-label={t('Lọc theo trạm')}
             value={stationFilter}
             onChange={e => setStationFilter(e.target.value)}
             className="h-9 px-3 max-w-[200px] rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
-            <option value="ALL">Tất cả trạm</option>
+            <option value="ALL">{t('Tất cả trạm')}</option>
             {stationOptions.map(name => (
               <option key={name} value={name}>{name}</option>
             ))}
@@ -248,9 +255,9 @@ export default function ReviewManagementView() {
         </div>
       </div>
       {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
-      <p role="status" className={notice ? 'rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800' : 'sr-only'}>{notice || (loading ? 'Đang tải đánh giá…' : '')}</p>
-      {loading && !result && <p className="text-sm text-slate-600">Đang tải đánh giá…</p>}
-      {result && filteredReviews.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">Không có đánh giá phù hợp.</p>}
+      <p role="status" className={notice ? 'rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800' : 'sr-only'}>{notice || (loading ? t('Đang tải đánh giá…') : '')}</p>
+      {loading && !result && <p className="text-sm text-slate-600">{t('Đang tải đánh giá…')}</p>}
+      {result && filteredReviews.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">{t('Không có đánh giá phù hợp.')}</p>}
       {result && filteredReviews.length > 0 && (
         <>
           <ul className="grid gap-3" aria-busy={loading}>
@@ -259,10 +266,10 @@ export default function ReviewManagementView() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="font-bold [overflow-wrap:anywhere]">{review.stationName}</h2>
-                    <p className="mt-1 text-xs text-slate-600">{review.bookingCode} · Tủ cỡ {review.lockerSize} · <time dateTime={review.createdAt}>{displayDate(review.createdAt)}</time></p>
+                    <p className="mt-1 text-xs text-slate-600">{review.bookingCode} · {t('Tủ cỡ {size}', { size: review.lockerSize })} · <time dateTime={review.createdAt}>{displayDate(review.createdAt, lang)}</time></p>
                   </div>
                   <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${review.isHidden ? 'bg-slate-100 text-slate-700' : 'bg-emerald-100 text-emerald-800'}`}>
-                    {review.isHidden ? 'Đã ẩn' : 'Đang hiển thị'}
+                    {review.isHidden ? t('Đã ẩn') : t('Đang hiển thị')}
                   </span>
                 </div>
                 <div className="my-3 space-y-2">
@@ -273,21 +280,21 @@ export default function ReviewManagementView() {
                 <div className="flex flex-wrap gap-2">
                   {review.reports > 0 && <button type="button" className={control} aria-expanded={expanded === review.id}
                     onClick={() => setExpanded(current => current === review.id ? null : review.id)}>
-                    <Flag className="h-4 w-4" aria-hidden="true" />{review.reports} báo cáo · {review.pendingReports} chờ xử lý
+                    <Flag className="h-4 w-4" aria-hidden="true" />{t('{reports} báo cáo · {pending} chờ xử lý', { reports: review.reports, pending: review.pendingReports })}
                   </button>}
                   <button type="button" className={control} disabled={loading || busy !== null} onClick={() => void changeVisibility(review)}>
                     {review.isHidden ? <Eye className="h-4 w-4" aria-hidden="true" /> : <EyeOff className="h-4 w-4" aria-hidden="true" />}
-                    {busy === review.id ? 'Đang lưu…' : review.isHidden ? 'Hiển thị lại' : 'Ẩn đánh giá'}
+                    {busy === review.id ? t('Đang lưu…') : review.isHidden ? t('Hiển thị lại') : t('Ẩn đánh giá')}
                   </button>
                 </div>
                 {expanded === review.id && <ReviewReports id={review.id} onResolved={() => {
-                  setNotice('Đã xử lý báo cáo.');
+                  setNotice(t('Đã xử lý báo cáo.'));
                   refresh();
                 }} />}
               </li>
             ))}
           </ul>
-          <Pagination label="Phân trang quản lý đánh giá" page={page} total={Math.ceil(result.count / result.pageSize)} onChange={next => {
+          <Pagination label={t('Phân trang quản lý đánh giá')} page={page} total={Math.ceil(result.count / result.pageSize)} onChange={next => {
             if (!loading && busy === null) changeList(filter, next);
           }} />
         </>

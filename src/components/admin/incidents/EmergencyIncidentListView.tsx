@@ -38,6 +38,7 @@ import IncidentDetailPanel from './IncidentDetailPanel';
 import { parseIncidentType } from './incidentUtils';
 import ModalOverlay from '../../ui/ModalOverlay';
 import Pagination, { usePagination } from '../Pagination';
+import { useLanguage, useT } from '../../../i18n';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -86,7 +87,8 @@ function severityDot(severity: string): string {
     return 'bg-slate-400';
 }
 
-function statusChip(status: string) {
+function StatusChip({ status }: { status: string }) {
+    const t = useT();
     const upper = (status || '').toUpperCase();
     const map: Record<string, { label: string; cls: string }> = {
         OPEN: { label: 'Đang mở', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
@@ -101,7 +103,7 @@ function statusChip(status: string) {
         <span
             className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold border shrink-0 ${cfg.cls}`}
         >
-            {cfg.label}
+            {t(cfg.label)}
         </span>
     );
 }
@@ -118,6 +120,7 @@ export default function EmergencyIncidentListView({
     externalRefreshSignal = 0,
     onRefreshingChange,
 }: EmergencyIncidentListViewProps) {
+    const t = useT();
     const canUnlock =
         userRole.toLowerCase() === 'admin' || userRole.toLowerCase() === 'staff';
 
@@ -165,33 +168,36 @@ export default function EmergencyIncidentListView({
     }, [isLoading, isRefreshing]);
 
     // ── Fetch ──────────────────────────────────────────────────────────────────
-    const fetchIncidents = useCallback(async (showSpinner = true) => {
-        if (showSpinner) setIsLoading(true);
-        setLoadError(null);
-        try {
-            // Tải toàn bộ danh sách để đồng bộ chính xác số lượng badge và các tab lọc client-side
-            const res = await adminIncidentService.getIncidents();
-            if (res.success && Array.isArray(res.data)) {
-                setIncidents(res.data);
-                const openCount = res.data.filter((i) =>
-                    ['OPEN', 'IN_PROGRESS'].includes((i.status || '').toUpperCase())
-                ).length;
-                onOpenCountChangeRef.current?.(openCount);
-                setSelected((prev) => {
-                    if (!prev) return null;
-                    const updated = res.data.find((i) => i.id === prev.id);
-                    return updated ?? prev;
-                });
-            } else {
-                setLoadError(res.message ?? 'Không thể tải danh sách sự cố.');
+    const fetchIncidents = useCallback(
+        async (showSpinner = true) => {
+            if (showSpinner) setIsLoading(true);
+            setLoadError(null);
+            try {
+                // Tải toàn bộ danh sách để đồng bộ chính xác số lượng badge và các tab lọc client-side
+                const res = await adminIncidentService.getIncidents();
+                if (res.success && Array.isArray(res.data)) {
+                    setIncidents(res.data);
+                    const openCount = res.data.filter((i) =>
+                        ['OPEN', 'IN_PROGRESS'].includes((i.status || '').toUpperCase())
+                    ).length;
+                    onOpenCountChangeRef.current?.(openCount);
+                    setSelected((prev) => {
+                        if (!prev) return null;
+                        const updated = res.data.find((i) => i.id === prev.id);
+                        return updated ?? prev;
+                    });
+                } else {
+                    setLoadError(res.message ?? t('Không thể tải danh sách sự cố.'));
+                }
+            } catch {
+                setLoadError(t('Lỗi kết nối. Vui lòng thử lại.'));
+            } finally {
+                setIsLoading(false);
+                setIsRefreshing(false);
             }
-        } catch {
-            setLoadError('Lỗi kết nối. Vui lòng thử lại.');
-        } finally {
-            setIsLoading(false);
-            setIsRefreshing(false);
-        }
-    }, []);
+        },
+        [t]
+    );
 
     useEffect(() => {
         void fetchIncidents();
@@ -326,10 +332,10 @@ export default function EmergencyIncidentListView({
                         </span>
                         <div>
                             <h1 className="text-lg font-extrabold text-on-surface tracking-tight">
-                                Cứu hộ khẩn cấp &amp; Mở khóa tủ từ xa
+                                {t('Cứu hộ khẩn cấp & Mở khóa tủ từ xa')}
                             </h1>
                             <p className="text-xs text-on-surface-muted">
-                                Tiếp nhận xử lý sự cố &amp; Mở khóa khẩn cấp có ghi vết an ninh
+                                {t('Tiếp nhận xử lý sự cố & Mở khóa khẩn cấp có ghi vết an ninh')}
                             </p>
                         </div>
                     </div>
@@ -342,7 +348,7 @@ export default function EmergencyIncidentListView({
                                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm shadow-rose-500/20 transition cursor-pointer shrink-0"
                             >
                                 <Plus className="w-4 h-4" aria-hidden="true" />
-                                <span>Báo cáo sự cố mới</span>
+                                <span>{t('Báo cáo sự cố mới')}</span>
                             </button>
                         )}
 
@@ -350,14 +356,14 @@ export default function EmergencyIncidentListView({
                             type="button"
                             onClick={handleRefresh}
                             disabled={isLoading || isRefreshing}
-                            aria-label="Tải lại danh sách sự cố"
+                            aria-label={t('Tải lại danh sách sự cố')}
                             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container-low text-xs font-semibold transition disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed shrink-0"
                         >
                             <RefreshCw
                                 className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin motion-reduce:animate-none' : ''}`}
                                 aria-hidden="true"
                             />
-                            <span>Làm mới</span>
+                            <span>{t('Làm mới')}</span>
                         </button>
                     </div>
                 </div>
@@ -370,14 +376,14 @@ export default function EmergencyIncidentListView({
                     <div
                         className="flex flex-wrap items-center gap-1 bg-surface-container-low dark:bg-slate-800/80 border border-outline-soft rounded-xl p-1"
                         role="tablist"
-                        aria-label="Lọc sự cố theo trạng thái"
+                        aria-label={t('Lọc sự cố theo trạng thái')}
                     >
                         {(
                             [
-                                { key: 'ALL', label: 'Tất cả' },
-                                { key: 'OPEN', label: 'Đang mở' },
-                                { key: 'IN_PROGRESS', label: 'Đang xử lý' },
-                                { key: 'RESOLVED', label: 'Đã xử lý' },
+                                { key: 'ALL', label: t('Tất cả') },
+                                { key: 'OPEN', label: t('Đang mở') },
+                                { key: 'IN_PROGRESS', label: t('Đang xử lý') },
+                                { key: 'RESOLVED', label: t('Đã xử lý') },
                             ] as { key: FilterTab; label: string }[]
                         ).map(({ key, label }) => {
                             const count =
@@ -414,12 +420,12 @@ export default function EmergencyIncidentListView({
                     <div className="flex flex-wrap items-center gap-1.5 bg-surface-container-low dark:bg-slate-800/80 border border-outline-soft rounded-xl px-2.5 py-1">
                         <span className="inline-flex items-center gap-1 text-xs font-bold text-on-surface-muted mr-0.5 shrink-0">
                             <Filter className="w-3.5 h-3.5" aria-hidden="true" />
-                            Mức độ:
+                            {t('Mức độ:')}
                         </span>
                         <div className="flex flex-wrap items-center gap-1">
                             {(
                                 [
-                                    { key: 'ALL', label: 'Tất cả' },
+                                    { key: 'ALL', label: t('Tất cả') },
                                     { key: 'CRITICAL', label: 'Critical' },
                                     { key: 'HIGH', label: 'High' },
                                     { key: 'MEDIUM', label: 'Medium' },
@@ -459,15 +465,15 @@ export default function EmergencyIncidentListView({
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Tìm mã phiếu, mã đơn, ô tủ, trạm..."
-                            aria-label="Tìm kiếm sự cố"
+                            placeholder={t('Tìm mã phiếu, mã đơn, ô tủ, trạm...')}
+                            aria-label={t('Tìm kiếm sự cố')}
                             className="w-full pl-9 pr-8 py-2 rounded-xl bg-surface-container-low dark:bg-slate-900/60 border border-outline-soft text-xs text-on-surface placeholder:text-on-surface-muted focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500 transition"
                         />
                         {searchQuery && (
                             <button
                                 type="button"
                                 onClick={() => setSearchQuery('')}
-                                aria-label="Xóa từ khóa tìm kiếm"
+                                aria-label={t('Xóa từ khóa tìm kiếm')}
                                 className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-on-surface-muted hover:text-on-surface cursor-pointer"
                             >
                                 <X className="w-3.5 h-3.5" />
@@ -476,12 +482,12 @@ export default function EmergencyIncidentListView({
                     </div>
 
                     <select
-                        aria-label="Lọc theo trạm"
+                        aria-label={t('Lọc theo trạm')}
                         value={stationFilter}
                         onChange={(e) => setStationFilter(e.target.value)}
                         className="xl:col-span-3 w-full min-w-0 truncate px-2.5 py-2 rounded-xl bg-surface-container-low dark:bg-slate-900/60 border border-outline-soft text-xs font-semibold text-on-surface focus:bg-surface-container-lowest focus:border-blue-500 focus:outline-none cursor-pointer"
                     >
-                        <option value="ALL">Tất cả trạm</option>
+                        <option value="ALL">{t('Tất cả trạm')}</option>
                         {stationOptions.map((st) => (
                             <option key={st.id} value={st.id}>
                                 {st.name}
@@ -490,15 +496,15 @@ export default function EmergencyIncidentListView({
                     </select>
 
                     <select
-                        aria-label="Lọc theo loại sự cố"
+                        aria-label={t('Lọc theo loại sự cố')}
                         value={typeFilter}
                         onChange={(e) => setTypeFilter(e.target.value)}
                         className="xl:col-span-2 w-full min-w-0 truncate px-2.5 py-2 rounded-xl bg-surface-container-low dark:bg-slate-900/60 border border-outline-soft text-xs font-semibold text-on-surface focus:bg-surface-container-lowest focus:border-blue-500 focus:outline-none cursor-pointer"
                     >
-                        <option value="ALL">Tất cả loại</option>
-                        {INCIDENT_TYPES.map((t) => (
-                            <option key={t.value} value={t.value}>
-                                {t.value}
+                        <option value="ALL">{t('Tất cả loại')}</option>
+                        {INCIDENT_TYPES.map((incType) => (
+                            <option key={incType.value} value={incType.value}>
+                                {incType.value}
                             </option>
                         ))}
                         <option value="WRONG_LOCKER">WRONG_LOCKER</option>
@@ -509,7 +515,7 @@ export default function EmergencyIncidentListView({
                         <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                         <input
                             type="date"
-                            aria-label="Từ ngày"
+                            aria-label={t('Từ ngày')}
                             value={fromDate}
                             max={toDate || undefined}
                             onChange={(e) => setFromDate(e.target.value)}
@@ -518,7 +524,7 @@ export default function EmergencyIncidentListView({
                         <span className="shrink-0" aria-hidden="true">→</span>
                         <input
                             type="date"
-                            aria-label="Đến ngày"
+                            aria-label={t('Đến ngày')}
                             value={toDate}
                             min={fromDate || undefined}
                             onChange={(e) => setToDate(e.target.value)}
@@ -530,7 +536,7 @@ export default function EmergencyIncidentListView({
                 {hasActiveFilter && (
                     <div className="flex items-center justify-between gap-2 pt-2 border-t border-outline-soft/70 text-xs">
                         <span className="font-semibold text-on-surface-muted tabular-nums">
-                            Đang hiển thị <strong className="text-on-surface">{visibleIncidents.length}</strong> / {incidents.length} sự cố
+                            {t('Đang hiển thị')} <strong className="text-on-surface">{visibleIncidents.length}</strong> / {incidents.length} {t('sự cố')}
                         </span>
                         <button
                             type="button"
@@ -538,7 +544,7 @@ export default function EmergencyIncidentListView({
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container-low hover:bg-rose-50 text-on-surface-variant hover:text-rose-600 font-semibold transition cursor-pointer"
                         >
                             <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                            Xóa bộ lọc
+                            {t('Xóa bộ lọc')}
                         </button>
                     </div>
                 )}
@@ -550,11 +556,11 @@ export default function EmergencyIncidentListView({
                 <div className="lg:col-span-5 min-w-0 bg-surface-container-lowest border border-outline-soft rounded-2xl shadow-xs overflow-hidden">
                     <div className="px-4 py-3 border-b border-outline-soft flex items-center justify-between gap-2">
                         <h2 className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">
-                            Danh sách sự cố
+                            {t('Danh sách sự cố')}
                         </h2>
                         {!isLoading && (
                             <span className="px-2 py-0.5 rounded-full bg-surface-container-low border border-outline-soft text-xs text-on-surface-muted font-semibold tabular-nums">
-                                {visibleIncidents.length} phiếu
+                                {t('{count} phiếu', { count: visibleIncidents.length })}
                             </span>
                         )}
                     </div>
@@ -562,7 +568,7 @@ export default function EmergencyIncidentListView({
                     <div
                         className="divide-y divide-outline-soft max-h-[560px] overflow-y-auto"
                         role="list"
-                        aria-label="Danh sách sự cố khẩn cấp"
+                        aria-label={t('Danh sách sự cố khẩn cấp')}
                     >
                         {isLoading ? (
                             <LoadingRows />
@@ -614,10 +620,10 @@ export default function EmergencyIncidentListView({
                                 <ShieldAlert className="w-7 h-7" aria-hidden="true" />
                             </span>
                             <h3 className="text-sm font-bold text-on-surface mb-1">
-                                Chưa chọn phiếu sự cố
+                                {t('Chưa chọn phiếu sự cố')}
                             </h3>
                             <p className="text-xs text-on-surface-muted max-w-xs leading-relaxed">
-                                Chọn một sự cố ở danh sách bên trái để xem thông tin chi tiết, cập nhật biên bản xử lý hoặc mở khóa tủ từ xa.
+                                {t('Chọn một sự cố ở danh sách bên trái để xem thông tin chi tiết, cập nhật biên bản xử lý hoặc mở khóa tủ từ xa.')}
                             </p>
                         </div>
                     )}
@@ -647,6 +653,7 @@ function CreateIncidentModal({
     onClose: () => void;
     onCreated: (created: IncidentDetailDto) => void;
 }) {
+    const t = useT();
     const [stations, setStations] = useState<StationAdminDetailDto[]>([]);
     const [lockers, setLockers] = useState<LockerGridItemDto[]>([]);
     const [stationId, setStationId] = useState<string>('');
@@ -665,12 +672,12 @@ function CreateIncidentModal({
         if (!file) return;
 
         if (!file.type.startsWith('image/')) {
-            setEvidenceError('Chỉ hỗ trợ tệp hình ảnh (PNG, JPG, WEBP, JPEG).');
+            setEvidenceError(t('Chỉ hỗ trợ tệp hình ảnh (PNG, JPG, WEBP, JPEG).'));
             return;
         }
 
         if (file.size > 5 * 1024 * 1024) {
-            setEvidenceError('Ảnh tối đa 5MB. Vui lòng chọn ảnh nhẹ hơn.');
+            setEvidenceError(t('Ảnh tối đa 5MB. Vui lòng chọn ảnh nhẹ hơn.'));
             return;
         }
 
@@ -681,7 +688,7 @@ function CreateIncidentModal({
             setIsReadingPhoto(false);
         };
         reader.onerror = () => {
-            setEvidenceError('Không đọc được tệp ảnh. Vui lòng thử lại.');
+            setEvidenceError(t('Không đọc được tệp ảnh. Vui lòng thử lại.'));
             setIsReadingPhoto(false);
         };
         reader.readAsDataURL(file);
@@ -759,15 +766,15 @@ function CreateIncidentModal({
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!stationId.trim()) {
-            setErrorMsg('Vui lòng chọn Trạm tủ.');
+            setErrorMsg(t('Vui lòng chọn Trạm tủ.'));
             return;
         }
         if (!lockerId.trim()) {
-            setErrorMsg('Vui lòng chọn Ô tủ gặp sự cố.');
+            setErrorMsg(t('Vui lòng chọn Ô tủ gặp sự cố.'));
             return;
         }
         if (description.trim().length < 5) {
-            setErrorMsg('Vui lòng nhập mô tả sự cố (tối thiểu 5 ký tự).');
+            setErrorMsg(t('Vui lòng nhập mô tả sự cố (tối thiểu 5 ký tự).'));
             return;
         }
 
@@ -796,7 +803,7 @@ function CreateIncidentModal({
             if (res.success && res.data) {
                 onCreated(res.data);
             } else {
-                setErrorMsg(res.message ?? 'Không thể tạo phiếu sự cố.');
+                setErrorMsg(res.message ?? t('Không thể tạo phiếu sự cố.'));
             }
         } catch (err: unknown) {
             console.error('Lỗi tạo sự cố:', err);
@@ -817,7 +824,7 @@ function CreateIncidentModal({
                     : null) ||
                 axiosErr.response?.data?.title ||
                 axiosErr.message ||
-                'Không thể kết nối máy chủ để tạo sự cố. Vui lòng thử lại.';
+                t('Không thể kết nối máy chủ để tạo sự cố. Vui lòng thử lại.');
             setErrorMsg(msg);
         } finally {
             setIsSubmitting(false);
@@ -841,10 +848,10 @@ function CreateIncidentModal({
                                 id="create-incident-modal-title"
                                 className="text-base font-extrabold text-on-surface tracking-tight"
                             >
-                                Tiếp nhận / Báo cáo sự cố mới
+                                {t('Tiếp nhận / Báo cáo sự cố mới')}
                             </h2>
                             <p className="text-xs text-on-surface-muted mt-0.5">
-                                Tạo phiếu Incident Ticket để theo dõi xử lý kẹt tủ, lỗi cảm biến hoặc cảnh báo an ninh.
+                                {t('Tạo phiếu Incident Ticket để theo dõi xử lý kẹt tủ, lỗi cảm biến hoặc cảnh báo an ninh.')}
                             </p>
                         </div>
                     </div>
@@ -853,7 +860,7 @@ function CreateIncidentModal({
                         type="button"
                         onClick={onClose}
                         disabled={isSubmitting}
-                        aria-label="Đóng hộp thoại tạo sự cố"
+                        aria-label={t('Đóng hộp thoại tạo sự cố')}
                         className="p-1.5 rounded-lg text-on-surface-muted hover:text-on-surface hover:bg-surface-container-low transition shrink-0 cursor-pointer"
                     >
                         <X className="w-4 h-4" aria-hidden="true" />
@@ -873,12 +880,12 @@ function CreateIncidentModal({
                         {/* Station Select */}
                         <div>
                             <label className="block font-bold text-on-surface-variant mb-1">
-                                Trạm tủ (Station) <span className="text-rose-500">*</span>
+                                {t('Trạm tủ (Station)')} <span className="text-rose-500">*</span>
                             </label>
                             {isLoadingStations ? (
                                 <div className="w-full px-3 py-2 rounded-xl border border-outline-soft bg-surface-container-low text-on-surface-muted font-medium flex items-center gap-2">
                                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                                    <span>Đang tải danh sách trạm...</span>
+                                    <span>{t('Đang tải danh sách trạm...')}</span>
                                 </div>
                             ) : stations.length > 0 ? (
                                 <select
@@ -897,7 +904,7 @@ function CreateIncidentModal({
                                     type="text"
                                     value={stationId}
                                     onChange={(e) => setStationId(e.target.value)}
-                                    placeholder="Nhập ID trạm tủ..."
+                                    placeholder={t('Nhập ID trạm tủ...')}
                                     className={`${fieldCls} font-mono`}
                                 />
                             )}
@@ -906,12 +913,12 @@ function CreateIncidentModal({
                         {/* Locker Select */}
                         <div>
                             <label className="block font-bold text-on-surface-variant mb-1">
-                                Ô tủ gặp sự cố (Locker) <span className="text-rose-500">*</span>
+                                {t('Ô tủ gặp sự cố (Locker)')} <span className="text-rose-500">*</span>
                             </label>
                             {isLoadingLockers ? (
                                 <div className="w-full px-3 py-2 rounded-xl border border-outline-soft bg-surface-container-low text-on-surface-muted font-medium flex items-center gap-2">
                                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                                    <span>Đang tải danh sách ô tủ...</span>
+                                    <span>{t('Đang tải danh sách ô tủ...')}</span>
                                 </div>
                             ) : lockers.length > 0 ? (
                                 <select
@@ -922,13 +929,13 @@ function CreateIncidentModal({
                                     {lockers.map((lk) => (
                                         <option key={lk.id} value={lk.id}>
                                             {lk.lockerCode} (Size {lk.size} · {lk.businessStatus})
-                                            {lk.currentBooking ? ` [Đang thuê: ${lk.currentBooking.customerName || lk.currentBooking.bookingCode}]` : ''}
+                                            {lk.currentBooking ? ` [${t('Đang thuê: {name}', { name: lk.currentBooking.customerName || lk.currentBooking.bookingCode })}]` : ''}
                                         </option>
                                     ))}
                                 </select>
                             ) : (
                                 <div className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-amber-50 text-amber-700 font-medium text-xs">
-                                    Trạm này hiện chưa có ô tủ nào sẵn sàng.
+                                    {t('Trạm này hiện chưa có ô tủ nào sẵn sàng.')}
                                 </div>
                             )}
                         </div>
@@ -938,14 +945,17 @@ function CreateIncidentModal({
                     {matchedLocker?.currentBooking && (
                         <div className="p-3 rounded-xl bg-blue-50 border border-blue-200/80 text-blue-900 text-xs flex items-center justify-between gap-2">
                             <div className="min-w-0">
-                                <span className="font-bold text-blue-700">Đơn thuê liên kết: </span>
+                                <span className="font-bold text-blue-700">{t('Đơn thuê liên kết:')}{' '}</span>
                                 <span className="font-mono font-bold">#{matchedLocker.currentBooking.bookingCode}</span>
                                 <p className="text-xs text-blue-600 mt-0.5 truncate">
-                                    Khách: {matchedLocker.currentBooking.customerName} ({matchedLocker.currentBooking.customerPhone || 'Không có SĐT'})
+                                    {t('Khách: {name} ({phone})', {
+                                        name: matchedLocker.currentBooking.customerName || '',
+                                        phone: matchedLocker.currentBooking.customerPhone || t('Không có SĐT'),
+                                    })}
                                 </p>
                             </div>
                             <span className="px-2 py-0.5 rounded-lg bg-blue-600 text-white font-bold text-xs shrink-0">
-                                Đang lưu đồ
+                                {t('Đang lưu đồ')}
                             </span>
                         </div>
                     )}
@@ -954,16 +964,16 @@ function CreateIncidentModal({
                         {/* Incident Type */}
                         <div>
                             <label className="block font-bold text-on-surface-variant mb-1">
-                                Phân loại sự cố <span className="text-rose-500">*</span>
+                                {t('Phân loại sự cố')} <span className="text-rose-500">*</span>
                             </label>
                             <select
                                 value={type}
                                 onChange={(e) => setType(e.target.value)}
                                 className={fieldCls}
                             >
-                                {INCIDENT_TYPES.map((t) => (
-                                    <option key={t.value} value={t.value}>
-                                        {t.label}
+                                {INCIDENT_TYPES.map((incType) => (
+                                    <option key={incType.value} value={incType.value}>
+                                        {t(incType.label)}
                                     </option>
                                 ))}
                             </select>
@@ -972,7 +982,7 @@ function CreateIncidentModal({
                         {/* Severity */}
                         <div>
                             <label className="block font-bold text-on-surface-variant mb-1">
-                                Mức độ nghiêm trọng <span className="text-rose-500">*</span>
+                                {t('Mức độ nghiêm trọng')} <span className="text-rose-500">*</span>
                             </label>
                             <select
                                 value={severity}
@@ -985,7 +995,7 @@ function CreateIncidentModal({
                             >
                                 {SEVERITY_OPTIONS.map((sev) => (
                                     <option key={sev.value} value={sev.value}>
-                                        {sev.label}
+                                        {t(sev.label)}
                                     </option>
                                 ))}
                             </select>
@@ -995,13 +1005,13 @@ function CreateIncidentModal({
                     {/* Description */}
                     <div>
                         <label className="block font-bold text-on-surface-variant mb-1">
-                            Mô tả chi tiết hiện trạng sự cố <span className="text-rose-500">*</span>
+                            {t('Mô tả chi tiết hiện trạng sự cố')} <span className="text-rose-500">*</span>
                         </label>
                         <textarea
                             rows={3}
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
-                            placeholder="Nhập chi tiết hiện tượng (VD: Khách báo đã thanh toán nhưng chốt khóa ngăn A-02 bị kẹt cơ khí không bung cửa)..."
+                            placeholder={t('Nhập chi tiết hiện tượng (VD: Khách báo đã thanh toán nhưng chốt khóa ngăn A-02 bị kẹt cơ khí không bung cửa)...')}
                             className="w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest dark:bg-slate-900/60 text-on-surface placeholder:text-on-surface-muted focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                         />
                     </div>
@@ -1010,7 +1020,7 @@ function CreateIncidentModal({
                     <div>
                         <div className="flex items-center justify-between mb-1">
                             <label className="block font-bold text-on-surface-variant">
-                                Ảnh bằng chứng hiện trường / kẹt tủ (Tùy chọn)
+                                {t('Ảnh bằng chứng hiện trường / kẹt tủ (Tùy chọn)')}
                             </label>
                             {evidenceImage && (
                                 <button
@@ -1022,7 +1032,7 @@ function CreateIncidentModal({
                                     className="text-xs text-rose-600 hover:text-rose-800 font-semibold flex items-center gap-1 cursor-pointer"
                                 >
                                     <Trash2 className="w-3 h-3" />
-                                    Xóa ảnh
+                                    {t('Xóa ảnh')}
                                 </button>
                             )}
                         </div>
@@ -1047,23 +1057,23 @@ function CreateIncidentModal({
                                     loading="lazy"
                                     decoding="async"
                                     src={evidenceImage}
-                                    alt="Bằng chứng sự cố"
+                                    alt={t('Bằng chứng sự cố')}
                                     className="w-20 h-20 rounded-lg object-cover border border-outline-soft shrink-0"
                                 />
                                 <div className="flex-1 min-w-0">
                                     <p className="text-xs font-bold text-on-surface flex items-center gap-1.5">
                                         <Camera className="w-3.5 h-3.5 text-blue-600" />
-                                        Đã đính kèm ảnh bằng chứng
+                                        {t('Đã đính kèm ảnh bằng chứng')}
                                     </p>
                                     <p className="text-xs text-on-surface-muted mt-0.5">
-                                        Ảnh sẽ được lưu vào biên bản sự cố để kiểm tra đối chiếu an ninh.
+                                        {t('Ảnh sẽ được lưu vào biên bản sự cố để kiểm tra đối chiếu an ninh.')}
                                     </p>
                                     <button
                                         type="button"
                                         onClick={() => fileInputRef.current?.click()}
                                         className="mt-1 text-xs text-primary hover:underline font-semibold cursor-pointer"
                                     >
-                                        Đổi ảnh khác
+                                        {t('Đổi ảnh khác')}
                                     </button>
                                 </div>
                             </div>
@@ -1077,10 +1087,10 @@ function CreateIncidentModal({
                                 </div>
                                 <div>
                                     <span className="font-bold text-on-surface text-xs">
-                                        {isReadingPhoto ? 'Đang xử lý ảnh...' : 'Bấm để tải ảnh lên'}
+                                        {isReadingPhoto ? t('Đang xử lý ảnh...') : t('Bấm để tải ảnh lên')}
                                     </span>
                                     <p className="text-xs text-on-surface-muted mt-0.5">
-                                        Hỗ trợ PNG, JPG, JPEG, WEBP (Tối đa 5MB)
+                                        {t('Hỗ trợ PNG, JPG, JPEG, WEBP (Tối đa 5MB)')}
                                     </p>
                                 </div>
                             </label>
@@ -1095,7 +1105,7 @@ function CreateIncidentModal({
                             disabled={isSubmitting}
                             className="px-4 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-semibold hover:bg-surface-container-low transition cursor-pointer"
                         >
-                            Hủy
+                            {t('Hủy')}
                         </button>
                         <button
                             type="submit"
@@ -1107,7 +1117,7 @@ function CreateIncidentModal({
                             ) : (
                                 <Plus className="w-4 h-4" />
                             )}
-                            <span>Tạo phiếu sự cố</span>
+                            <span>{t('Tạo phiếu sự cố')}</span>
                         </button>
                     </div>
                 </form>
@@ -1127,6 +1137,8 @@ function IncidentRow({
     isSelected: boolean;
     onClick: () => void;
 }) {
+    const t = useT();
+    const { lang } = useLanguage();
     const resolved =
         (incident.status || '').toUpperCase() === 'RESOLVED' || incident.remoteUnlocked;
     const parsed = parseIncidentType(incident.type, incident.description);
@@ -1137,7 +1149,7 @@ function IncidentRow({
             role="listitem"
             onClick={onClick}
             aria-pressed={isSelected}
-            aria-label={`Sự cố ${incident.incidentCode} tại ${incident.stationName}`}
+            aria-label={t('Sự cố {code} tại {station}', { code: incident.incidentCode, station: incident.stationName })}
             className={`w-full text-left px-4 py-3 flex items-start gap-2.5 transition group cursor-pointer ${
                 isSelected
                     ? 'bg-blue-50/70 dark:bg-blue-500/15 ring-1 ring-inset ring-blue-300/75 dark:ring-blue-500/35'
@@ -1160,11 +1172,11 @@ function IncidentRow({
                         {incident.remoteUnlocked && (
                             <CheckCircle2
                                 className="w-3.5 h-3.5 text-emerald-500 shrink-0"
-                                aria-label="Đã mở khóa từ xa"
+                                aria-label={t('Đã mở khóa từ xa')}
                             />
                         )}
                     </div>
-                    {statusChip(resolved ? 'RESOLVED' : incident.status)}
+                    <StatusChip status={resolved ? 'RESOLVED' : incident.status} />
                 </div>
 
                 <p className="text-xs text-on-surface-variant flex items-center gap-1.5 truncate">
@@ -1181,13 +1193,13 @@ function IncidentRow({
                         {incident.evidenceImageUrl && (
                             <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200/80 px-1.5 py-0.5 rounded shrink-0">
                                 <Camera className="w-3 h-3" />
-                                Ảnh
+                                {t('Ảnh')}
                             </span>
                         )}
                     </div>
                     <span className="inline-flex items-center gap-1 shrink-0 tabular-nums">
                         <Clock className="w-3 h-3" aria-hidden="true" />
-                        {new Date(incident.createdAt).toLocaleTimeString('vi-VN', {
+                        {new Date(incident.createdAt).toLocaleTimeString(lang === 'EN' ? 'en-US' : 'vi-VN', {
                             hour: '2-digit',
                             minute: '2-digit',
                         })}
@@ -1206,6 +1218,7 @@ function IncidentRow({
 }
 
 function LoadingRows() {
+    const t = useT();
     return (
         <>
             {[1, 2, 3].map((n) => (
@@ -1219,33 +1232,35 @@ function LoadingRows() {
                 </div>
             ))}
             <p className="px-4 py-3 text-center text-xs text-on-surface-muted" role="status">
-                Đang tải danh sách sự cố...
+                {t('Đang tải danh sách sự cố...')}
             </p>
         </>
     );
 }
 
 function EmptyState() {
+    const t = useT();
     return (
         <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
             <span className="p-3 rounded-2xl bg-surface-container-low border border-outline-soft text-on-surface-muted mb-3">
                 <Inbox className="w-7 h-7" aria-hidden="true" />
             </span>
-            <p className="text-sm font-bold text-on-surface">Không có sự cố nào</p>
+            <p className="text-sm font-bold text-on-surface">{t('Không có sự cố nào')}</p>
             <p className="text-xs text-on-surface-muted mt-1">
-                Không tìm thấy sự cố phù hợp với bộ lọc hiện tại.
+                {t('Không tìm thấy sự cố phù hợp với bộ lọc hiện tại.')}
             </p>
         </div>
     );
 }
 
 function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+    const t = useT();
     return (
         <div className="flex flex-col items-center justify-center py-10 px-4 text-center gap-3">
             <span className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-500 mb-1">
                 <AlertTriangle className="w-7 h-7" aria-hidden="true" />
             </span>
-            <p className="text-sm font-bold text-on-surface">Không thể tải dữ liệu</p>
+            <p className="text-sm font-bold text-on-surface">{t('Không thể tải dữ liệu')}</p>
             <p className="text-xs text-on-surface-muted max-w-[220px]">{message}</p>
             <button
                 type="button"
@@ -1253,7 +1268,7 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface-variant text-xs font-semibold transition cursor-pointer"
             >
                 <RefreshCw className="w-3 h-3" aria-hidden="true" />
-                Thử lại
+                {t('Thử lại')}
             </button>
         </div>
     );

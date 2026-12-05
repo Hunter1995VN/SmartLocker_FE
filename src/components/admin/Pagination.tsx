@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useT } from '../../i18n';
 
 /** Phân trang phía client: tự quay về trang hợp lệ khi dữ liệu đổi (ví dụ làm mới còn ít dòng hơn). */
 export function usePagination<T>(items: T[], pageSize = 10) {
@@ -27,6 +28,7 @@ interface PaginationProps {
 
 /** Thanh phân trang: "Hiển thị 1–10 / 25", nút trước/sau và các số trang (rút gọn bằng dấu …). */
 export default function Pagination({ page, totalPages, total, from, to, onPageChange, label = 'mục' }: PaginationProps) {
+    const t = useT();
     if (total === 0) {
         return null;
     }
@@ -40,10 +42,12 @@ export default function Pagination({ page, totalPages, total, from, to, onPageCh
 
     const btn = 'min-w-8 h-8 px-2 rounded-lg text-xs font-semibold border transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
     return (
-        <nav aria-label="Phân trang" className="mt-3 flex flex-col sm:flex-row items-center justify-between gap-2">
-            <p className="text-xs text-slate-500">Hiển thị <strong>{from}–{to}</strong> / {total} {label}</p>
+        <nav aria-label={t('Phân trang')} className="mt-3 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <p className="text-xs text-slate-500">
+                {t('Hiển thị')} <strong>{from}–{to}</strong> / {total} {t(label)}
+            </p>
             <div className="flex items-center gap-1">
-                <button type="button" aria-label="Trang trước" disabled={page <= 1} onClick={() => onPageChange(page - 1)} className={`${btn} border-slate-200 text-slate-600 hover:bg-slate-50`}>
+                <button type="button" aria-label={t('Trang trước')} disabled={page <= 1} onClick={() => onPageChange(page - 1)} className={`${btn} border-slate-200 text-slate-600 hover:bg-slate-50`}>
                     <ChevronLeft className="w-4 h-4" />
                 </button>
                 {pages.map((p, i) =>
@@ -61,7 +65,7 @@ export default function Pagination({ page, totalPages, total, from, to, onPageCh
                         <span key={`${p}-${i}`} className="px-1 text-slate-500 text-xs">…</span>
                     ),
                 )}
-                <button type="button" aria-label="Trang sau" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)} className={`${btn} border-slate-200 text-slate-600 hover:bg-slate-50`}>
+                <button type="button" aria-label={t('Trang sau')} disabled={page >= totalPages} onClick={() => onPageChange(page + 1)} className={`${btn} border-slate-200 text-slate-600 hover:bg-slate-50`}>
                     <ChevronRight className="w-4 h-4" />
                 </button>
             </div>

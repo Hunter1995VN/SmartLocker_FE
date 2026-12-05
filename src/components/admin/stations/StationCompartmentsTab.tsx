@@ -20,6 +20,7 @@ import adminStationService, {
     type LockerGridItemDto,
 } from '../../../api/adminStationService';
 import { getApiErrorMessage } from '../../../api/client';
+import { useT } from '../../../i18n';
 import { LOCKER_STATUS_CONFIG, normalizeLockerStatus } from '../lockers/lockerStatusConstants';
 
 interface StationCompartmentsTabProps {
@@ -41,13 +42,14 @@ export default function StationCompartmentsTab({
     onRefreshStation,
     onShowToast,
 }: StationCompartmentsTabProps) {
+    const t = useT();
     const [lockers, setLockers] = useState<LockerGridItemDto[]>([]);
     const [isLoadingLockers, setIsLoadingLockers] = useState<boolean>(true);
     const [filterSize, setFilterSize] = useState<string>('all');
     const [filterStatus, setFilterStatus] = useState<string>('all');
     const [selectedLocker, setSelectedLocker] = useState<LockerGridItemDto | null>(null);
     const [targetStatus, setTargetStatus] = useState<TargetStatus>('MAINTENANCE');
-    const [reason, setReason] = useState<string>(DEFAULT_REASONS.MAINTENANCE);
+    const [reason, setReason] = useState<string>(() => t(DEFAULT_REASONS.MAINTENANCE));
     const [updatingLockerId, setUpdatingLockerId] = useState<string | null>(null);
     const [statusChangeSuccess, setStatusChangeSuccess] = useState<string | null>(null);
     const [statusChangeError, setStatusChangeError] = useState<string | null>(null);
@@ -142,15 +144,16 @@ export default function StationCompartmentsTab({
         const nextTarget: TargetStatus = current === 'AVAILABLE' ? 'MAINTENANCE' : 'AVAILABLE';
         setSelectedLocker(locker);
         setTargetStatus(nextTarget);
-        setReason(DEFAULT_REASONS[nextTarget]);
+        setReason(t(DEFAULT_REASONS[nextTarget]));
         setStatusChangeError(null);
     };
 
     const handleSelectTarget = (next: TargetStatus) => {
         setTargetStatus(next);
         setStatusChangeError(null);
-        if (!reason.trim() || Object.values(DEFAULT_REASONS).includes(reason.trim())) {
-            setReason(DEFAULT_REASONS[next]);
+        const defaultVals = Object.values(DEFAULT_REASONS);
+        if (!reason.trim() || defaultVals.some(r => r === reason.trim() || t(r) === reason.trim())) {
+            setReason(t(DEFAULT_REASONS[next]));
         }
     };
 
@@ -159,7 +162,7 @@ export default function StationCompartmentsTab({
         if (!selectedLocker) return;
         const trimmedReason = reason.trim();
         if (trimmedReason.length < 5) {
-            setStatusChangeError('Vui lòng nhập lý do tối thiểu 5 ký tự.');
+            setStatusChangeError(t('Vui lòng nhập lý do tối thiểu 5 ký tự.'));
             return;
         }
 
@@ -180,9 +183,9 @@ export default function StationCompartmentsTab({
 
             if (res.success) {
                 const label = targetStatus === 'AVAILABLE'
-                    ? 'Khả dụng'
-                    : LOCKER_STATUS_CONFIG[targetStatus].label;
-                const msg = `Đã chuyển ô tủ ${selectedLocker.lockerCode} sang ${label}`;
+                    ? t('Khả dụng')
+                    : t(LOCKER_STATUS_CONFIG[targetStatus].label);
+                const msg = t('Đã chuyển ô tủ {code} sang {label}', { code: selectedLocker.lockerCode, label });
                 setStatusChangeSuccess(msg);
                 setTimeout(() => setStatusChangeSuccess(null), 3500);
                 onShowToast?.(msg, 'success');
@@ -190,12 +193,12 @@ export default function StationCompartmentsTab({
                 onRefreshStation?.();
                 setSelectedLocker(null);
             } else {
-                const msg = res.message || 'Không thể cập nhật trạng thái ô tủ.';
+                const msg = res.message || t('Không thể cập nhật trạng thái ô tủ.');
                 setStatusChangeError(msg);
                 onShowToast?.(msg, 'error');
             }
         } catch (err) {
-            const msg = getApiErrorMessage(err, 'Không thể cập nhật trạng thái ô tủ. Vui lòng thử lại.');
+            const msg = getApiErrorMessage(err, t('Không thể cập nhật trạng thái ô tủ. Vui lòng thử lại.'));
             setStatusChangeError(msg);
             onShowToast?.(msg, 'error');
         } finally {
@@ -218,57 +221,57 @@ export default function StationCompartmentsTab({
                 {/* Small */}
                 <div className="p-3.5 bg-blue-50/60 rounded-xl border border-blue-200/80">
                     <div className="flex items-center justify-between text-blue-700 mb-1">
-                        <span className="text-xs font-bold uppercase tracking-wider">Cỡ Nhỏ (S)</span>
-                        <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-blue-100/80">Tủ nhỏ</span>
+                        <span className="text-xs font-bold uppercase tracking-wider">{t('Cỡ Nhỏ (S)')}</span>
+                        <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-blue-100/80">{t('Tủ nhỏ')}</span>
                     </div>
                     <div className="flex items-baseline gap-1.5">
                         <span className="text-2xl font-extrabold text-slate-900">{totalS}</span>
-                        <span className="text-xs text-slate-500 font-medium">ô tủ</span>
+                        <span className="text-xs text-slate-500 font-medium">{t('ô tủ')}</span>
                     </div>
                     <p className="text-xs text-emerald-600 font-semibold mt-1">
-                        {availableS} ô sẵn sàng
+                        {t('{n} ô sẵn sàng', { n: availableS })}
                     </p>
                 </div>
 
                 {/* Medium */}
                 <div className="p-3.5 bg-indigo-50/60 rounded-xl border border-indigo-200/80">
                     <div className="flex items-center justify-between text-indigo-700 mb-1">
-                        <span className="text-xs font-bold uppercase tracking-wider">Cỡ Vừa (M)</span>
-                        <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-indigo-100/80">Tủ vừa</span>
+                        <span className="text-xs font-bold uppercase tracking-wider">{t('Cỡ Vừa (M)')}</span>
+                        <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-indigo-100/80">{t('Tủ vừa')}</span>
                     </div>
                     <div className="flex items-baseline gap-1.5">
                         <span className="text-2xl font-extrabold text-slate-900">{totalM}</span>
-                        <span className="text-xs text-slate-500 font-medium">ô tủ</span>
+                        <span className="text-xs text-slate-500 font-medium">{t('ô tủ')}</span>
                     </div>
                     <p className="text-xs text-emerald-600 font-semibold mt-1">
-                        {availableM} ô sẵn sàng
+                        {t('{n} ô sẵn sàng', { n: availableM })}
                     </p>
                 </div>
 
                 {/* Large */}
                 <div className="p-3.5 bg-purple-50/60 rounded-xl border border-purple-200/80">
                     <div className="flex items-center justify-between text-purple-700 mb-1">
-                        <span className="text-xs font-bold uppercase tracking-wider">Cỡ Lớn (L)</span>
-                        <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-purple-100/80">Tủ lớn</span>
+                        <span className="text-xs font-bold uppercase tracking-wider">{t('Cỡ Lớn (L)')}</span>
+                        <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-purple-100/80">{t('Tủ lớn')}</span>
                     </div>
                     <div className="flex items-baseline gap-1.5">
                         <span className="text-2xl font-extrabold text-slate-900">{totalL}</span>
-                        <span className="text-xs text-slate-500 font-medium">ô tủ</span>
+                        <span className="text-xs text-slate-500 font-medium">{t('ô tủ')}</span>
                     </div>
                     <p className="text-xs text-emerald-600 font-semibold mt-1">
-                        {availableL} ô sẵn sàng
+                        {t('{n} ô sẵn sàng', { n: availableL })}
                     </p>
                 </div>
 
                 {/* Total */}
                 <div className="p-3.5 bg-slate-100 rounded-xl border border-slate-200">
                     <div className="flex items-center justify-between text-slate-700 mb-1">
-                        <span className="text-xs font-bold uppercase tracking-wider">Tổng số ô (Total)</span>
+                        <span className="text-xs font-bold uppercase tracking-wider">{t('Tổng số ô (Total)')}</span>
                         <Layers className="w-3.5 h-3.5 text-slate-500" />
                     </div>
                     <div className="flex items-baseline gap-1.5">
                         <span className="text-2xl font-extrabold text-slate-900">{totalBays}</span>
-                        <span className="text-xs text-slate-500 font-medium">ngăn tủ</span>
+                        <span className="text-xs text-slate-500 font-medium">{t('ngăn tủ')}</span>
                     </div>
                     <p className="text-xs text-slate-500 font-semibold mt-1">
                         S:{totalS} + M:{totalM} + L:{totalL}
@@ -279,26 +282,26 @@ export default function StationCompartmentsTab({
             {/* Visual Allocation Segment Bar */}
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-700 mb-2">
-                    <span>Phân bổ tình trạng ô tủ thực tế</span>
+                    <span>{t('Phân bổ tình trạng ô tủ thực tế')}</span>
                     <span className="text-slate-500 font-normal">
-                        Trống: <b className="text-emerald-600">{availableCount}</b> | Đang dùng: <b className="text-blue-600">{occupiedCount}</b> | Bảo trì / Khóa: <b className="text-amber-600">{unavailableCount}</b>
+                        {t('Trống:')} <b className="text-emerald-600">{availableCount}</b> | {t('Đang dùng:')} <b className="text-blue-600">{occupiedCount}</b> | {t('Bảo trì / Khóa:')} <b className="text-amber-600">{unavailableCount}</b>
                     </span>
                 </div>
                 <div className="h-3 w-full bg-slate-200 rounded-full overflow-hidden flex">
                     <div
                         style={{ width: `${totalBays > 0 ? (availableCount / totalBays) * 100 : 0}%` }}
                         className="bg-emerald-500 transition-all duration-500"
-                        title={`Sẵn sàng: ${availableCount}`}
+                        title={t('Sẵn sàng: {n}', { n: availableCount })}
                     />
                     <div
                         style={{ width: `${totalBays > 0 ? (occupiedCount / totalBays) * 100 : 0}%` }}
                         className="bg-blue-600 transition-all duration-500"
-                        title={`Đang lưu trữ: ${occupiedCount}`}
+                        title={t('Đang lưu trữ: {n}', { n: occupiedCount })}
                     />
                     <div
                         style={{ width: `${totalBays > 0 ? (unavailableCount / totalBays) * 100 : 0}%` }}
                         className="bg-amber-500 transition-all duration-500"
-                        title={`Bảo trì / Vô hiệu hóa: ${unavailableCount}`}
+                        title={t('Bảo trì / Vô hiệu hóa: {n}', { n: unavailableCount })}
                     />
                 </div>
             </div>
@@ -317,7 +320,7 @@ export default function StationCompartmentsTab({
                     <div className="flex items-center gap-2">
                         <Box className="w-4 h-4 text-slate-600" />
                         <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                            Sơ đồ ô tủ ({filteredLockers.length} / {lockers.length || totalBays} ô)
+                            {t('Sơ đồ ô tủ ({shown} / {total} ô)', { shown: filteredLockers.length, total: lockers.length || totalBays })}
                         </h4>
                     </div>
 
@@ -329,7 +332,7 @@ export default function StationCompartmentsTab({
                                 onClick={() => setFilterSize('all')}
                                 className={`px-2 py-0.5 rounded-md cursor-pointer ${filterSize === 'all' ? 'bg-white shadow text-slate-800' : 'text-slate-500 hover:text-slate-800'}`}
                             >
-                                All Size
+                                {t('Tất cả kích cỡ')}
                             </button>
                             <button
                                 type="button"
@@ -361,35 +364,35 @@ export default function StationCompartmentsTab({
                                 onClick={() => setFilterStatus('all')}
                                 className={`px-2 py-0.5 rounded-md cursor-pointer ${filterStatus === 'all' ? 'bg-white shadow text-slate-800' : 'text-slate-500'}`}
                             >
-                                All Status
+                                {t('Tất cả trạng thái')}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setFilterStatus('AVAILABLE')}
                                 className={`px-2 py-0.5 rounded-md cursor-pointer ${filterStatus === 'AVAILABLE' ? 'bg-white shadow text-emerald-600' : 'text-slate-500'}`}
                             >
-                                Sẵn sàng
+                                {t('Sẵn sàng')}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setFilterStatus('OCCUPIED')}
                                 className={`px-2 py-0.5 rounded-md cursor-pointer ${filterStatus === 'OCCUPIED' ? 'bg-white shadow text-blue-600' : 'text-slate-500'}`}
                             >
-                                Đang dùng
+                                {t('Đang dùng')}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setFilterStatus('MAINTENANCE')}
                                 className={`px-2 py-0.5 rounded-md cursor-pointer ${filterStatus === 'MAINTENANCE' ? 'bg-white shadow text-amber-600' : 'text-slate-500'}`}
                             >
-                                Bảo trì
+                                {t('Bảo trì')}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setFilterStatus('DISABLED')}
                                 className={`px-2 py-0.5 rounded-md cursor-pointer ${filterStatus === 'DISABLED' ? 'bg-white shadow text-rose-600' : 'text-slate-500'}`}
                             >
-                                Vô hiệu hóa
+                                {t('Vô hiệu hóa')}
                             </button>
                         </div>
 
@@ -398,7 +401,7 @@ export default function StationCompartmentsTab({
                             type="button"
                             onClick={() => void fetchLockers()}
                             className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition cursor-pointer"
-                            title="Tải lại sơ đồ ô tủ"
+                            title={t('Tải lại sơ đồ ô tủ')}
                         >
                             <RefreshCw className={`w-3.5 h-3.5 ${isLoadingLockers ? 'animate-spin' : ''}`} />
                         </button>
@@ -415,8 +418,8 @@ export default function StationCompartmentsTab({
                 ) : filteredLockers.length === 0 ? (
                     <div className="py-10 text-center text-slate-500 bg-slate-50/50 rounded-2xl border border-dashed border-slate-200">
                         <Box className="w-8 h-8 mx-auto text-slate-300 mb-2 stroke-[1.5]" />
-                        <p className="text-xs font-semibold text-slate-600">Chưa có ô tủ nào trong bộ lọc này</p>
-                        <p className="text-xs text-slate-500 mt-0.5">Trạm này chưa có ô tủ hoặc không khớp điều kiện tìm</p>
+                        <p className="text-xs font-semibold text-slate-600">{t('Chưa có ô tủ nào trong bộ lọc này')}</p>
+                        <p className="text-xs text-slate-500 mt-0.5">{t('Trạm này chưa có ô tủ hoặc không khớp điều kiện tìm')}</p>
                     </div>
                 ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 max-h-[380px] overflow-y-auto p-1">
@@ -445,16 +448,16 @@ export default function StationCompartmentsTab({
                                         : 'text-slate-700';
 
                             const shortLabel = isAvailable
-                                ? 'Sẵn sàng'
+                                ? t('Sẵn sàng')
                                 : norm === 'RESERVED'
-                                    ? 'Giữ chỗ'
+                                    ? t('Giữ chỗ')
                                     : norm === 'OCCUPIED'
-                                        ? 'Đang dùng'
+                                        ? t('Đang dùng')
                                         : isMaintenance
-                                            ? 'Bảo trì'
+                                            ? t('Bảo trì')
                                             : norm === 'DISABLED'
-                                                ? 'Vô hiệu hóa'
-                                                : LOCKER_STATUS_CONFIG[norm].label;
+                                                ? t('Vô hiệu hóa')
+                                                : t(LOCKER_STATUS_CONFIG[norm].label);
 
                             return (
                                 <div
@@ -476,7 +479,7 @@ export default function StationCompartmentsTab({
                                             {shortLabel}
                                         </span>
 
-                                        <span title={`Cửa: ${locker.doorState}`} className="text-slate-500 shrink-0">
+                                        <span title={t('Cửa: {state}', { state: locker.doorState })} className="text-slate-500 shrink-0">
                                             {isDoorOpen ? (
                                                 <DoorOpen className="w-3.5 h-3.5 text-rose-500" />
                                             ) : isDoorClosed ? (
@@ -503,7 +506,7 @@ export default function StationCompartmentsTab({
                                     {selectedLocker.lockerCode}
                                 </span>
                                 <span className="text-xs font-bold text-slate-800">
-                                    Cỡ: {selectedLocker.size}
+                                    {t('Cỡ: {size}', { size: selectedLocker.size })}
                                 </span>
                             </div>
                             <button
@@ -516,17 +519,17 @@ export default function StationCompartmentsTab({
                         </div>
 
                         <div className="space-y-1.5 text-xs text-slate-600 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                            <p><b>Trạng thái hiện tại:</b> {LOCKER_STATUS_CONFIG[selectedCurrent].label} ({selectedLocker.businessStatus})</p>
-                            <p><b>Sức khỏe cảm biến:</b> {selectedLocker.healthStatus}</p>
-                            <p><b>Trạng thái cửa chốt:</b> {selectedLocker.doorState === 'OPEN' ? 'Đang mở (OPEN)' : selectedLocker.doorState === 'CLOSED' ? 'Đã đóng (CLOSED)' : 'Chưa xác định (UNKNOWN)'}</p>
+                            <p><b>{t('Trạng thái hiện tại:')}</b> {t(LOCKER_STATUS_CONFIG[selectedCurrent].label)} ({selectedLocker.businessStatus})</p>
+                            <p><b>{t('Sức khỏe cảm biến:')}</b> {selectedLocker.healthStatus}</p>
+                            <p><b>{t('Trạng thái cửa chốt:')}</b> {selectedLocker.doorState === 'OPEN' ? t('Đang mở (OPEN)') : selectedLocker.doorState === 'CLOSED' ? t('Đã đóng (CLOSED)') : t('Chưa xác định (UNKNOWN)')}</p>
                             {selectedLocker.notes && (
-                                <p className="text-slate-500 italic"><b>Ghi chú gần nhất:</b> {selectedLocker.notes}</p>
+                                <p className="text-slate-500 italic"><b>{t('Ghi chú gần nhất:')}</b> {selectedLocker.notes}</p>
                             )}
                             {selectedLocker.currentBooking && (
                                 <div className="mt-2 p-2.5 rounded-lg bg-blue-50/70 border border-blue-100 text-xs text-blue-900 space-y-0.5">
-                                    <p><b>Khách:</b> {selectedLocker.currentBooking.customerName}</p>
-                                    <p><b>SĐT:</b> {selectedLocker.currentBooking.customerPhone}</p>
-                                    <p><b>Mã đơn:</b> {selectedLocker.currentBooking.bookingCode}</p>
+                                    <p><b>{t('Khách:')}</b> {selectedLocker.currentBooking.customerName}</p>
+                                    <p><b>{t('SĐT:')}</b> {selectedLocker.currentBooking.customerPhone}</p>
+                                    <p><b>{t('Mã đơn:')}</b> {selectedLocker.currentBooking.bookingCode}</p>
                                 </div>
                             )}
                         </div>
@@ -534,12 +537,12 @@ export default function StationCompartmentsTab({
                         {/* Status Selector */}
                         <div className="space-y-2.5 text-xs">
                             <p className="font-bold text-slate-700 uppercase tracking-wider text-[11px]">
-                                Chọn trạng thái mới
+                                {t('Chọn trạng thái mới')}
                             </p>
 
                             {selectedHasActiveBooking && (
                                 <p className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-medium">
-                                    Ngăn đang có đơn hoạt động nên không thể đổi trạng thái thủ công. Vui lòng xử lý qua luồng sự cố / đổi hộc dự phòng.
+                                    {t('Ngăn đang có đơn hoạt động nên không thể đổi trạng thái thủ công. Vui lòng xử lý qua luồng sự cố / đổi hộc dự phòng.')}
                                 </p>
                             )}
 
@@ -547,8 +550,8 @@ export default function StationCompartmentsTab({
                                 {(['AVAILABLE', 'MAINTENANCE', 'DISABLED'] as const).map(statusOption => {
                                     const activeOption = targetStatus === statusOption;
                                     const label = statusOption === 'AVAILABLE'
-                                        ? 'Khả dụng'
-                                        : LOCKER_STATUS_CONFIG[statusOption].label;
+                                        ? t('Khả dụng')
+                                        : t(LOCKER_STATUS_CONFIG[statusOption].label);
                                     return (
                                         <button
                                             key={statusOption}
@@ -572,26 +575,26 @@ export default function StationCompartmentsTab({
                             </div>
 
                             {selectedSameStatus && (
-                                <p className="text-slate-500">Ô tủ hiện đang ở trạng thái này.</p>
+                                <p className="text-slate-500">{t('Ô tủ hiện đang ở trạng thái này.')}</p>
                             )}
 
                             {targetStatus === 'AVAILABLE' && !selectedSameStatus && selectedDoorOpen && (
                                 <p className="flex items-start gap-1.5 text-rose-700 font-semibold">
                                     <XCircle className="w-3.5 h-3.5 shrink-0 mt-px" />
-                                    Cảm biến báo cửa đang MỞ: hãy đóng cửa trước khi bật Khả dụng.
+                                    {t('Cảm biến báo cửa đang MỞ: hãy đóng cửa trước khi bật Khả dụng.')}
                                 </p>
                             )}
 
                             {!selectedHasActiveBooking && !selectedSameStatus && (
                                 <label className="block">
-                                    <span className="text-slate-500 font-medium">Lý do thay đổi (tối thiểu 5 ký tự)</span>
+                                    <span className="text-slate-500 font-medium">{t('Lý do thay đổi (tối thiểu 5 ký tự)')}</span>
                                     <textarea
                                         rows={2}
                                         maxLength={500}
                                         value={reason}
                                         onChange={e => { setReason(e.target.value); setStatusChangeError(null); }}
                                         disabled={Boolean(updatingLockerId)}
-                                        placeholder="Nhập lý do thay đổi trạng thái..."
+                                        placeholder={t('Nhập lý do thay đổi trạng thái...')}
                                         className="mt-1 block w-full rounded-xl border border-slate-200 bg-white p-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:bg-slate-50"
                                     />
                                 </label>
@@ -612,7 +615,7 @@ export default function StationCompartmentsTab({
                                 onClick={() => setSelectedLocker(null)}
                                 className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
                             >
-                                Đóng
+                                {t('Đóng')}
                             </button>
 
                             <button
@@ -634,12 +637,12 @@ export default function StationCompartmentsTab({
                                 }`}
                             >
                                 {updatingLockerId === selectedLocker.id
-                                    ? 'Đang cập nhật...'
+                                    ? t('Đang cập nhật...')
                                     : targetStatus === 'AVAILABLE'
-                                        ? 'Chuyển sang Khả dụng'
+                                        ? t('Chuyển sang Khả dụng')
                                         : targetStatus === 'MAINTENANCE'
-                                            ? 'Chuyển sang Bảo trì'
-                                            : 'Chuyển sang Vô hiệu hóa'}
+                                            ? t('Chuyển sang Bảo trì')
+                                            : t('Chuyển sang Vô hiệu hóa')}
                             </button>
                         </div>
                     </div>

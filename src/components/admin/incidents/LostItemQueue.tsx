@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import apiClient from '../../../api/client';
 import ModalOverlay from '../../ui/ModalOverlay';
+import { useT } from '../../../i18n';
 
 interface Report {
   id: string;
@@ -62,6 +63,7 @@ export default function LostItemQueue({
   onOpenCountChange,
   onRefreshingChange,
 }: LostItemQueueProps) {
+  const t = useT();
   const [items, setItems] = useState<Report[]>([]);
   const [selected, setSelected] = useState<Report | undefined>();
   const [status, setStatus] = useState('NOT_FOUND');
@@ -122,11 +124,11 @@ export default function LostItemQueue({
       applyReports(rows);
     } catch {
       setIsError(true);
-      setMessage('Không tải được yêu cầu tìm đồ.');
+      setMessage(t('Không tải được yêu cầu tìm đồ.'));
     } finally {
       setLoading(false);
     }
-  }, [applyReports]);
+  }, [applyReports, t]);
 
   useEffect(() => {
     let active = true;
@@ -138,7 +140,7 @@ export default function LostItemQueue({
       .catch(() => {
         if (active) {
           setIsError(true);
-          setMessage('Không tải được yêu cầu tìm đồ.');
+          setMessage(t('Không tải được yêu cầu tìm đồ.'));
         }
       })
       .finally(() => {
@@ -147,7 +149,7 @@ export default function LostItemQueue({
     return () => {
       active = false;
     };
-  }, [applyReports]);
+  }, [applyReports, t]);
 
   useEffect(() => {
     if (externalRefreshSignal > prevRefreshSignalRef.current) {
@@ -181,7 +183,7 @@ export default function LostItemQueue({
     <>
       <section
         className="bg-surface-container-lowest rounded-2xl border border-outline-soft shadow-xs p-4 sm:p-5 space-y-4"
-        aria-label="Yêu cầu tìm đồ thất lạc"
+        aria-label={t('Yêu cầu tìm đồ thất lạc')}
       >
         {/* Header (thu gọn khi nhúng trong Hub để tránh lặp nút tải lại) */}
         <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -192,16 +194,16 @@ export default function LostItemQueue({
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-base font-extrabold text-on-surface tracking-tight">
-                  Yêu cầu tìm đồ thất lạc
+                  {t('Yêu cầu tìm đồ thất lạc')}
                 </h2>
                 {openCount > 0 && (
                   <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold tabular-nums">
-                    {openCount} chờ kiểm tra
+                    {t('{count} chờ kiểm tra', { count: openCount })}
                   </span>
                 )}
               </div>
               <p className="text-xs text-on-surface-muted">
-                Kiểm tra ảnh đồ vật khách báo quên sau khi lấy đồ và phản hồi kết quả xử lý.
+                {t('Kiểm tra ảnh đồ vật khách báo quên sau khi lấy đồ và phản hồi kết quả xử lý.')}
               </p>
             </div>
           </div>
@@ -214,7 +216,7 @@ export default function LostItemQueue({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-lowest border border-outline-variant shadow-xs text-xs font-semibold text-on-surface-variant hover:bg-surface-container-low transition disabled:opacity-50 cursor-pointer shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} />
-              Tải lại
+              {t('Tải lại')}
             </button>
           )}
         </div>
@@ -237,7 +239,7 @@ export default function LostItemQueue({
                         : 'text-on-surface-variant hover:bg-surface-container-lowest/80 dark:hover:bg-slate-700/60 hover:text-on-surface'
                     }`}
                   >
-                    <span>{opt.label}</span>
+                    <span>{t(opt.label)}</span>
                     <span
                       className={`tabular-nums ${
                         statusFilter === opt.key ? 'text-blue-100' : 'text-on-surface-muted'
@@ -256,15 +258,15 @@ export default function LostItemQueue({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm mã đơn, ô tủ, mô tả..."
-                aria-label="Tìm yêu cầu tìm đồ thất lạc"
+                placeholder={t('Tìm mã đơn, ô tủ, mô tả...')}
+                aria-label={t('Tìm yêu cầu tìm đồ thất lạc')}
                 className="w-full pl-9 pr-8 py-1.5 rounded-xl bg-surface-container-low dark:bg-slate-900/60 border border-outline-soft text-xs text-on-surface placeholder:text-on-surface-muted focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500 transition"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  aria-label="Xóa từ khóa tìm kiếm"
+                  aria-label={t('Xóa từ khóa tìm kiếm')}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-on-surface-muted hover:text-on-surface cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -289,10 +291,10 @@ export default function LostItemQueue({
         )}
 
         {items.length === 0 && !loading ? (
-          <p className="py-8 text-center text-xs text-on-surface-muted">Chưa có yêu cầu tìm đồ thất lạc.</p>
+          <p className="py-8 text-center text-xs text-on-surface-muted">{t('Chưa có yêu cầu tìm đồ thất lạc.')}</p>
         ) : visibleItems.length === 0 && !loading ? (
           <p className="py-8 text-center text-xs text-on-surface-muted">
-            Không có yêu cầu nào khớp bộ lọc hiện tại.
+            {t('Không có yêu cầu nào khớp bộ lọc hiện tại.')}
           </p>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
@@ -319,18 +321,18 @@ export default function LostItemQueue({
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-on-surface font-mono">{item.bookingCode}</span>
                       <span className={`px-2 py-0.5 rounded-full border text-xs font-bold ${badge.cls}`}>
-                        {badge.label}
+                        {t(badge.label)}
                       </span>
                     </div>
                     <p className="text-xs text-on-surface-variant line-clamp-2">{item.description}</p>
                     <div className="flex items-center justify-between gap-2 text-xs text-on-surface-muted">
                       <span className="truncate">
-                        {item.stationName || 'Trạm SmartLocker'}
-                        {item.lockerCode ? ` · Ô ${item.lockerCode}` : ''}
+                        {item.stationName || t('Trạm SmartLocker')}
+                        {item.lockerCode ? ` · ${t('Ô {code}', { code: item.lockerCode })}` : ''}
                       </span>
                       {item.photo && (
                         <span className="inline-flex items-center gap-1 text-primary font-semibold shrink-0">
-                          <Camera className="w-3.5 h-3.5" /> Có ảnh
+                          <Camera className="w-3.5 h-3.5" /> {t('Có ảnh')}
                         </span>
                       )}
                     </div>
@@ -354,12 +356,12 @@ export default function LostItemQueue({
                       status,
                       response,
                     });
-                    setMessage('Đã gửi kết quả cho khách.');
+                    setMessage(t('Đã gửi kết quả cho khách.'));
                     await refresh();
                     onChanged?.();
                   } catch {
                     setIsError(true);
-                    setMessage('Không lưu được kết quả. Vui lòng thử lại.');
+                    setMessage(t('Không lưu được kết quả. Vui lòng thử lại.'));
                   } finally {
                     setBusy(false);
                   }
@@ -367,7 +369,7 @@ export default function LostItemQueue({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-outline-soft">
                   <div className="flex flex-wrap items-center gap-3 text-xs text-on-surface-variant">
-                    <span className="font-bold text-on-surface font-mono">Đơn {activeSelected.bookingCode}</span>
+                    <span className="font-bold text-on-surface font-mono">{t('Đơn {code}', { code: activeSelected.bookingCode })}</span>
                     {activeSelected.stationName && (
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5 text-on-surface-muted" />
@@ -377,7 +379,7 @@ export default function LostItemQueue({
                     {activeSelected.lockerCode && (
                       <span className="inline-flex items-center gap-1 font-mono">
                         <Box className="w-3.5 h-3.5 text-on-surface-muted" />
-                        Ô {activeSelected.lockerCode}
+                        {t('Ô {code}', { code: activeSelected.lockerCode })}
                       </span>
                     )}
                   </div>
@@ -392,7 +394,7 @@ export default function LostItemQueue({
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-semibold text-on-surface-variant flex items-center gap-1.5">
                         <Camera className="w-3.5 h-3.5 text-primary" />
-                        Ảnh đồ vật khách gửi
+                        {t('Ảnh đồ vật khách gửi')}
                       </span>
                       <button
                         type="button"
@@ -400,7 +402,7 @@ export default function LostItemQueue({
                         className="text-xs text-primary hover:underline font-semibold flex items-center gap-1 cursor-pointer"
                       >
                         <Maximize2 className="w-3 h-3" />
-                        Phóng to ảnh
+                        {t('Phóng to ảnh')}
                       </button>
                     </div>
                     <div
@@ -411,49 +413,49 @@ export default function LostItemQueue({
                         loading="lazy"
                         decoding="async"
                         src={activeSelected.photo}
-                        alt="Ảnh đồ vật khách báo quên"
+                        alt={t('Ảnh đồ vật khách báo quên')}
                         className="w-full h-auto max-h-44 object-contain"
                       />
                       <div className="absolute inset-0 bg-slate-900/35 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-xs font-semibold gap-1.5 backdrop-blur-[1px]">
                         <Eye className="w-4 h-4" />
-                        <span>Bấm để xem ảnh đầy đủ</span>
+                        <span>{t('Bấm để xem ảnh đầy đủ')}</span>
                       </div>
                     </div>
                   </div>
                 ) : (
-                  <p className="text-xs text-on-surface-muted italic">Khách hàng không đính kèm ảnh minh họa.</p>
+                  <p className="text-xs text-on-surface-muted italic">{t('Khách hàng không đính kèm ảnh minh họa.')}</p>
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                   <label className="block text-xs font-semibold text-on-surface-variant space-y-1">
-                    <span>Kết quả</span>
+                    <span>{t('Kết quả')}</span>
                     <select
-                      aria-label="Kết quả"
+                      aria-label={t('Kết quả')}
                       disabled={activeSelected.status === 'RETURNED'}
                       className="w-full border border-outline-variant rounded-xl bg-surface-container-lowest dark:bg-slate-900/70 px-3 py-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                       value={status}
                       onChange={(e) => setStatus(e.target.value)}
                     >
-                      <option value="FOUND">Đã tìm thấy</option>
-                      <option value="NOT_FOUND">Chưa tìm thấy</option>
+                      <option value="FOUND">{t('Đã tìm thấy')}</option>
+                      <option value="NOT_FOUND">{t('Chưa tìm thấy')}</option>
                       <option
                         value="RETURNED"
                         disabled={activeSelected.status !== 'FOUND' && activeSelected.status !== 'RETURNED'}
                       >
-                        Đã trả khách
+                        {t('Đã trả khách')}
                       </option>
                     </select>
                   </label>
 
                   <label className="block sm:col-span-2 text-xs font-semibold text-on-surface-variant space-y-1">
-                    <span>Phản hồi cho khách</span>
+                    <span>{t('Phản hồi cho khách')}</span>
                     <textarea
-                      aria-label="Phản hồi cho khách"
+                      aria-label={t('Phản hồi cho khách')}
                       disabled={activeSelected.status === 'RETURNED'}
                       rows={2}
                       required
                       maxLength={2000}
-                      placeholder="Nhập ghi chú kiểm tra thực tế hoặc hướng dẫn khách nhận lại đồ..."
+                      placeholder={t('Nhập ghi chú kiểm tra thực tế hoặc hướng dẫn khách nhận lại đồ...')}
                       className="w-full border border-outline-variant rounded-xl bg-surface-container-lowest dark:bg-slate-900/70 px-3 py-2 text-xs text-on-surface placeholder:text-on-surface-muted focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                       value={response}
                       onChange={(e) => setResponse(e.target.value)}
@@ -467,7 +469,7 @@ export default function LostItemQueue({
                     disabled={busy || activeSelected.status === 'RETURNED'}
                     className="bg-primary-container hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl px-4 py-2 transition cursor-pointer"
                   >
-                    {busy ? 'Đang lưu...' : 'Lưu kết quả'}
+                    {busy ? t('Đang lưu...') : t('Lưu kết quả')}
                   </button>
                 </div>
               </form>
@@ -485,7 +487,7 @@ export default function LostItemQueue({
             <div className="flex items-center justify-between p-3 border-b border-outline-soft">
               <span className="text-xs font-bold text-on-surface flex items-center gap-1.5">
                 <Camera className="w-4 h-4 text-primary" />
-                Ảnh đồ vật khách báo quên
+                {t('Ảnh đồ vật khách báo quên')}
               </span>
               <button
                 type="button"
@@ -500,7 +502,7 @@ export default function LostItemQueue({
                 loading="lazy"
                 decoding="async"
                 src={lightboxPhoto}
-                alt="Ảnh đồ vật khách báo quên"
+                alt={t('Ảnh đồ vật khách báo quên')}
                 className="max-h-[75vh] w-auto rounded-lg object-contain"
               />
             </div>

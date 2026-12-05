@@ -46,6 +46,7 @@ import type {
 import CampaignFormModal from './CampaignFormModal';
 import VoucherFormModal from './VoucherFormModal';
 import Pagination, { usePagination } from '../Pagination';
+import { useT } from '../../../i18n';
 
 interface PromotionVoucherManagementViewProps {
     onNavigateAudit?: () => void;
@@ -101,6 +102,7 @@ const STATUS_BADGES: Record<string, { label: string; cls: string }> = {
 export default function PromotionVoucherManagementView({
     onNavigateAudit,
 }: PromotionVoucherManagementViewProps) {
+    const t = useT();
     const [isAdmin] = useState<boolean>(() => {
         try {
             const raw = localStorage.getItem('smartlocker_user');
@@ -167,19 +169,19 @@ export default function PromotionVoucherManagementView({
                 setAutoPauseGlobal(gb.autoPauseOnBudgetExhausted);
                 setSimCode((prev) => prev || res.data?.vouchers?.[0]?.code || 'DANANG20');
             } else {
-                showToast('error', res.message || 'Không thể tải dữ liệu khuyến mại & ngân sách.');
+                showToast('error', res.message || t('Không thể tải dữ liệu khuyến mại & ngân sách.'));
             }
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string } } };
             showToast(
                 'error',
-                axiosErr.response?.data?.message || 'Lỗi kết nối API Quản lý Khuyến mại & Ngân sách.'
+                axiosErr.response?.data?.message || t('Lỗi kết nối API Quản lý Khuyến mại & Ngân sách.')
             );
         } finally {
             setLoading(false);
             setRefreshing(false);
         }
-    }, [showToast]);
+    }, [showToast, t]);
 
     useEffect(() => {
         void fetchOverview(false);
@@ -211,7 +213,7 @@ export default function PromotionVoucherManagementView({
             setCopiedCode(code);
             window.setTimeout(() => setCopiedCode(null), 1800);
         } catch {
-            showToast('error', 'Không thể sao chép mã tự động.');
+            showToast('error', t('Không thể sao chép mã tự động.'));
         }
     };
 
@@ -219,7 +221,7 @@ export default function PromotionVoucherManagementView({
         e.preventDefault();
         if (!isAdmin) return;
         if (minPayable < 2000) {
-            showToast('error', 'Số tiền tối thiểu sau giảm phải >= 2.000đ để tương thích cổng VietQR PayOS.');
+            showToast('error', t('Số tiền tối thiểu sau giảm phải >= 2.000đ để tương thích cổng VietQR PayOS.'));
             return;
         }
         try {
@@ -233,14 +235,14 @@ export default function PromotionVoucherManagementView({
                 reason: 'Cập nhật quy tắc bảo vệ ngân sách chiết khấu & tương thích cổng PayOS',
             });
             if (res.success) {
-                showToast('success', res.message || 'Đã lưu cấu hình trần ngân sách toàn cục!');
+                showToast('success', res.message || t('Đã lưu cấu hình trần ngân sách toàn cục!'));
                 await fetchOverview(true);
             } else {
-                showToast('error', res.message || 'Cập nhật thất bại.');
+                showToast('error', res.message || t('Cập nhật thất bại.'));
             }
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string } } };
-            showToast('error', axiosErr.response?.data?.message || 'Không thể lưu chính sách ngân sách.');
+            showToast('error', axiosErr.response?.data?.message || t('Không thể lưu chính sách ngân sách.'));
         } finally {
             setSavingPolicy(false);
         }
@@ -250,11 +252,11 @@ export default function PromotionVoucherManagementView({
         if (editingCampaign) {
             const res = await adminPromotionService.updateCampaign(editingCampaign.id, payload);
             if (!res.success) throw new Error(res.message);
-            showToast('success', res.message || 'Đã cập nhật chiến dịch khuyến mại!');
+            showToast('success', res.message || t('Đã cập nhật chiến dịch khuyến mại!'));
         } else {
             const res = await adminPromotionService.createCampaign(payload);
             if (!res.success) throw new Error(res.message);
-            showToast('success', res.message || 'Đã tạo chiến dịch khuyến mại mới!');
+            showToast('success', res.message || t('Đã tạo chiến dịch khuyến mại mới!'));
         }
         await fetchOverview(true);
     };
@@ -273,7 +275,7 @@ export default function PromotionVoucherManagementView({
                 showToast('error', res.message);
             }
         } catch {
-            showToast('error', 'Không thể đổi trạng thái chiến dịch.');
+            showToast('error', t('Không thể đổi trạng thái chiến dịch.'));
         }
     };
 
@@ -286,13 +288,19 @@ export default function PromotionVoucherManagementView({
                 reason: `Bổ sung nhanh +${formatVnd(amount)} vào hạn mức chiến dịch ${c.code}`,
             });
             if (res.success) {
-                showToast('success', `Đã nạp thêm ${formatVnd(amount)} cho chiến dịch "${c.name}"!`);
+                showToast(
+                    'success',
+                    t('Đã nạp thêm {amount} cho chiến dịch "{name}"!', {
+                        amount: formatVnd(amount),
+                        name: c.name,
+                    })
+                );
                 await fetchOverview(true);
             } else {
                 showToast('error', res.message);
             }
         } catch {
-            showToast('error', 'Không thể nạp thêm ngân sách chiến dịch.');
+            showToast('error', t('Không thể nạp thêm ngân sách chiến dịch.'));
         }
     };
 
@@ -300,11 +308,11 @@ export default function PromotionVoucherManagementView({
         if (editingVoucher) {
             const res = await adminPromotionService.updateVoucher(editingVoucher.id, payload);
             if (!res.success) throw new Error(res.message);
-            showToast('success', res.message || 'Đã cập nhật mã Voucher!');
+            showToast('success', res.message || t('Đã cập nhật mã Voucher!'));
         } else {
             const res = await adminPromotionService.createVoucher(payload);
             if (!res.success) throw new Error(res.message);
-            showToast('success', res.message || 'Đã phát hành mã Voucher mới!');
+            showToast('success', res.message || t('Đã phát hành mã Voucher mới!'));
         }
         await fetchOverview(true);
     };
@@ -324,7 +332,7 @@ export default function PromotionVoucherManagementView({
                 showToast('error', res.message);
             }
         } catch {
-            showToast('error', 'Không thể cập nhật trạng thái Voucher.');
+            showToast('error', t('Không thể cập nhật trạng thái Voucher.'));
         }
     };
 
@@ -332,8 +340,11 @@ export default function PromotionVoucherManagementView({
         if (!isAdmin) return;
         const confirmed = window.confirm(
             v.usedCount > 0
-                ? `Mã "${v.code}" đã có ${v.usedCount} lượt sử dụng thực tế. Hệ thống sẽ chuyển sang trạng thái NGƯNG KÍCH HOẠT để bảo toàn lịch sử đối soát. Tiếp tục?`
-                : `Xác nhận xóa vĩnh viễn mã Voucher "${v.code}" khỏi hệ thống?`
+                ? t(
+                      'Mã "{code}" đã có {count} lượt sử dụng thực tế. Hệ thống sẽ chuyển sang trạng thái NGƯNG KÍCH HOẠT để bảo toàn lịch sử đối soát. Tiếp tục?',
+                      { code: v.code, count: v.usedCount }
+                  )
+                : t('Xác nhận xóa vĩnh viễn mã Voucher "{code}" khỏi hệ thống?', { code: v.code })
         );
         if (!confirmed) return;
 
@@ -349,14 +360,14 @@ export default function PromotionVoucherManagementView({
                 showToast('error', res.message);
             }
         } catch {
-            showToast('error', 'Không thể xóa mã Voucher.');
+            showToast('error', t('Không thể xóa mã Voucher.'));
         }
     };
 
     const handleRunSimulation = async (e?: React.FormEvent) => {
         if (e) e.preventDefault();
         if (!simCode.trim()) {
-            showToast('error', 'Vui lòng chọn hoặc nhập mã Voucher cần giả lập.');
+            showToast('error', t('Vui lòng chọn hoặc nhập mã Voucher cần giả lập.'));
             return;
         }
         try {
@@ -371,7 +382,7 @@ export default function PromotionVoucherManagementView({
             }
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string } } };
-            showToast('error', axiosErr.response?.data?.message || 'Lỗi chạy mô phỏng chiết khấu.');
+            showToast('error', axiosErr.response?.data?.message || t('Lỗi chạy mô phỏng chiết khấu.'));
         } finally {
             setSimRunning(false);
         }
@@ -456,14 +467,13 @@ export default function PromotionVoucherManagementView({
                 <div>
                     <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600 mb-1">
                         <Megaphone className="w-3.5 h-3.5" />
-                        <span>Chiến Dịch Khuyến Mại & Voucher</span>
+                        <span>{t('Chiến Dịch Khuyến Mại & Voucher')}</span>
                     </div>
                     <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-                        Chiến dịch Khuyến mại, Mã Voucher & Ngân sách Chiết khấu
+                        {t('Chiến dịch Khuyến mại, Mã Voucher & Ngân sách Chiết khấu')}
                     </h1>
                     <p className="text-xs text-slate-500 mt-0.5">
-                        Kiểm soát trần ngân sách 3 tầng (Tháng → Chiến dịch → Mã Voucher), đảm bảo tương thích cổng VietQR
-                        PayOS và tự động thu hồi hạn mức khi đơn hủy / quá hạn thanh toán.
+                        {t('Kiểm soát trần ngân sách 3 tầng (Tháng → Chiến dịch → Mã Voucher), đảm bảo tương thích cổng VietQR PayOS và tự động thu hồi hạn mức khi đơn hủy / quá hạn thanh toán.')}
                     </p>
                 </div>
 
@@ -475,7 +485,7 @@ export default function PromotionVoucherManagementView({
                         className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5 transition cursor-pointer"
                     >
                         <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-blue-600' : ''}`} />
-                        <span>Làm mới</span>
+                        <span>{t('Làm mới')}</span>
                     </button>
 
                     <button
@@ -484,7 +494,7 @@ export default function PromotionVoucherManagementView({
                         className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5 transition cursor-pointer"
                     >
                         <Download className="w-3.5 h-3.5 text-slate-500" />
-                        <span>Xuất CSV Đối soát</span>
+                        <span>{t('Xuất CSV Đối soát')}</span>
                     </button>
 
                     {isAdmin ? (
@@ -498,7 +508,7 @@ export default function PromotionVoucherManagementView({
                                 className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
                             >
                                 <Plus className="w-3.5 h-3.5" />
-                                <span>Thiết lập Chiến dịch</span>
+                                <span>{t('Thiết lập Chiến dịch')}</span>
                             </button>
 
                             <button
@@ -510,13 +520,13 @@ export default function PromotionVoucherManagementView({
                                 className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm shadow-blue-600/25 flex items-center gap-1.5 transition cursor-pointer"
                             >
                                 <Ticket className="w-3.5 h-3.5" />
-                                <span>+ Phát hành Mã Voucher</span>
+                                <span>{t('+ Phát hành Mã Voucher')}</span>
                             </button>
                         </>
                     ) : (
                         <span className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold flex items-center gap-1.5">
                             <Lock className="w-3.5 h-3.5" />
-                            <span>Chế độ Staff: Chỉ xem & Giả lập mã</span>
+                            <span>{t('Chế độ Staff: Chỉ xem & Giả lập mã')}</span>
                         </span>
                     )}
                 </div>
@@ -529,7 +539,7 @@ export default function PromotionVoucherManagementView({
                     <div className="flex items-start justify-between gap-2">
                         <div>
                             <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                                Ngân sách Chiết khấu Tháng
+                                {t('Ngân sách Chiết khấu Tháng')}
                             </p>
                             <p className="text-lg font-extrabold text-slate-900 mt-1">
                                 {loading ? '...' : formatVnd(gb?.monthlyBudgetSpent ?? 0)}
@@ -559,7 +569,7 @@ export default function PromotionVoucherManagementView({
                         </div>
                         <div className="flex items-center justify-between text-xs">
                             <span className="text-slate-500">
-                                Khả dụng:{' '}
+                                {t('Khả dụng:')}{' '}
                                 <strong className="text-emerald-600">
                                     {formatVnd(gb?.monthlyBudgetRemaining ?? 0)}
                                 </strong>
@@ -574,13 +584,13 @@ export default function PromotionVoucherManagementView({
                     <div className="flex items-start justify-between gap-2">
                         <div>
                             <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                                Chiến dịch Khuyến mại
+                                {t('Chiến dịch Khuyến mại')}
                             </p>
                             <p className="text-lg font-extrabold text-slate-900 mt-1">
-                                {loading ? '...' : `${overview?.activeCampaigns ?? 0} đang chạy`}
+                                {loading ? '...' : t('{count} đang chạy', { count: overview?.activeCampaigns ?? 0 })}
                                 <span className="text-xs font-semibold text-slate-500">
                                     {' '}
-                                    / {overview?.totalCampaigns ?? 0} chiến dịch
+                                    {t('/ {count} chiến dịch', { count: overview?.totalCampaigns ?? 0 })}
                                 </span>
                             </p>
                         </div>
@@ -589,8 +599,8 @@ export default function PromotionVoucherManagementView({
                         </div>
                     </div>
                     <p className="text-xs text-slate-500 mt-3">
-                        Cơ chế tự động ngắt khi chạm hạn mức phân bổ đang{' '}
-                        <strong className="text-indigo-700">BẬT</strong>
+                        {t('Cơ chế tự động ngắt khi chạm hạn mức phân bổ đang')}{' '}
+                        <strong className="text-indigo-700">{t('BẬT')}</strong>
                     </p>
                 </div>
 
@@ -599,13 +609,13 @@ export default function PromotionVoucherManagementView({
                     <div className="flex items-start justify-between gap-2">
                         <div>
                             <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                                Kho Mã & Lượt Áp dụng
+                                {t('Kho Mã & Lượt Áp dụng')}
                             </p>
                             <p className="text-lg font-extrabold text-slate-900 mt-1">
-                                {loading ? '...' : `${overview?.activeVouchers ?? 0} mã mở`}
+                                {loading ? '...' : t('{count} mã mở', { count: overview?.activeVouchers ?? 0 })}
                                 <span className="text-xs font-semibold text-slate-500">
                                     {' '}
-                                    · {overview?.totalRedemptionsCount ?? 0} lượt dùng
+                                    {t('· {count} lượt dùng', { count: overview?.totalRedemptionsCount ?? 0 })}
                                 </span>
                             </p>
                         </div>
@@ -614,9 +624,9 @@ export default function PromotionVoucherManagementView({
                         </div>
                     </div>
                     <p className="text-xs text-slate-500 mt-3">
-                        Chiết khấu bình quân:{' '}
+                        {t('Chiết khấu bình quân:')}{' '}
                         <strong className="text-slate-800">
-                            {formatVnd(overview?.averageDiscountPerOrder ?? 0)} / đơn
+                            {t('{amount} / đơn', { amount: formatVnd(overview?.averageDiscountPerOrder ?? 0) })}
                         </strong>
                     </p>
                 </div>
@@ -626,7 +636,7 @@ export default function PromotionVoucherManagementView({
                     <div className="flex items-start justify-between gap-2">
                         <div>
                             <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                                Doanh thu Thúc đẩy (GMV) & ROI
+                                {t('Doanh thu Thúc đẩy (GMV) & ROI')}
                             </p>
                             <p className="text-lg font-extrabold text-emerald-700 mt-1">
                                 {loading ? '...' : formatVnd(overview?.totalGmvDriven ?? 0)}
@@ -638,7 +648,7 @@ export default function PromotionVoucherManagementView({
                     </div>
                     <div className="flex items-center justify-between text-xs mt-3">
                         <span className="text-slate-500">
-                            Tổng chiết khấu: <strong>{formatVnd(overview?.totalDiscountGranted ?? 0)}</strong>
+                            {t('Tổng chiết khấu:')} <strong>{formatVnd(overview?.totalDiscountGranted ?? 0)}</strong>
                         </span>
                         <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-extrabold flex items-center gap-0.5">
                             <ArrowUpRight className="w-3 h-3" />
@@ -689,7 +699,7 @@ export default function PromotionVoucherManagementView({
                             }`}
                         >
                             <Icon className="w-3.5 h-3.5" />
-                            <span>{tab.label}</span>
+                            <span>{t(tab.label)}</span>
                             {typeof tab.badge === 'number' && (
                                 <span
                                     className={`px-1.5 py-0.2 rounded-full text-xs font-extrabold ${
@@ -732,12 +742,12 @@ export default function PromotionVoucherManagementView({
                                                 <span
                                                     className={`text-xs font-bold px-2 py-0.5 rounded-full border ${cat.badgeClass}`}
                                                 >
-                                                    {cat.label}
+                                                    {t(cat.label)}
                                                 </span>
                                                 <span
                                                     className={`text-xs font-extrabold px-2 py-0.5 rounded-full border ${st.cls}`}
                                                 >
-                                                    {st.label}
+                                                    {t(st.label)}
                                                 </span>
                                             </div>
                                             <h3 className="text-sm font-extrabold text-slate-900">{c.name}</h3>
@@ -751,16 +761,16 @@ export default function PromotionVoucherManagementView({
                                                 <button
                                                     type="button"
                                                     onClick={() => handleQuickTopUpCampaign(c, 1_000_000)}
-                                                    title="Nạp nhanh +1.000.000đ ngân sách"
+                                                    title={t('Nạp nhanh +1.000.000đ ngân sách')}
                                                     className="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition cursor-pointer"
                                                 >
-                                                    +1M Ngân sách
+                                                    {t('+1M Ngân sách')}
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => handleToggleCampaignPause(c)}
                                                     className="p-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer"
-                                                    title={c.isPaused ? 'Mở lại chiến dịch' : 'Tạm dừng chiến dịch'}
+                                                    title={c.isPaused ? t('Mở lại chiến dịch') : t('Tạm dừng chiến dịch')}
                                                 >
                                                     {c.isPaused ? (
                                                         <PlayCircle className="w-4 h-4 text-emerald-600" />
@@ -775,7 +785,7 @@ export default function PromotionVoucherManagementView({
                                                         setIsCampaignModalOpen(true);
                                                     }}
                                                     className="p-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer"
-                                                    title="Chỉnh sửa chiến dịch"
+                                                    title={t('Chỉnh sửa chiến dịch')}
                                                 >
                                                     <Edit3 className="w-4 h-4" />
                                                 </button>
@@ -787,12 +797,15 @@ export default function PromotionVoucherManagementView({
                                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 space-y-2">
                                         <div className="flex flex-wrap items-center justify-between text-xs gap-2">
                                             <span className="text-slate-600">
-                                                Đã giải ngân:{' '}
+                                                {t('Đã giải ngân:')}{' '}
                                                 <strong className="text-slate-900">{formatVnd(c.spentBudget)}</strong> /{' '}
                                                 {formatVnd(c.allocatedBudget)}
                                             </span>
                                             <span className="font-bold text-emerald-700">
-                                                Còn lại: {formatVnd(c.remainingBudget)} ({c.utilizationPercent}%)
+                                                {t('Còn lại: {amount} ({percent}%)', {
+                                                    amount: formatVnd(c.remainingBudget),
+                                                    percent: c.utilizationPercent,
+                                                })}
                                             </span>
                                         </div>
                                         <div className="w-full h-2 rounded-full bg-slate-200/80 overflow-hidden">
@@ -809,11 +822,14 @@ export default function PromotionVoucherManagementView({
                                         </div>
                                         <div className="flex flex-wrap items-center justify-between text-xs text-slate-500 pt-0.5">
                                             <span>
-                                                Mã trực thuộc: <strong>{c.activeVoucherCount}</strong>/{c.voucherCount}{' '}
-                                                mã mở · <strong>{c.totalRedemptions}</strong> lượt quy đổi
+                                                {t('Mã trực thuộc:')} <strong>{c.activeVoucherCount}</strong>/{c.voucherCount}{' '}
+                                                {t('mã mở')} · <strong>{c.totalRedemptions}</strong> {t('lượt quy đổi')}
                                             </span>
                                             <span>
-                                                Hiệu lực: {formatDateShort(c.startDate)} → {formatDateShort(c.endDate)}
+                                                {t('Hiệu lực: {start} → {end}', {
+                                                    start: formatDateShort(c.startDate),
+                                                    end: formatDateShort(c.endDate),
+                                                })}
                                             </span>
                                         </div>
                                     </div>
@@ -831,10 +847,10 @@ export default function PromotionVoucherManagementView({
                             </div>
                             <div>
                                 <h3 className="text-sm font-extrabold text-slate-900">
-                                    Chính sách Bảo vệ Ngân sách Toàn cục
+                                    {t('Chính sách Bảo vệ Ngân sách Toàn cục')}
                                 </h3>
                                 <p className="text-xs text-slate-500">
-                                    Hàng rào tài chính Tầng 1 & Tương thích cổng VietQR PayOS
+                                    {t('Hàng rào tài chính Tầng 1 & Tương thích cổng VietQR PayOS')}
                                 </p>
                             </div>
                         </div>
@@ -842,7 +858,7 @@ export default function PromotionVoucherManagementView({
                         <form onSubmit={handleSaveBudgetPolicy} className="space-y-3.5 text-xs">
                             <div>
                                 <label className="block font-bold text-slate-700 mb-1">
-                                    Trần Ngân sách Chiết khấu Toàn hệ thống / Tháng (VND)
+                                    {t('Trần Ngân sách Chiết khấu Toàn hệ thống / Tháng (VND)')}
                                 </label>
                                 <input
                                     type="number"
@@ -858,7 +874,7 @@ export default function PromotionVoucherManagementView({
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
                                     <label className="block font-bold text-slate-700 mb-1">
-                                        Ngưỡng cảnh báo sớm (%)
+                                        {t('Ngưỡng cảnh báo sớm (%)')}
                                     </label>
                                     <input
                                         type="number"
@@ -872,7 +888,7 @@ export default function PromotionVoucherManagementView({
                                 </div>
                                 <div>
                                     <label className="block font-bold text-slate-700 mb-1">
-                                        Trần giảm tối đa / đơn (%)
+                                        {t('Trần giảm tối đa / đơn (%)')}
                                     </label>
                                     <input
                                         type="number"
@@ -888,7 +904,7 @@ export default function PromotionVoucherManagementView({
 
                             <div>
                                 <label className="block font-bold text-slate-700 mb-1">
-                                    Số tiền thanh toán tối thiểu sau giảm (PayOS Floor - VND)
+                                    {t('Số tiền thanh toán tối thiểu sau giảm (PayOS Floor - VND)')}
                                 </label>
                                 <input
                                     type="number"
@@ -900,9 +916,9 @@ export default function PromotionVoucherManagementView({
                                     className="w-full px-3 py-2 rounded-xl border border-slate-200 font-extrabold text-emerald-700 disabled:bg-slate-50"
                                 />
                                 <p className="text-xs text-slate-500 mt-1">
-                                    Đảm bảo mọi đơn có áp mã vẫn giữ tối thiểu{' '}
-                                    <strong>{formatVnd(minPayable)}</strong> để tạo mã QR PayOS hợp lệ, không bao giờ
-                                    lỗi tạo link thanh toán 0đ.
+                                    {t('Đảm bảo mọi đơn có áp mã vẫn giữ tối thiểu')}{' '}
+                                    <strong>{formatVnd(minPayable)}</strong>{' '}
+                                    {t('để tạo mã QR PayOS hợp lệ, không bao giờ lỗi tạo link thanh toán 0đ.')}
                                 </p>
                             </div>
 
@@ -916,10 +932,10 @@ export default function PromotionVoucherManagementView({
                                 />
                                 <div>
                                     <p className="font-bold text-slate-800">
-                                        Tự động đóng băng khuyến mại khi chạm trần tháng
+                                        {t('Tự động đóng băng khuyến mại khi chạm trần tháng')}
                                     </p>
                                     <p className="text-xs text-slate-500">
-                                        Tự động từ chối áp mã mới nếu ngân sách tháng đã giải ngân hết 100%.
+                                        {t('Tự động từ chối áp mã mới nếu ngân sách tháng đã giải ngân hết 100%.')}
                                     </p>
                                 </div>
                             </label>
@@ -927,12 +943,11 @@ export default function PromotionVoucherManagementView({
                             <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200/70 text-xs text-blue-900 space-y-1">
                                 <p className="font-bold flex items-center gap-1">
                                     <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-                                    Cơ chế Tự động Hoàn Hạn mức Thông minh:
+                                    {t('Cơ chế Tự động Hoàn Hạn mức Thông minh:')}
                                 </p>
                                 <p className="text-blue-800">
-                                    Khi đơn <code className="font-mono">PENDING_PAYMENT</code> bị khách hủy hoặc hết hạn
-                                    10 phút chưa thanh toán, hệ thống tự động hoàn trả lại lượt dùng & ngân sách cho
-                                    Voucher!
+                                    {t('Khi đơn')} <code className="font-mono">PENDING_PAYMENT</code>{' '}
+                                    {t('bị khách hủy hoặc hết hạn 10 phút chưa thanh toán, hệ thống tự động hoàn trả lại lượt dùng & ngân sách cho Voucher!')}
                                 </p>
                             </div>
 
@@ -942,7 +957,7 @@ export default function PromotionVoucherManagementView({
                                     disabled={savingPolicy}
                                     className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white font-bold transition cursor-pointer"
                                 >
-                                    {savingPolicy ? 'Đang lưu chính sách...' : 'Lưu Chính sách Ngân sách Toàn cục'}
+                                    {savingPolicy ? t('Đang lưu chính sách...') : t('Lưu Chính sách Ngân sách Toàn cục')}
                                 </button>
                             )}
                         </form>
@@ -961,7 +976,7 @@ export default function PromotionVoucherManagementView({
                                 type="text"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Tìm theo mã Voucher (VD: DANANG20), tiêu đề hoặc chiến dịch..."
+                                placeholder={t('Tìm theo mã Voucher (VD: DANANG20), tiêu đề hoặc chiến dịch...')}
                                 className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:border-blue-500 focus:outline-none"
                             />
                         </div>
@@ -972,7 +987,7 @@ export default function PromotionVoucherManagementView({
                                 onChange={(e) => setSelectedCampaignFilter(e.target.value)}
                                 className="px-3 py-2 rounded-xl border border-slate-200 bg-white font-semibold text-slate-700"
                             >
-                                <option value="ALL">Tất cả chiến dịch</option>
+                                <option value="ALL">{t('Tất cả chiến dịch')}</option>
                                 {(overview?.campaigns ?? []).map((c) => (
                                     <option key={c.id} value={c.id}>
                                         {c.name}
@@ -985,12 +1000,12 @@ export default function PromotionVoucherManagementView({
                                 onChange={(e) => setSelectedStatusFilter(e.target.value)}
                                 className="px-3 py-2 rounded-xl border border-slate-200 bg-white font-semibold text-slate-700"
                             >
-                                <option value="ALL">Tất cả trạng thái</option>
-                                <option value="ACTIVE">Đang chạy (ACTIVE)</option>
-                                <option value="PAUSED">Tạm dừng (PAUSED)</option>
-                                <option value="BUDGET_EXHAUSTED">Cạn ngân sách</option>
-                                <option value="LIMIT_REACHED">Hết lượt dùng</option>
-                                <option value="EXPIRED">Đã hết hạn</option>
+                                <option value="ALL">{t('Tất cả trạng thái')}</option>
+                                <option value="ACTIVE">{t('Đang chạy (ACTIVE)')}</option>
+                                <option value="PAUSED">{t('Tạm dừng (PAUSED)')}</option>
+                                <option value="BUDGET_EXHAUSTED">{t('Cạn ngân sách')}</option>
+                                <option value="LIMIT_REACHED">{t('Hết lượt dùng')}</option>
+                                <option value="EXPIRED">{t('Đã hết hạn')}</option>
                             </select>
                         </div>
                     </div>
@@ -1000,19 +1015,19 @@ export default function PromotionVoucherManagementView({
                         <table className="w-full text-left border-collapse text-xs">
                             <thead>
                                 <tr className="bg-slate-50/80 border-b border-slate-200/80 text-xs font-bold uppercase text-slate-500">
-                                    <th className="py-3 px-4">Mã Voucher & Chiến dịch</th>
-                                    <th className="py-3 px-4">Mức ưu đãi & Điều kiện</th>
-                                    <th className="py-3 px-4">Hạn ngạch Lượt dùng</th>
-                                    <th className="py-3 px-4">Ngân sách Mã (Tier-3)</th>
-                                    <th className="py-3 px-4">Trạng thái</th>
-                                    <th className="py-3 px-4 text-right">Thao tác</th>
+                                    <th className="py-3 px-4">{t('Mã Voucher & Chiến dịch')}</th>
+                                    <th className="py-3 px-4">{t('Mức ưu đãi & Điều kiện')}</th>
+                                    <th className="py-3 px-4">{t('Hạn ngạch Lượt dùng')}</th>
+                                    <th className="py-3 px-4">{t('Ngân sách Mã (Tier-3)')}</th>
+                                    <th className="py-3 px-4">{t('Trạng thái')}</th>
+                                    <th className="py-3 px-4 text-right">{t('Thao tác')}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
                                 {filteredVouchers.length === 0 ? (
                                     <tr>
                                         <td colSpan={6} className="py-10 text-center text-slate-500">
-                                            Không tìm thấy mã Voucher phù hợp bộ lọc.
+                                            {t('Không tìm thấy mã Voucher phù hợp bộ lọc.')}
                                         </td>
                                     </tr>
                                 ) : (
@@ -1036,7 +1051,7 @@ export default function PromotionVoucherManagementView({
                                                             type="button"
                                                             onClick={() => handleCopyCode(v.code)}
                                                             className="p-1 rounded hover:bg-slate-200/70 text-slate-500 hover:text-slate-700 cursor-pointer"
-                                                            title="Sao chép mã"
+                                                            title={t('Sao chép mã')}
                                                         >
                                                             {copiedCode === v.code ? (
                                                                 <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -1052,20 +1067,21 @@ export default function PromotionVoucherManagementView({
                                                 <td className="py-3.5 px-4">
                                                     <p className="font-extrabold text-emerald-700">
                                                         {v.discountType === 'PERCENTAGE'
-                                                            ? `Giảm ${v.discountValue}% (tối đa ${formatVnd(
-                                                                  v.maxDiscountAmount ?? 0
-                                                              )})`
-                                                            : `Giảm thẳng ${formatVnd(v.discountValue)}`}
+                                                            ? t('Giảm {val}% (tối đa {max})', {
+                                                                  val: v.discountValue,
+                                                                  max: formatVnd(v.maxDiscountAmount ?? 0),
+                                                              })
+                                                            : t('Giảm thẳng {val}', { val: formatVnd(v.discountValue) })}
                                                     </p>
                                                     <p className="text-xs text-slate-500 mt-0.5">
-                                                        Đơn tối thiểu: <strong>{formatVnd(v.minOrderAmount)}</strong> ·
-                                                        Tối đa {v.perUserLimit} lượt/khách
+                                                        {t('Đơn tối thiểu:')} <strong>{formatVnd(v.minOrderAmount)}</strong> ·{' '}
+                                                        {t('Tối đa {limit} lượt/khách', { limit: v.perUserLimit })}
                                                     </p>
                                                     <p className="text-xs text-slate-500 mt-0.5">
                                                         {v.applicableSizes.length > 0
-                                                            ? `Ngăn: ${v.applicableSizes.join(', ')}`
-                                                            : 'Mọi cỡ ngăn (S/M/L)'}{' '}
-                                                        · HSD: {formatDateShort(v.endDate)}
+                                                            ? t('Ngăn: {sizes}', { sizes: v.applicableSizes.join(', ') })
+                                                            : t('Mọi cỡ ngăn (S/M/L)')}{' '}
+                                                        · {t('HSD: {date}', { date: formatDateShort(v.endDate) })}
                                                     </p>
                                                 </td>
 
@@ -1074,7 +1090,7 @@ export default function PromotionVoucherManagementView({
                                                         <span className="font-bold text-slate-700">
                                                             {v.usedCount} / {v.usageLimit}
                                                         </span>
-                                                        <span className="text-slate-500">Còn {v.remainingUses}</span>
+                                                        <span className="text-slate-500">{t('Còn {count}', { count: v.remainingUses })}</span>
                                                     </div>
                                                     <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
                                                         <div
@@ -1108,7 +1124,7 @@ export default function PromotionVoucherManagementView({
                                                         />
                                                     </div>
                                                     <p className="text-xs text-emerald-700 font-semibold mt-1">
-                                                        Còn {formatVnd(v.budgetRemaining)}
+                                                        {t('Còn {amount}', { amount: formatVnd(v.budgetRemaining) })}
                                                     </p>
                                                 </td>
 
@@ -1116,7 +1132,7 @@ export default function PromotionVoucherManagementView({
                                                     <span
                                                         className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${st.cls}`}
                                                     >
-                                                        {st.label}
+                                                        {t(st.label)}
                                                     </span>
                                                 </td>
 
@@ -1128,7 +1144,7 @@ export default function PromotionVoucherManagementView({
                                                                 setSimCode(v.code);
                                                                 setActiveTab('DISCOUNT_SIMULATOR');
                                                             }}
-                                                            title="Giả lập tính thử mã này"
+                                                            title={t('Giả lập tính thử mã này')}
                                                             className="p-1.5 rounded-lg border border-slate-200 hover:bg-blue-50 text-slate-600 hover:text-blue-600 cursor-pointer"
                                                         >
                                                             <Calculator className="w-3.5 h-3.5" />
@@ -1140,8 +1156,8 @@ export default function PromotionVoucherManagementView({
                                                                     onClick={() => handleToggleVoucher(v)}
                                                                     title={
                                                                         v.isActive
-                                                                            ? 'Tạm khóa mã Voucher'
-                                                                            : 'Kích hoạt mã Voucher'
+                                                                            ? t('Tạm khóa mã Voucher')
+                                                                            : t('Kích hoạt mã Voucher')
                                                                     }
                                                                     className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 cursor-pointer"
                                                                 >
@@ -1157,7 +1173,7 @@ export default function PromotionVoucherManagementView({
                                                                         setEditingVoucher(v);
                                                                         setIsVoucherModalOpen(true);
                                                                     }}
-                                                                    title="Chỉnh sửa"
+                                                                    title={t('Chỉnh sửa')}
                                                                     className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600 cursor-pointer"
                                                                 >
                                                                     <Edit3 className="w-3.5 h-3.5" />
@@ -1165,7 +1181,7 @@ export default function PromotionVoucherManagementView({
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => handleDeleteVoucher(v)}
-                                                                    title="Xóa / Thu hồi"
+                                                                    title={t('Xóa / Thu hồi')}
                                                                     className="p-1.5 rounded-lg border border-slate-200 hover:bg-rose-50 text-slate-500 hover:text-rose-600 cursor-pointer"
                                                                 >
                                                                     <Trash2 className="w-3.5 h-3.5" />
@@ -1197,24 +1213,23 @@ export default function PromotionVoucherManagementView({
                             </div>
                             <div>
                                 <h3 className="text-sm font-extrabold text-slate-900">
-                                    Bộ Giả lập Tính Chiết khấu & Kiểm định Trần Ngân sách
+                                    {t('Bộ Giả lập Tính Chiết khấu & Kiểm định Trần Ngân sách')}
                                 </h3>
                                 <p className="text-xs text-slate-500">
-                                    Kiểm tra trước số tiền giảm thực tế, phí thanh toán VietQR PayOS và tác động vào ngân
-                                    sách trước khi công bố mã.
+                                    {t('Kiểm tra trước số tiền giảm thực tế, phí thanh toán VietQR PayOS và tác động vào ngân sách trước khi công bố mã.')}
                                 </p>
                             </div>
                         </div>
 
                         <form onSubmit={handleRunSimulation} className="space-y-3.5 text-xs">
                             <div>
-                                <label className="block font-bold text-slate-700 mb-1">Chọn nhanh hoặc nhập Mã Voucher</label>
+                                <label className="block font-bold text-slate-700 mb-1">{t('Chọn nhanh hoặc nhập Mã Voucher')}</label>
                                 <div className="flex gap-2">
                                     <input
                                         type="text"
                                         value={simCode}
                                         onChange={(e) => setSimCode(e.target.value.toUpperCase())}
-                                        placeholder="VD: DANANG20"
+                                        placeholder={t('VD: DANANG20')}
                                         className="flex-1 px-3 py-2 rounded-xl border border-slate-200 font-mono font-extrabold text-blue-700 uppercase"
                                     />
                                     <select
@@ -1234,7 +1249,7 @@ export default function PromotionVoucherManagementView({
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
                                     <label className="block font-bold text-slate-700 mb-1">
-                                        Giá trị đơn thuê gốc (VND)
+                                        {t('Giá trị đơn thuê gốc (VND)')}
                                     </label>
                                     <input
                                         type="number"
@@ -1259,7 +1274,7 @@ export default function PromotionVoucherManagementView({
                                 </div>
 
                                 <div>
-                                    <label className="block font-bold text-slate-700 mb-1">Kích cỡ ngăn tủ</label>
+                                    <label className="block font-bold text-slate-700 mb-1">{t('Kích cỡ ngăn tủ')}</label>
                                     <div className="flex gap-1.5">
                                         {(['S', 'M', 'L'] as const).map((sz) => (
                                             <button
@@ -1285,7 +1300,7 @@ export default function PromotionVoucherManagementView({
                                 className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-sm shadow-blue-600/20 flex items-center justify-center gap-2 transition cursor-pointer"
                             >
                                 <Calculator className="w-4 h-4" />
-                                <span>{simRunning ? 'Đang tính toán...' : 'Chạy Kiểm định Chiết khấu & Ngân sách'}</span>
+                                <span>{simRunning ? t('Đang tính toán...') : t('Chạy Kiểm định Chiết khấu & Ngân sách')}</span>
                             </button>
                         </form>
                     </div>
@@ -1296,11 +1311,10 @@ export default function PromotionVoucherManagementView({
                             <div className="my-auto text-center py-10 space-y-2">
                                 <Calculator className="w-10 h-10 text-slate-300 mx-auto" />
                                 <p className="text-sm font-bold text-slate-600">
-                                    Chọn mã Voucher và nhấn Chạy Kiểm định
+                                    {t('Chọn mã Voucher và nhấn Chạy Kiểm định')}
                                 </p>
                                 <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                                    Hệ thống sẽ kiểm tra đồng thời 7 điều kiện: Thời hạn, Đơn tối thiểu, Size tủ, Hạn
-                                    ngạch lượt, Ngân sách Mã, Ngân sách Chiến dịch và Sàn thanh toán PayOS.
+                                    {t('Hệ thống sẽ kiểm tra đồng thời 7 điều kiện: Thời hạn, Đơn tối thiểu, Size tủ, Hạn ngạch lượt, Ngân sách Mã, Ngân sách Chiến dịch và Sàn thanh toán PayOS.')}
                                 </p>
                             </div>
                         ) : (
@@ -1320,8 +1334,8 @@ export default function PromotionVoucherManagementView({
                                     <div>
                                         <p className="font-extrabold text-sm">
                                             {simResult.isValid
-                                                ? `HỢP LỆ — Giảm ${formatVnd(simResult.discountAmount)}`
-                                                : 'TỪ CHỐI ÁP DỤNG MÃ'}
+                                                ? t('HỢP LỆ — Giảm {amount}', { amount: formatVnd(simResult.discountAmount) })
+                                                : t('TỪ CHỐI ÁP DỤNG MÃ')}
                                         </p>
                                         <p className="mt-0.5">{simResult.message}</p>
                                     </div>
@@ -1329,24 +1343,24 @@ export default function PromotionVoucherManagementView({
 
                                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
                                     <div className="flex justify-between">
-                                        <span className="text-slate-500">Chiến dịch:</span>
+                                        <span className="text-slate-500">{t('Chiến dịch:')}</span>
                                         <strong className="text-slate-800">{simResult.campaignName || '—'}</strong>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-slate-500">Giá thuê gốc ban đầu:</span>
+                                        <span className="text-slate-500">{t('Giá thuê gốc ban đầu:')}</span>
                                         <strong className="text-slate-800">
                                             {formatVnd(simResult.originalAmount)}
                                         </strong>
                                     </div>
                                     <div className="flex justify-between">
-                                        <span className="text-slate-500">Số tiền chiết khấu được duyệt:</span>
+                                        <span className="text-slate-500">{t('Số tiền chiết khấu được duyệt:')}</span>
                                         <strong className="text-emerald-600">
                                             -{formatVnd(simResult.discountAmount)}
                                         </strong>
                                     </div>
                                     <div className="pt-2 border-t border-slate-200 flex justify-between text-sm">
                                         <span className="font-extrabold text-slate-900">
-                                            Khách thanh toán qua VietQR PayOS:
+                                            {t('Khách thanh toán qua VietQR PayOS:')}
                                         </span>
                                         <strong className="font-extrabold text-blue-700">
                                             {formatVnd(simResult.finalPayableAmount)}
@@ -1357,14 +1371,14 @@ export default function PromotionVoucherManagementView({
                                 {simResult.isValid && (
                                     <div className="grid grid-cols-2 gap-3">
                                         <div className="p-3 rounded-xl border border-slate-200">
-                                            <p className="text-xs text-slate-500">Ngân sách Mã còn sau đơn</p>
+                                            <p className="text-xs text-slate-500">{t('Ngân sách Mã còn sau đơn')}</p>
                                             <p className="text-sm font-extrabold text-slate-800 mt-0.5">
                                                 {formatVnd(simResult.voucherBudgetRemainingAfter)}
                                             </p>
                                         </div>
                                         <div className="p-3 rounded-xl border border-slate-200">
                                             <p className="text-xs text-slate-500">
-                                                Ngân sách Chiến dịch còn sau đơn
+                                                {t('Ngân sách Chiến dịch còn sau đơn')}
                                             </p>
                                             <p className="text-sm font-extrabold text-slate-800 mt-0.5">
                                                 {formatVnd(simResult.campaignBudgetRemainingAfter)}
@@ -1384,11 +1398,10 @@ export default function PromotionVoucherManagementView({
                     <div className="p-4 border-b border-slate-100 flex items-center justify-between">
                         <div>
                             <h3 className="text-sm font-extrabold text-slate-900">
-                                Sổ cái Giải ngân Chiết khấu & Thu hồi Hạn mức Tự động
+                                {t('Sổ cái Giải ngân Chiết khấu & Thu hồi Hạn mức Tự động')}
                             </h3>
                             <p className="text-xs text-slate-500">
-                                Ghi vết bất biến mọi giao dịch khách áp mã, hoàn ngân sách khi hủy đơn và thao tác điều
-                                chỉnh của Admin.
+                                {t('Ghi vết bất biến mọi giao dịch khách áp mã, hoàn ngân sách khi hủy đơn và thao tác điều chỉnh của Admin.')}
                             </p>
                         </div>
                         {onNavigateAudit && (
@@ -1397,7 +1410,7 @@ export default function PromotionVoucherManagementView({
                                 onClick={onNavigateAudit}
                                 className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-blue-600 flex items-center gap-1.5 cursor-pointer"
                             >
-                                <span>Mở Nhật ký kiểm tra toàn cục</span>
+                                <span>{t('Mở Nhật ký kiểm tra toàn cục')}</span>
                                 <ExternalLink className="w-3.5 h-3.5" />
                             </button>
                         )}
@@ -1407,19 +1420,19 @@ export default function PromotionVoucherManagementView({
                         <table className="w-full text-left border-collapse text-xs">
                             <thead>
                                 <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-500">
-                                    <th className="py-3 px-4">Thời gian</th>
-                                    <th className="py-3 px-4">Sự kiện</th>
-                                    <th className="py-3 px-4">Mã / Chiến dịch</th>
-                                    <th className="py-3 px-4">Tác nhân</th>
-                                    <th className="py-3 px-4">Biến động Ngân sách</th>
-                                    <th className="py-3 px-4">Chi tiết đối soát</th>
+                                    <th className="py-3 px-4">{t('Thời gian')}</th>
+                                    <th className="py-3 px-4">{t('Sự kiện')}</th>
+                                    <th className="py-3 px-4">{t('Mã / Chiến dịch')}</th>
+                                    <th className="py-3 px-4">{t('Tác nhân')}</th>
+                                    <th className="py-3 px-4">{t('Biến động Ngân sách')}</th>
+                                    <th className="py-3 px-4">{t('Chi tiết đối soát')}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
                                 {ledgerList.length === 0 ? (
                                     <tr>
                                         <td colSpan={6} className="py-10 text-center text-slate-500">
-                                            Chưa có bản ghi sổ cái khuyến mại nào.
+                                            {t('Chưa có bản ghi sổ cái khuyến mại nào.')}
                                         </td>
                                     </tr>
                                 ) : (
@@ -1450,7 +1463,7 @@ export default function PromotionVoucherManagementView({
                                                     </span>
                                                     {item.bookingCode && (
                                                         <p className="text-xs text-blue-600 font-semibold">
-                                                            Đơn: {item.bookingCode}
+                                                            {t('Đơn: {code}', { code: item.bookingCode })}
                                                         </p>
                                                     )}
                                                 </td>

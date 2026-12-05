@@ -16,6 +16,8 @@
 import { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import type { AuthResponse } from '../../api/authService';
 import ThemeSwitcher from '../../components/ui/ThemeSwitcher';
+import LanguageSwitcher from '../../components/ui/LanguageSwitcher';
+import { useT } from '../../i18n';
 import BrandLoader from '../../components/ui/BrandLoader';
 import adminDashboardService from '../../api/adminDashboardService';
 import type {
@@ -57,6 +59,7 @@ interface AdminPortalPageProps {
 }
 
 export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
+    const t = useT();
     // 1. Authentication & Authorization State
     const [user] = useState<AuthResponse | null>(() => {
         try {
@@ -123,15 +126,15 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
             if (res.success && res.data) {
                 setRevenueData(res.data);
             } else {
-                setChartError(res.message || 'Lỗi tải biểu đồ doanh thu');
+                setChartError(res.message || t('Lỗi tải biểu đồ doanh thu'));
             }
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string } } };
-            setChartError(axiosErr.response?.data?.message || 'Không thể kết nối đến API biểu đồ');
+            setChartError(axiosErr.response?.data?.message || t('Không thể kết nối đến API biểu đồ'));
         } finally {
             setIsLoadingChart(false);
         }
-    }, []);
+    }, [t]);
 
     const fetchStationOccupancies = useCallback(async () => {
         try {
@@ -227,6 +230,7 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
                             userRole={role}
                             onSelectMenu={setActiveMenu}
                         />
+                        <LanguageSwitcher />
                         <ThemeSwitcher />
                     </div>
                 </header>
@@ -241,7 +245,7 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
                     </div>
                 )}
                 <main className="p-4 sm:p-6 lg:p-7 space-y-5 max-w-7xl w-full mx-auto print:p-0 print:max-w-none">
-                  <h1 className="sr-only">Bảng điều khiển quản trị SmartLocker</h1>
+                  <h1 className="sr-only">{t('Bảng điều khiển quản trị SmartLocker')}</h1>
                   <Suspense fallback={<BrandLoader className="min-h-[calc(100vh-11rem)]" />}>
                     {activeMenu === 'abandoned' ? (
                         <AbandonedPropertyView userRole={role} currentUser={user} />
@@ -351,7 +355,7 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
                                         }
                                     }}
                                     className="xl:col-span-4 cursor-pointer h-full"
-                                    title="Bấm để mở trang Quản lý Thiết bị IoT"
+                                    title={t('Bấm để mở trang Quản lý Thiết bị IoT')}
                                 >
                                     <IoTTelemetryCard
                                         offlineDevicesCount={stats?.offlineIoTDevices ?? 0}

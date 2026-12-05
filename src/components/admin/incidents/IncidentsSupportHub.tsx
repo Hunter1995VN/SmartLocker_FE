@@ -3,6 +3,7 @@ import { PackageSearch, Plus, RefreshCw, ShieldAlert, Star } from 'lucide-react'
 import EmergencyIncidentListView from './EmergencyIncidentListView';
 import LostItemQueue from './LostItemQueue';
 import StationRatingSummary from './StationRatingSummary';
+import { useT } from '../../../i18n';
 
 type SupportTab = 'incidents' | 'lost-items' | 'ratings';
 
@@ -17,6 +18,7 @@ export default function IncidentsSupportHub({
     onOpenCountChange,
     onIncidentsChanged,
 }: IncidentsSupportHubProps) {
+    const t = useT();
     const canUnlock =
         userRole.toLowerCase() === 'admin' || userRole.toLowerCase() === 'staff';
 
@@ -76,10 +78,10 @@ export default function IncidentsSupportHub({
                         </span>
                         <div className="min-w-0">
                             <h1 className="text-lg font-extrabold text-on-surface tracking-tight">
-                                Sự cố &amp; Hỗ trợ vận hành
+                                {t('Sự cố & Hỗ trợ vận hành')}
                             </h1>
                             <p className="text-xs text-on-surface-muted mt-0.5">
-                                Xử lý sự cố tủ khẩn cấp, mở khóa từ xa có ghi vết an ninh, kiểm tra đồ thất lạc và theo dõi chất lượng trạm.
+                                {t('Xử lý sự cố tủ khẩn cấp, mở khóa từ xa có ghi vết an ninh, kiểm tra đồ thất lạc và theo dõi chất lượng trạm.')}
                             </p>
                         </div>
                     </div>
@@ -95,21 +97,21 @@ export default function IncidentsSupportHub({
                                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm shadow-rose-500/20 transition cursor-pointer shrink-0"
                             >
                                 <Plus className="w-4 h-4" aria-hidden="true" />
-                                <span>Báo cáo sự cố mới</span>
+                                <span>{t('Báo cáo sự cố mới')}</span>
                             </button>
                         )}
                         <button
                             type="button"
                             onClick={handleActiveRefresh}
                             disabled={isRefreshing}
-                            aria-label="Làm mới dữ liệu mục đang chọn"
+                            aria-label={t('Làm mới dữ liệu mục đang chọn')}
                             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface text-xs font-semibold transition disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed shrink-0"
                         >
                             <RefreshCw
                                 className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin motion-reduce:animate-none' : ''}`}
                                 aria-hidden="true"
                             />
-                            <span>Làm mới</span>
+                            <span>{t('Làm mới')}</span>
                         </button>
                     </div>
                 </div>
@@ -117,7 +119,7 @@ export default function IncidentsSupportHub({
                 {/* Segmented Sub-navigation */}
                 <div
                     role="tablist"
-                    aria-label="Phân khu Sự cố và Hỗ trợ"
+                    aria-label={t('Phân khu Sự cố và Hỗ trợ')}
                     className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-surface-container-low dark:bg-slate-800/80 border border-outline-soft w-full sm:w-fit"
                 >
                     <button
@@ -134,7 +136,7 @@ export default function IncidentsSupportHub({
                         }`}
                     >
                         <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        <span>Cứu hộ &amp; Sự cố</span>
+                        <span>{t('Cứu hộ & Sự cố')}</span>
                         {openIncidentsCount !== null && openIncidentsCount > 0 && (
                             <span
                                 className={`px-1.5 py-0.5 rounded-full text-xs font-bold tabular-nums ${
@@ -162,7 +164,7 @@ export default function IncidentsSupportHub({
                         }`}
                     >
                         <PackageSearch className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        <span>Tìm đồ thất lạc</span>
+                        <span>{t('Tìm đồ thất lạc')}</span>
                         {openLostItemsCount !== null && openLostItemsCount > 0 && (
                             <span className="px-1.5 py-0.5 rounded-full text-xs font-bold tabular-nums bg-amber-50 text-amber-700 border border-amber-200/80">
                                 {openLostItemsCount}
@@ -184,7 +186,7 @@ export default function IncidentsSupportHub({
                         }`}
                     >
                         <Star className="w-3.5 h-3.5 shrink-0 text-amber-500" aria-hidden="true" />
-                        <span>Đánh giá trạm</span>
+                        <span>{t('Đánh giá trạm')}</span>
                         {ratingsSummary && ratingsSummary.total > 0 && (
                             <span className="px-1.5 py-0.5 rounded-full text-xs font-bold tabular-nums bg-amber-50 text-amber-700 border border-amber-200/80">
                                 {ratingsSummary.average.toFixed(1)} ★

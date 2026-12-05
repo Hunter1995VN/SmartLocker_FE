@@ -18,6 +18,7 @@ import type {
     StationAdminDetailDto,
     UpdateStationRequest,
 } from '../../../api/adminStationService';
+import { useT } from '../../../i18n';
 import StationInfoTab from './StationInfoTab';
 import StationCompartmentsTab from './StationCompartmentsTab';
 import StationPricingTab from './StationPricingTab';
@@ -42,13 +43,14 @@ export default function StationDetailPanel({
     isUpdating,
     onShowToast,
 }: StationDetailPanelProps) {
+    const t = useT();
     const [activeTab, setActiveTab] = useState<'info' | 'lockers' | 'pricing' | 'hardware'>('info');
 
     if (isLoading) {
         return (
             <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 flex flex-col items-center justify-center min-h-[480px]">
                 <div className="w-8 h-8 border-3 border-blue-600/30 border-t-blue-600 rounded-full animate-spin mb-3" />
-                <p className="text-xs font-semibold text-slate-500">Đang tải thông tin trạm tủ...</p>
+                <p className="text-xs font-semibold text-slate-500">{t('Đang tải thông tin trạm tủ...')}</p>
             </div>
         );
     }
@@ -59,9 +61,9 @@ export default function StationDetailPanel({
                 <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4 border border-blue-100">
                     <Layers className="w-7 h-7 stroke-[1.5]" />
                 </div>
-                <h3 className="text-base font-bold text-slate-900 mb-1">Chưa chọn trạm tủ</h3>
+                <h3 className="text-base font-bold text-slate-900 mb-1">{t('Chưa chọn trạm tủ')}</h3>
                 <p className="text-xs text-slate-500 max-w-sm">
-                    Vui lòng nhấp chọn một trạm từ danh sách mạng lưới bên trái để xem chi tiết thông số và cấu hình ô tủ, bảng giá.
+                    {t('Vui lòng nhấp chọn một trạm từ danh sách mạng lưới bên trái để xem chi tiết thông số và cấu hình ô tủ, bảng giá.')}
                 </p>
             </div>
         );
@@ -92,7 +94,7 @@ export default function StationDetailPanel({
                                     : 'bg-amber-50 text-amber-700 border border-amber-200'
                             }`}>
                                 <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
-                                {isOnline ? 'Active (Online)' : station.status}
+                                {isOnline ? t('Hoạt động (Online)') : station.status}
                             </span>
                         </div>
                         <p className="text-xs text-slate-500 mt-1 font-mono">
@@ -102,7 +104,7 @@ export default function StationDetailPanel({
                 </div>
             </div>
 
-            {/* Navigation Tabs (3 Tabs) */}
+            {/* Navigation Tabs (4 Tabs) */}
             <div className="px-5 pt-3 border-b border-slate-200/80 bg-slate-50/50 flex items-center gap-2 overflow-x-auto scrollbar-none">
                 <button
                     type="button"
@@ -114,7 +116,7 @@ export default function StationDetailPanel({
                     }`}
                 >
                     <MapPin className="w-4 h-4" />
-                    <span>1. Thông tin trạm & GPS</span>
+                    <span>{t('1. Thông tin trạm & GPS')}</span>
                 </button>
 
                 <button
@@ -127,7 +129,7 @@ export default function StationDetailPanel({
                     }`}
                 >
                     <Layers className="w-4 h-4" />
-                    <span>2. S/M/L Compartments</span>
+                    <span>{t('2. Ngăn tủ S/M/L')}</span>
                 </button>
 
                 <button
@@ -140,7 +142,7 @@ export default function StationDetailPanel({
                     }`}
                 >
                     <Tag className="w-4 h-4" />
-                    <span>3. Pricing Matrix</span>
+                    <span>{t('3. Bảng giá & Hoàn tiền')}</span>
                 </button>
 
                 <button
@@ -153,7 +155,7 @@ export default function StationDetailPanel({
                     }`}
                 >
                     <Cpu className="w-4 h-4" />
-                    <span>4. IoT & Hardware</span>
+                    <span>{t('4. IoT & Phần cứng')}</span>
                 </button>
             </div>
 
