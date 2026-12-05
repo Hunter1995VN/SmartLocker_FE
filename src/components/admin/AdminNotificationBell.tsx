@@ -43,6 +43,7 @@ const VALID_MENUS: ReadonlySet<AdminMenuKey> = new Set<AdminMenuKey>([
     'abandoned',
     'reconciliation',
     'refunds',
+    'refund-requests',
     'reports',
     'audit',
 ]);
@@ -55,6 +56,7 @@ const URGENT_TYPES = new Set([
     'ADMIN_LOST_ITEM',
     'ADMIN_MAINTENANCE',
     'ADMIN_OVERDUE_DEBT',
+    'ADMIN_REFUND_REQUEST',
     'INCIDENT_ALERT',
     'OVERDUE_ALERT',
 ]);
@@ -95,6 +97,11 @@ const STYLE_MAP: Record<string, NotificationStyle> = {
         icon: RotateCcw,
         badgeClass: 'bg-purple-50 text-purple-600 border-purple-200',
         category: 'Hoàn tiền',
+    },
+    ADMIN_REFUND_REQUEST: {
+        icon: RotateCcw,
+        badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        category: 'Hoàn tiền hủy đơn',
     },
     ADMIN_LOST_ITEM: {
         icon: PackageSearch,
