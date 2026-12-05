@@ -129,7 +129,7 @@ export default function KpiSummaryRow({ stats, isLoading }: KpiSummaryRowProps) 
                 return (
                     <div
                         key={card.title}
-                        className="relative overflow-hidden bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs hover:shadow-md hover:border-slate-300/90 transition-all flex flex-col justify-between"
+                        className="relative overflow-hidden bg-surface-container-lowest border border-outline-soft rounded-2xl p-4 shadow-xs hover:shadow-elevation-2 hover:border-outline-variant transition-all flex flex-col justify-between"
                     >
                         <div className={`absolute top-0 left-0 right-0 h-0.5 ${card.accent} opacity-75`} />
 
