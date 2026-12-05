@@ -337,13 +337,21 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
                                 </div>
 
                                 <div
+                                    role="button"
+                                    tabIndex={0}
                                     onClick={() => setActiveMenu('devices')}
-                                    className="xl:col-span-4 cursor-pointer"
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            setActiveMenu('devices');
+                                        }
+                                    }}
+                                    className="xl:col-span-4 cursor-pointer h-full"
                                     title="Bấm để mở trang Quản lý Thiết bị IoT"
                                 >
                                     <IoTTelemetryCard
                                         offlineDevicesCount={stats?.offlineIoTDevices ?? 0}
-                                        totalStations={stats?.totalStations ?? 0}
+                                        totalDevicesCount={stats?.totalIoTDevices ?? stats?.totalStations ?? 0}
                                         isLoading={isLoadingStats}
                                     />
                                 </div>

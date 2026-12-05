@@ -60,6 +60,18 @@
   --color-warning-container: #fff6d6;
   --color-on-warning-container: #6b4a00;
 
+  /* Chart tokens (Light) */
+  --chart-primary: #2563eb;
+  --chart-primary-hover: #1d4ed8;
+  --chart-primary-soft: #60a5fa;
+  --chart-emerald: #10b981;
+  --chart-blue: #2563eb;
+  --chart-amber: #f59e0b;
+  --chart-rose: #f43f5e;
+  --chart-indigo: #6366f1;
+  --chart-axis: #64748b;
+  --chart-grid: rgba(148, 163, 184, 0.28);
+
   /* Kiosk (màn hình tối tại trạm) */
   --color-kiosk-bg: #131b28;
   --color-kiosk-surface: #253247;
@@ -488,6 +500,18 @@
   --shadow-elevation-2: 0 0 0 1px rgba(148, 163, 184, 0.12), 0 8px 24px rgba(0, 0, 0, 0.45);
   --shadow-elevation-3: 0 0 0 1px rgba(148, 163, 184, 0.14), 0 14px 36px rgba(0, 0, 0, 0.55);
   --shadow-elevation-4: 0 0 0 1px rgba(148, 163, 184, 0.16), 0 20px 48px rgba(0, 0, 0, 0.65);
+
+  /* Chart tokens (Dark - higher luminance for crisp readability) */
+  --chart-primary: #60a5fa;
+  --chart-primary-hover: #93c5fd;
+  --chart-primary-soft: #3b82f6;
+  --chart-emerald: #34d399;
+  --chart-blue: #60a5fa;
+  --chart-amber: #fbbf24;
+  --chart-rose: #fb7185;
+  --chart-indigo: #818cf8;
+  --chart-axis: #94a3b8;
+  --chart-grid: rgba(148, 163, 184, 0.16);
 }
 
 .dark body {
@@ -634,8 +658,16 @@
 .dark .border-white {
   border-color: #1e293b;
 }
-.dark .border-slate-300\/80 {
+.dark .border-slate-300\/80,
+.dark .border-slate-300\/90,
+.dark .hover\:border-slate-300\/90:hover {
   border-color: #334155;
+}
+.dark .ring-teal-500\/40 {
+  --tw-ring-color: rgba(45, 212, 191, 0.4);
+}
+.dark .ring-indigo-500\/40 {
+  --tw-ring-color: rgba(129, 140, 248, 0.4);
 }
 .dark .divide-slate-100 > :not(:last-child),
 .dark .divide-slate-200 > :not(:last-child),
@@ -836,10 +868,27 @@
 }
 .dark .bg-teal-50,
 .dark .bg-teal-50\/30,
+.dark .bg-teal-50\/60,
 .dark .bg-teal-50\/70,
 .dark .bg-teal-50\/80,
 .dark .bg-teal-100 {
   background-color: rgba(20, 184, 166, 0.16);
+}
+
+.dark .text-slate-300 {
+  color: #cbd5e1;
+}
+.dark .text-orange-600 {
+  color: #fb923c;
+}
+.dark .text-orange-700 {
+  color: #fdba74;
+}
+.dark .text-amber-900\/90 {
+  color: rgba(252, 211, 77, 0.9);
+}
+.dark .text-emerald-700\/90 {
+  color: rgba(110, 231, 183, 0.9);
 }
 
 .dark .text-blue-600 {

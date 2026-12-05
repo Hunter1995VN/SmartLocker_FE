@@ -29,6 +29,7 @@ export interface AdminDashboardStatsDto {
     maintenanceLockers: number;
     overallOccupancyRate: number;
     totalActiveBookings: number;
+    totalIoTDevices?: number;
     offlineIoTDevices: number;
     openSecurityIncidents: number;
     pendingAbandonedProperties: number;

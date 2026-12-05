@@ -140,7 +140,7 @@ export default function RevenueChart({
         : '-translate-x-1/2';
 
     return (
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-full select-none">
+        <div className="bg-surface-container-lowest border border-outline-soft rounded-2xl p-5 shadow-xs flex flex-col justify-between h-full select-none">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                 <div className="flex items-center gap-2.5">
@@ -148,8 +148,8 @@ export default function RevenueChart({
                         <TrendingUp className="w-4 h-4" />
                     </span>
                     <div>
-                        <h2 className="text-sm font-bold text-slate-900 tracking-tight">Biểu đồ doanh thu</h2>
-                        <p className="text-xs text-slate-500">
+                        <h2 className="text-sm font-bold text-on-surface tracking-tight">Biểu đồ doanh thu</h2>
+                        <p className="text-xs text-on-surface-muted">
                             Diễn biến doanh thu và lượt đặt trong {selectedDays} ngày gần nhất
                         </p>
                     </div>
@@ -157,15 +157,15 @@ export default function RevenueChart({
 
                 {/* Controls: Chart Type + Time Range */}
                 <div className="flex items-center gap-2 flex-wrap">
-                    <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/80 text-xs shrink-0">
+                    <div className="flex items-center bg-surface-container-low p-0.5 rounded-xl border border-outline-soft text-xs shrink-0">
                         <button
                             type="button"
                             onClick={() => setChartType('AREA')}
                             title="Biểu đồ đường"
                             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold whitespace-nowrap transition cursor-pointer ${
                                 chartType === 'AREA'
-                                    ? 'bg-white text-blue-600 shadow-2xs'
-                                    : 'text-slate-500 hover:text-slate-800'
+                                    ? 'bg-surface-container-lowest dark:bg-slate-700/90 text-primary dark:text-white shadow-2xs'
+                                    : 'text-on-surface-muted hover:text-on-surface'
                             }`}
                         >
                             <Activity className="w-3.5 h-3.5" />
@@ -177,8 +177,8 @@ export default function RevenueChart({
                             title="Biểu đồ cột"
                             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold whitespace-nowrap transition cursor-pointer ${
                                 chartType === 'BAR'
-                                    ? 'bg-white text-blue-600 shadow-2xs'
-                                    : 'text-slate-500 hover:text-slate-800'
+                                    ? 'bg-surface-container-lowest dark:bg-slate-700/90 text-primary dark:text-white shadow-2xs'
+                                    : 'text-on-surface-muted hover:text-on-surface'
                             }`}
                         >
                             <BarChart3 className="w-3.5 h-3.5" />
@@ -186,7 +186,7 @@ export default function RevenueChart({
                         </button>
                     </div>
 
-                    <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/80 text-xs shrink-0">
+                    <div className="flex items-center bg-surface-container-low p-0.5 rounded-xl border border-outline-soft text-xs shrink-0">
                         {[
                             { label: '7N', full: '7 ngày', value: 7 },
                             { label: '14N', full: '14 ngày', value: 14 },
@@ -200,8 +200,8 @@ export default function RevenueChart({
                                 onClick={() => onDaysChange(btn.value)}
                                 className={`px-2.5 py-1 rounded-lg font-semibold whitespace-nowrap transition cursor-pointer ${
                                     selectedDays === btn.value
-                                        ? 'bg-white text-blue-600 shadow-2xs'
-                                        : 'text-slate-500 hover:text-slate-800'
+                                        ? 'bg-surface-container-lowest dark:bg-slate-700/90 text-primary dark:text-white shadow-2xs'
+                                        : 'text-on-surface-muted hover:text-on-surface'
                                 }`}
                             >
                                 {btn.full}
@@ -214,27 +214,27 @@ export default function RevenueChart({
             {/* Compact 4-Metric Summary Strip */}
             {!isLoading && !isError && data.length > 0 && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
-                    <div className="min-w-0 px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-200/70">
-                        <span className="text-[11px] font-semibold text-slate-500 block truncate">Tổng doanh thu</span>
-                        <span className="text-xs sm:text-sm font-extrabold text-blue-600 tabular-nums whitespace-nowrap">
+                    <div className="min-w-0 px-3 py-2 rounded-xl bg-surface-container-low/80 border border-outline-soft">
+                        <span className="text-[11px] font-semibold text-on-surface-muted block truncate">Tổng doanh thu</span>
+                        <span className="text-xs sm:text-sm font-extrabold text-primary tabular-nums whitespace-nowrap">
                             {formatVND(summary.totalRevenue)}
                         </span>
                     </div>
-                    <div className="min-w-0 px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-200/70">
-                        <span className="text-[11px] font-semibold text-slate-500 block truncate">Trung bình / ngày</span>
-                        <span className="text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
+                    <div className="min-w-0 px-3 py-2 rounded-xl bg-surface-container-low/80 border border-outline-soft">
+                        <span className="text-[11px] font-semibold text-on-surface-muted block truncate">Trung bình / ngày</span>
+                        <span className="text-xs sm:text-sm font-extrabold text-on-surface tabular-nums whitespace-nowrap">
                             {formatVND(summary.avgRevenue)}
                         </span>
                     </div>
-                    <div className="min-w-0 px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-200/70">
-                        <span className="text-[11px] font-semibold text-slate-500 block truncate">Ngày cao nhất</span>
+                    <div className="min-w-0 px-3 py-2 rounded-xl bg-surface-container-low/80 border border-outline-soft">
+                        <span className="text-[11px] font-semibold text-on-surface-muted block truncate">Ngày cao nhất</span>
                         <span className="text-xs sm:text-sm font-extrabold text-emerald-600 tabular-nums whitespace-nowrap">
                             {summary.peakItem ? formatVND(summary.peakItem.revenue) : '0 ₫'}
                         </span>
                     </div>
-                    <div className="min-w-0 px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-200/70">
-                        <span className="text-[11px] font-semibold text-slate-500 block truncate">Tổng lượt đặt</span>
-                        <span className="text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
+                    <div className="min-w-0 px-3 py-2 rounded-xl bg-surface-container-low/80 border border-outline-soft">
+                        <span className="text-[11px] font-semibold text-on-surface-muted block truncate">Tổng lượt đặt</span>
+                        <span className="text-xs sm:text-sm font-extrabold text-on-surface tabular-nums whitespace-nowrap">
                             {summary.totalBookings.toLocaleString('vi-VN')} lượt
                         </span>
                     </div>
@@ -274,17 +274,17 @@ export default function RevenueChart({
                         <div className="relative w-full">
                             <svg
                                 viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-                                className="w-full h-auto overflow-visible text-slate-400"
+                                className="w-full h-auto overflow-visible"
                             >
                                 <defs>
                                     <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stopColor="#2563eb" stopOpacity="0.22" />
-                                        <stop offset="75%" stopColor="#3b82f6" stopOpacity="0.04" />
-                                        <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.0" />
+                                        <stop offset="0%" stopColor="var(--chart-primary)" stopOpacity="0.24" />
+                                        <stop offset="75%" stopColor="var(--chart-primary)" stopOpacity="0.05" />
+                                        <stop offset="100%" stopColor="var(--chart-primary)" stopOpacity="0.0" />
                                     </linearGradient>
                                     <linearGradient id={barGradientId} x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stopColor="#2563eb" stopOpacity="0.95" />
-                                        <stop offset="100%" stopColor="#60a5fa" stopOpacity="0.75" />
+                                        <stop offset="0%" stopColor="var(--chart-primary)" stopOpacity="0.95" />
+                                        <stop offset="100%" stopColor="var(--chart-primary-soft)" stopOpacity="0.72" />
                                     </linearGradient>
                                 </defs>
 
@@ -299,14 +299,14 @@ export default function RevenueChart({
                                                 y1={y}
                                                 x2={svgWidth - paddingRight}
                                                 y2={y}
-                                                stroke="currentColor"
-                                                strokeOpacity={pct === 0 ? 0.3 : 0.16}
+                                                stroke="var(--chart-grid)"
+                                                strokeWidth={pct === 0 ? 1.2 : 1}
                                                 strokeDasharray={pct === 0 ? undefined : '4 4'}
                                             />
                                             <text
                                                 x={paddingLeft - 10}
                                                 y={y + 3.5}
-                                                fill="currentColor"
+                                                fill="var(--chart-axis)"
                                                 fontSize="10.5"
                                                 textAnchor="end"
                                                 fontFamily="ui-monospace, SFMono-Regular, monospace"
@@ -325,7 +325,7 @@ export default function RevenueChart({
                                             <path
                                                 d={linePath}
                                                 fill="none"
-                                                stroke="#2563eb"
+                                                stroke="var(--chart-primary)"
                                                 strokeWidth="2.5"
                                                 strokeLinecap="round"
                                                 strokeLinejoin="round"
@@ -355,7 +355,7 @@ export default function RevenueChart({
                                                 <text
                                                     x={cx}
                                                     y={svgHeight - 10}
-                                                    fill="currentColor"
+                                                    fill={isHovered ? 'var(--chart-primary)' : 'var(--chart-axis)'}
                                                     fontSize="10.5"
                                                     fontWeight={isHovered ? 700 : 500}
                                                     textAnchor="middle"
@@ -374,11 +374,10 @@ export default function RevenueChart({
                                                     fill={
                                                         pt.item.revenue > 0
                                                             ? isHovered
-                                                                ? '#1d4ed8'
+                                                                ? 'var(--chart-primary-hover)'
                                                                 : `url(#${barGradientId})`
-                                                            : 'currentColor'
+                                                            : 'var(--chart-grid)'
                                                     }
-                                                    fillOpacity={pt.item.revenue > 0 ? 1 : 0.16}
                                                     className="transition-all duration-200"
                                                 />
                                             ) : (
@@ -389,7 +388,7 @@ export default function RevenueChart({
                                                             y1={paddingTop}
                                                             x2={pt.x}
                                                             y2={baselineY}
-                                                            stroke="#3b82f6"
+                                                            stroke="var(--chart-primary)"
                                                             strokeOpacity="0.45"
                                                             strokeWidth="1.5"
                                                             strokeDasharray="3 3"
@@ -400,8 +399,8 @@ export default function RevenueChart({
                                                             cx={pt.x}
                                                             cy={pt.y}
                                                             r={isHovered ? 6 : 3.2}
-                                                            fill={isHovered ? '#1d4ed8' : '#2563eb'}
-                                                            stroke="#ffffff"
+                                                            fill={isHovered ? 'var(--chart-primary-hover)' : 'var(--chart-primary)'}
+                                                            stroke="var(--color-surface-container-lowest)"
                                                             strokeWidth={isHovered ? 2.5 : 1.8}
                                                             className="transition-all duration-150"
                                                         />
@@ -447,7 +446,7 @@ export default function RevenueChart({
                                         }, ${hoveredPoint.y < 85 ? '14px' : '-108%'})`,
                                     }}
                                 >
-                                    <div className="bg-slate-900/95 backdrop-blur-md text-white border border-slate-700/80 rounded-xl px-3.5 py-2.5 shadow-xl whitespace-nowrap text-xs space-y-1">
+                                    <div className="bg-slate-900/95 dark:bg-slate-950/95 backdrop-blur-md text-white border border-slate-700/80 ring-1 ring-white/10 rounded-xl px-3.5 py-2.5 shadow-xl whitespace-nowrap text-xs space-y-1">
                                         <div className="flex items-center justify-between gap-4 border-b border-slate-700/80 pb-1">
                                             <span className="inline-flex items-center gap-1.5 text-slate-300 font-medium">
                                                 <Calendar className="w-3 h-3 text-blue-400" />
