@@ -146,7 +146,7 @@ export default function StationFleetTable({ stations, isLoading, onInspect }: St
                                             ? 'bg-blue-600 text-white'
                                             : opt.key === 'LOW'
                                             ? 'bg-emerald-600 text-white'
-                                            : 'bg-slate-800 text-white'
+                                            : 'bg-primary-container text-white'
                                         : 'text-slate-600 hover:bg-slate-100'
                                 }`}
                             >
