@@ -19,6 +19,7 @@ import {
 import InteractiveStationMap from '../../map/InteractiveStationMap';
 import { useUserLocation } from '../../../utils/useUserLocation';
 import type { StationAdminDetailDto, UpdateStationRequest } from '../../../api/adminStationService';
+import { useT } from '../../../i18n';
 
 interface StationInfoTabProps {
     station: StationAdminDetailDto;
@@ -34,6 +35,7 @@ export default function StationInfoTab({
     isUpdating,
     onSave,
 }: StationInfoTabProps) {
+    const t = useT();
     // Form fields
     const [name, setName] = useState(station.name);
     const [address, setAddress] = useState(station.address);
@@ -68,25 +70,25 @@ export default function StationInfoTab({
         const errs: { [key: string]: string } = {};
 
         if (!name.trim()) {
-            errs.name = 'Tên trạm không được để trống';
+            errs.name = t('Tên trạm không được để trống');
         }
 
         if (!address.trim()) {
-            errs.address = 'Địa chỉ không được để trống';
+            errs.address = t('Địa chỉ không được để trống');
         }
 
         const latNum = parseFloat(latitude);
         if (isNaN(latNum)) {
-            errs.latitude = 'Vĩ độ (Latitude) phải là số';
+            errs.latitude = t('Vĩ độ (Latitude) phải là số');
         } else if (latNum < -90 || latNum > 90) {
-            errs.latitude = 'Vĩ độ phải trong khoảng từ -90 đến 90';
+            errs.latitude = t('Vĩ độ phải trong khoảng từ -90 đến 90');
         }
 
         const lngNum = parseFloat(longitude);
         if (isNaN(lngNum)) {
-            errs.longitude = 'Kinh độ (Longitude) phải là số';
+            errs.longitude = t('Kinh độ (Longitude) phải là số');
         } else if (lngNum < -180 || lngNum > 180) {
-            errs.longitude = 'Kinh độ phải trong khoảng từ -180 đến 180';
+            errs.longitude = t('Kinh độ phải trong khoảng từ -180 đến 180');
         }
 
         setErrors(errs);
@@ -111,9 +113,9 @@ export default function StationInfoTab({
         });
 
         if (success) {
-            setFeedbackMsg({ type: 'success', text: 'Cập nhật trạm và đẩy cấu hình thành công!' });
+            setFeedbackMsg({ type: 'success', text: t('Cập nhật trạm và đẩy cấu hình thành công!') });
         } else {
-            setFeedbackMsg({ type: 'error', text: 'Có lỗi xảy ra khi cập nhật trạm. Vui lòng thử lại.' });
+            setFeedbackMsg({ type: 'error', text: t('Có lỗi xảy ra khi cập nhật trạm. Vui lòng thử lại.') });
         }
     };
 
@@ -156,8 +158,8 @@ export default function StationInfoTab({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
-                        <span>Mã trạm (Station ID)</span>
-                        <span className="text-xs text-slate-500 font-normal">Hệ thống gán cố định</span>
+                        <span>{t('Mã trạm (Station ID)')}</span>
+                        <span className="text-xs text-slate-500 font-normal">{t('Hệ thống gán cố định')}</span>
                     </label>
                     <div className="relative">
                         <input
@@ -168,12 +170,12 @@ export default function StationInfoTab({
                         />
                         <Lock className="w-3.5 h-3.5 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2" />
                     </div>
-                    <p className="text-xs text-slate-500 mt-1">Định danh duy nhất ánh xạ tới MCU vi điều khiển</p>
+                    <p className="text-xs text-slate-500 mt-1">{t('Định danh duy nhất ánh xạ tới MCU vi điều khiển')}</p>
                 </div>
 
                 <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Tên hiển thị trạm (Station Name) <span className="text-rose-500">*</span>
+                        {t('Tên hiển thị trạm (Station Name)')} <span className="text-rose-500">*</span>
                     </label>
                     <input
                         type="text"
@@ -187,12 +189,12 @@ export default function StationInfoTab({
                                 ? 'border-rose-300 focus:ring-rose-500/20 focus:border-rose-500'
                                 : 'border-slate-200 focus:ring-blue-500/20 focus:border-blue-500'
                         }`}
-                        placeholder="Nhập tên trạm..."
+                        placeholder={t('Nhập tên trạm...')}
                     />
                     {errors.name ? (
                         <p className="text-xs text-rose-500 font-semibold mt-1">{errors.name}</p>
                     ) : (
-                        <p className="text-xs text-slate-500 mt-1">Hiển thị cho khách hàng trên web & mobile portal</p>
+                        <p className="text-xs text-slate-500 mt-1">{t('Hiển thị cho khách hàng trên web & mobile portal')}</p>
                     )}
                 </div>
             </div>
@@ -200,7 +202,7 @@ export default function StationInfoTab({
             {/* Row 2: Detailed Address */}
             <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Địa chỉ chi tiết (Address Specification) <span className="text-rose-500">*</span>
+                    {t('Địa chỉ chi tiết (Address Specification)')} <span className="text-rose-500">*</span>
                 </label>
                 <input
                     type="text"
@@ -214,7 +216,7 @@ export default function StationInfoTab({
                             ? 'border-rose-300 focus:ring-rose-500/20 focus:border-rose-500'
                             : 'border-slate-200 focus:ring-blue-500/20 focus:border-blue-500'
                     }`}
-                    placeholder="Nhập địa chỉ vị trí đặt trạm..."
+                    placeholder={t('Nhập địa chỉ vị trí đặt trạm...')}
                 />
                 {errors.address && (
                     <p className="text-xs text-rose-500 font-semibold mt-1">{errors.address}</p>
@@ -225,7 +227,7 @@ export default function StationInfoTab({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                        GPS Vĩ độ (Latitude) <span className="text-rose-500">*</span>
+                        {t('GPS Vĩ độ (Latitude)')} <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
                         <MapPin className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -241,19 +243,19 @@ export default function StationInfoTab({
                                     ? 'border-rose-300 focus:ring-rose-500/20 focus:border-rose-500'
                                     : 'border-slate-200 focus:ring-blue-500/20 focus:border-blue-500'
                             }`}
-                            placeholder="Ví dụ: 16.053820"
+                            placeholder={t('Ví dụ: 16.053820')}
                         />
                     </div>
                     {errors.latitude ? (
                         <p className="text-xs text-rose-500 font-semibold mt-1">{errors.latitude}</p>
                     ) : (
-                        <p className="text-xs text-slate-500 mt-1">Phạm vi hợp lệ: -90 đến 90</p>
+                        <p className="text-xs text-slate-500 mt-1">{t('Phạm vi hợp lệ: -90 đến 90')}</p>
                     )}
                 </div>
 
                 <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                        GPS Kinh độ (Longitude) <span className="text-rose-500">*</span>
+                        {t('GPS Kinh độ (Longitude)')} <span className="text-rose-500">*</span>
                     </label>
                     <div className="relative">
                         <Navigation className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -269,30 +271,30 @@ export default function StationInfoTab({
                                     ? 'border-rose-300 focus:ring-rose-500/20 focus:border-rose-500'
                                     : 'border-slate-200 focus:ring-blue-500/20 focus:border-blue-500'
                             }`}
-                            placeholder="Ví dụ: 108.202214"
+                            placeholder={t('Ví dụ: 108.202214')}
                         />
                     </div>
                     {errors.longitude ? (
                         <p className="text-xs text-rose-500 font-semibold mt-1">{errors.longitude}</p>
                     ) : (
-                        <p className="text-xs text-slate-500 mt-1">Phạm vi hợp lệ: -180 đến 180</p>
+                        <p className="text-xs text-slate-500 mt-1">{t('Phạm vi hợp lệ: -180 đến 180')}</p>
                     )}
                 </div>
 
                 <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Trạng thái vận hành
+                        {t('Trạng thái vận hành')}
                     </label>
                     <select
                         value={status}
                         onChange={(e) => setStatus(e.target.value as StationAdminDetailDto['status'])}
                         className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 cursor-pointer"
                     >
-                        <option value="ACTIVE">ACTIVE (Hoạt động)</option>
-                        <option value="MAINTENANCE">MAINTENANCE (Bảo trì)</option>
-                        <option value="INACTIVE">INACTIVE (Ngưng hoạt động)</option>
+                        <option value="ACTIVE">{t('ACTIVE (Hoạt động)')}</option>
+                        <option value="MAINTENANCE">{t('MAINTENANCE (Bảo trì)')}</option>
+                        <option value="INACTIVE">{t('INACTIVE (Ngưng hoạt động)')}</option>
                     </select>
-                    <p className="text-xs text-slate-500 mt-1">Trạng thái phát tín hiệu cho app</p>
+                    <p className="text-xs text-slate-500 mt-1">{t('Trạng thái phát tín hiệu cho app')}</p>
                 </div>
             </div>
 
@@ -301,10 +303,10 @@ export default function StationInfoTab({
                 <div className="flex items-center justify-between mb-3">
                     <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                         <MapPin className="w-4 h-4 text-blue-600" />
-                        <span>Vị trí trên bản đồ & vùng giới hạn</span>
+                        <span>{t('Vị trí trên bản đồ & vùng giới hạn')}</span>
                     </span>
                     <span className="text-xs font-bold text-blue-700 bg-blue-100/60 px-2 py-0.5 rounded-lg border border-blue-200">
-                        Bán kính BLE / Geofence: 50 mét
+                        {t('Bán kính BLE / Geofence: 50 mét')}
                     </span>
                 </div>
 
@@ -330,7 +332,7 @@ export default function StationInfoTab({
                             center={previewCoords}
                             zoom={17}
                             fitUserAndStations
-                            pinLabel="Vị trí tủ"
+                            pinLabel={t('Vị trí tủ')}
                             onLocateMe={locate}
                             locating={locating}
                             geoMessage={geoMessage}
@@ -340,7 +342,7 @@ export default function StationInfoTab({
                         />
                     ) : (
                         <div className="h-full flex items-center justify-center text-xs font-semibold text-slate-500 px-4 text-center">
-                            Nhập vĩ độ / kinh độ hợp lệ để xem vị trí tủ trên bản đồ.
+                            {t('Nhập vĩ độ / kinh độ hợp lệ để xem vị trí tủ trên bản đồ.')}
                         </div>
                     )}
 
@@ -350,18 +352,18 @@ export default function StationInfoTab({
                         className="absolute top-2.5 right-2.5 z-[460] flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/95 backdrop-blur-sm border border-slate-200 text-xs font-bold text-blue-600 hover:text-blue-700 hover:bg-white shadow-sm transition cursor-pointer"
                     >
                         <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Mở Google Maps</span>
+                        <span>{t('Mở Google Maps')}</span>
                     </button>
                 </div>
                 {outsideVietnam && (
                     <p role="alert" className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2">
-                        Tọa độ này nằm ngoài lãnh thổ Việt Nam. Kiểm tra lại vĩ độ/kinh độ (Đà Nẵng ≈ 16.07, 108.22).
+                        {t('Tọa độ này nằm ngoài lãnh thổ Việt Nam. Kiểm tra lại vĩ độ/kinh độ (Đà Nẵng ≈ 16.07, 108.22).')}
                     </p>
                 )}
                 <p className="text-xs text-slate-500 mt-2 flex items-center gap-1.5">
                     <Lock className="w-3.5 h-3.5" />
                     GPS: {previewCoords ? `${previewCoords.lat.toFixed(6)}, ${previewCoords.lng.toFixed(6)}` : '—'}
-                    {userLocation && ' · Ghim đỏ là vị trí hiện tại của bạn'}
+                    {userLocation && ` · ${t('Ghim đỏ là vị trí hiện tại của bạn')}`}
                 </p>
             </div>
 
@@ -372,19 +374,19 @@ export default function StationInfoTab({
                         <Cpu className="w-4 h-4" />
                     </div>
                     <div>
-                        <p className="text-xs font-bold uppercase tracking-wider text-slate-500">IoT Gateway & Specs</p>
+                        <p className="text-xs font-bold uppercase tracking-wider text-slate-500">{t('Cổng IoT & Thông số')}</p>
                         <p className="font-semibold text-slate-800">LAN IP: 192.168.10.42</p>
                     </div>
                 </div>
 
                 <div className="text-slate-600">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">Controller</span>
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">{t('Bộ điều khiển')}</span>
                     <span className="font-semibold">ARM Cortex-M4 STM32F4</span>
                 </div>
 
                 <div className="text-slate-600">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">Weight Sensor</span>
-                    <span className="font-semibold text-emerald-600">Đã hiệu chuẩn (đang hoạt động)</span>
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">{t('Cảm biến trọng lượng')}</span>
+                    <span className="font-semibold text-emerald-600">{t('Đã hiệu chuẩn (đang hoạt động)')}</span>
                 </div>
             </div>
 
@@ -397,7 +399,7 @@ export default function StationInfoTab({
                     className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition cursor-pointer"
                 >
                     <Trash2 className="w-4 h-4" />
-                    <span>Ngưng hoạt động / Xóa trạm</span>
+                    <span>{t('Ngưng hoạt động / Xóa trạm')}</span>
                 </button>
 
                 {/* Right: Reset & Save */}
@@ -408,7 +410,7 @@ export default function StationInfoTab({
                         className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 border border-slate-200 transition cursor-pointer"
                     >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        <span>Hủy bỏ</span>
+                        <span>{t('Hủy bỏ')}</span>
                     </button>
 
                     <button
@@ -421,7 +423,7 @@ export default function StationInfoTab({
                         ) : (
                             <Save className="w-4 h-4" />
                         )}
-                        <span>Lưu & Đẩy cấu hình Edge IoT</span>
+                        <span>{t('Lưu & Đẩy cấu hình Edge IoT')}</span>
                     </button>
                 </div>
             </div>

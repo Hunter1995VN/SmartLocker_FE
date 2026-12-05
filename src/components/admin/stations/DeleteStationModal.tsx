@@ -4,6 +4,7 @@
  */
 import { AlertTriangle, Trash2, X } from 'lucide-react';
 import type { StationAdminDetailDto } from '../../../api/adminStationService';
+import { useT } from '../../../i18n';
 import ModalOverlay from '../../ui/ModalOverlay';
 
 interface DeleteStationModalProps {
@@ -21,6 +22,7 @@ export default function DeleteStationModal({
     onConfirm,
     isDeleting,
 }: DeleteStationModalProps) {
+    const t = useT();
     if (!isOpen || !station) return null;
 
     return (
@@ -34,9 +36,9 @@ export default function DeleteStationModal({
                         </div>
                         <div>
                             <h3 className="text-base font-extrabold text-slate-900 tracking-tight">
-                                Ngưng Hoạt Động Trạm Tủ?
+                                {t('Ngưng Hoạt Động Trạm Tủ?')}
                             </h3>
-                            <p className="text-xs text-slate-500">Xác nhận chuyển trạng thái INACTIVE</p>
+                            <p className="text-xs text-slate-500">{t('Xác nhận chuyển trạng thái INACTIVE')}</p>
                         </div>
                     </div>
                     <button
@@ -51,16 +53,16 @@ export default function DeleteStationModal({
                 {/* Content */}
                 <div className="p-5 space-y-3">
                     <p className="text-xs text-slate-600 leading-relaxed">
-                        Bạn có chắc chắn muốn ngưng hoạt động trạm tủ{' '}
+                        {t('Bạn có chắc chắn muốn ngưng hoạt động trạm tủ')}{' '}
                         <b className="text-slate-900 font-bold">"{station.name}"</b>?
                     </p>
                     <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-800 space-y-1">
                         <p className="font-bold flex items-center gap-1.5">
                             <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                            <span>Lưu ý quan trọng:</span>
+                            <span>{t('Lưu ý quan trọng:')}</span>
                         </p>
                         <p>
-                            Trạm sẽ chuyển sang trạng thái <b>INACTIVE</b> và không còn hiển thị cho khách hàng đặt tủ trên ứng dụng di động. Các ô tủ đang chứa hàng sẽ cần được xử lý trước.
+                            {t('Trạm sẽ chuyển sang trạng thái INACTIVE và không còn hiển thị cho khách hàng đặt tủ trên ứng dụng di động. Các ô tủ đang chứa hàng sẽ cần được xử lý trước.')}
                         </p>
                     </div>
                 </div>
@@ -73,7 +75,7 @@ export default function DeleteStationModal({
                         onClick={onClose}
                         className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-white border border-slate-200 transition cursor-pointer"
                     >
-                        Hủy
+                        {t('Hủy')}
                     </button>
                     <button
                         type="button"
@@ -86,7 +88,7 @@ export default function DeleteStationModal({
                         ) : (
                             <Trash2 className="w-4 h-4" />
                         )}
-                        <span>Xác nhận ngưng hoạt động</span>
+                        <span>{t('Xác nhận ngưng hoạt động')}</span>
                     </button>
                 </div>
             </div>

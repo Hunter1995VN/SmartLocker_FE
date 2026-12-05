@@ -21,6 +21,7 @@ import {
     getInitials,
 } from './userConstants';
 import Pagination, { usePagination } from '../Pagination';
+import { useT } from '../../../i18n';
 
 interface UserTableProps {
     users: UserAdminListItemDto[];
@@ -51,6 +52,7 @@ export default function UserTable({
     onTriggerActivate,
     onTriggerChangeRole,
 }: UserTableProps) {
+    const t = useT();
     const pg = usePagination(users, 10);
 
     if (isLoading) {
@@ -59,7 +61,7 @@ export default function UserTable({
                 <div className="flex flex-col items-center justify-center gap-3">
                     <div className="w-8 h-8 border-3 border-blue-600/30 border-t-blue-600 rounded-full animate-spin" />
                     <p className="text-xs font-semibold text-slate-500">
-                        Đang tải danh sách tài khoản hệ thống...
+                        {t('Đang tải danh sách tài khoản hệ thống...')}
                     </p>
                 </div>
             </div>
@@ -73,17 +75,17 @@ export default function UserTable({
                     <AlertCircle className="w-5 h-5" />
                 </div>
                 <h3 className="text-sm font-bold text-slate-800">
-                    Không thể tải dữ liệu tài khoản
+                    {t('Không thể tải dữ liệu tài khoản')}
                 </h3>
                 <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-                    {errorMessage || 'Đã có lỗi xảy ra trong quá trình truy xuất dữ liệu từ máy chủ.'}
+                    {errorMessage ? t(errorMessage) : t('Đã có lỗi xảy ra trong quá trình truy xuất dữ liệu từ máy chủ.')}
                 </p>
                 <button
                     type="button"
                     onClick={onRetry}
                     className="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition cursor-pointer shadow-xs"
                 >
-                    Thử lại
+                    {t('Thử lại')}
                 </button>
             </div>
         );
@@ -96,17 +98,17 @@ export default function UserTable({
                     <Users className="w-6 h-6" />
                 </div>
                 <h3 className="text-sm font-bold text-slate-700">
-                    Không tìm thấy tài khoản phù hợp
+                    {t('Không tìm thấy tài khoản phù hợp')}
                 </h3>
                 <p className="text-xs text-slate-500 mt-1 mb-4">
-                    Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm để xem kết quả.
+                    {t('Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm để xem kết quả.')}
                 </p>
                 <button
                     type="button"
                     onClick={onResetFilters}
                     className="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer"
                 >
-                    Xóa bộ lọc tìm kiếm
+                    {t('Xóa bộ lọc tìm kiếm')}
                 </button>
             </div>
         );
@@ -118,11 +120,11 @@ export default function UserTable({
                 <table className="w-full text-left border-collapse">
                     <thead>
                         <tr className="bg-slate-50/70 text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100">
-                            <th className="py-3 px-4">Tài khoản / Định danh</th>
-                            <th className="py-3 px-4">Vai trò</th>
-                            <th className="py-3 px-4">Trạng thái tài khoản</th>
-                            <th className="py-3 px-4">Ngày tạo</th>
-                            <th className="py-3 px-4 text-right">Thao tác</th>
+                            <th className="py-3 px-4">{t('Tài khoản / Định danh')}</th>
+                            <th className="py-3 px-4">{t('Vai trò')}</th>
+                            <th className="py-3 px-4">{t('Trạng thái tài khoản')}</th>
+                            <th className="py-3 px-4">{t('Ngày tạo')}</th>
+                            <th className="py-3 px-4 text-right">{t('Thao tác')}</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-xs">
@@ -154,11 +156,11 @@ export default function UserTable({
                                             <div className="min-w-0">
                                                 <div className="flex items-center gap-1.5">
                                                     <span className="font-bold text-slate-800 truncate">
-                                                        {user.fullName || 'Chưa cập nhật tên'}
+                                                        {user.fullName || t('Chưa cập nhật tên')}
                                                     </span>
                                                     {isSelected && (
                                                         <span className="px-1.5 py-0.2 rounded text-xs font-bold bg-blue-600 text-white">
-                                                            ĐANG CHỌN
+                                                            {t('ĐANG CHỌN')}
                                                         </span>
                                                     )}
                                                 </div>
@@ -184,7 +186,7 @@ export default function UserTable({
                                             ) : (
                                                 <UserCheck className="w-3.5 h-3.5" />
                                             )}
-                                            <span>{roleCfg.label}</span>
+                                            <span>{t(roleCfg.label)}</span>
                                         </span>
                                     </td>
 
@@ -195,16 +197,16 @@ export default function UserTable({
                                                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border w-fit ${accountStatus.badgeClass}`}
                                             >
                                                 <span className={`w-1.5 h-1.5 rounded-full ${accountStatus.dotClass}`} />
-                                                <span>{accountStatus.label}</span>
+                                                <span>{t(accountStatus.label)}</span>
                                             </span>
                                             {accountStatus.key === 'BOOKING_BLOCKED' && (
                                                 <span className="text-xs text-amber-600 font-medium pl-1">
-                                                    (Vẫn được đăng nhập)
+                                                    {t('(Vẫn được đăng nhập)')}
                                                 </span>
                                             )}
                                             {accountStatus.key === 'SUSPENDED' && (
                                                 <span className="text-xs text-rose-600 font-medium pl-1">
-                                                    (Không thể đăng nhập)
+                                                    {t('(Không thể đăng nhập)')}
                                                 </span>
                                             )}
                                         </div>
@@ -212,7 +214,7 @@ export default function UserTable({
 
                                     {/* Column 4: Created At */}
                                     <td className="py-3 px-4 whitespace-nowrap text-slate-500 font-mono text-xs">
-                                        {formatDate(user.createdAt)}
+                                        {t(formatDate(user.createdAt))}
                                     </td>
 
                                     {/* Column 5: Actions */}
@@ -222,10 +224,10 @@ export default function UserTable({
                                                 type="button"
                                                 onClick={() => onSelectUser(user)}
                                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer border bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100"
-                                                title="Xem chi tiết hồ sơ & phân quyền"
+                                                title={t('Xem chi tiết hồ sơ & phân quyền')}
                                             >
                                                 <Eye className="w-3.5 h-3.5" />
-                                                <span>Hồ sơ</span>
+                                                <span>{t('Hồ sơ')}</span>
                                             </button>
 
                                             {isAdmin && (
@@ -235,7 +237,7 @@ export default function UserTable({
                                                             type="button"
                                                             onClick={() => onTriggerLock(user)}
                                                             className="p-1.5 rounded-lg transition cursor-pointer text-slate-500 hover:text-rose-600 hover:bg-rose-50"
-                                                            title="Tạm khóa đăng nhập hệ thống"
+                                                            title={t('Tạm khóa đăng nhập hệ thống')}
                                                         >
                                                             <Lock className="w-4 h-4" />
                                                         </button>
@@ -246,7 +248,7 @@ export default function UserTable({
                                                             type="button"
                                                             onClick={() => onTriggerActivate(user)}
                                                             className="p-1.5 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition cursor-pointer"
-                                                            title="Mở khóa đăng nhập hệ thống"
+                                                            title={t('Mở khóa đăng nhập hệ thống')}
                                                         >
                                                             <Unlock className="w-4 h-4" />
                                                         </button>
@@ -256,7 +258,7 @@ export default function UserTable({
                                                         type="button"
                                                         onClick={() => onTriggerChangeRole(user)}
                                                         className="p-1.5 text-slate-500 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition cursor-pointer"
-                                                        title="Thay đổi vai trò RBAC"
+                                                        title={t('Thay đổi vai trò RBAC')}
                                                     >
                                                         <UserCog className="w-4 h-4" />
                                                     </button>
@@ -278,10 +280,10 @@ export default function UserTable({
             {/* Footer Table Summary */}
             <div className="py-2.5 px-4 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                 <span>
-                    Hiển thị <strong>{users.length}</strong> tài khoản
+                    {t('Hiển thị')} <strong>{users.length}</strong> {t('tài khoản')}
                 </span>
                 <span className="text-xs">
-                    Bấm vào tài khoản để mở bảng điều khiển chi tiết
+                    {t('Bấm vào tài khoản để mở bảng điều khiển chi tiết')}
                 </span>
             </div>
         </div>

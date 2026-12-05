@@ -18,6 +18,7 @@ import type {
     DiscountType,
 } from '../../../api/adminPromotionService';
 import ModalOverlay from '../../ui/ModalOverlay';
+import { useT } from '../../../i18n';
 
 interface VoucherFormModalProps {
     isOpen: boolean;
@@ -47,6 +48,7 @@ export default function VoucherFormModal({
     campaigns,
     minPayableAmountGuardrail,
 }: VoucherFormModalProps) {
+    const t = useT();
     const [code, setCode] = useState('');
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
@@ -108,9 +110,9 @@ export default function VoucherFormModal({
             setStartDate(toLocalDatetimeInput(now.toISOString()));
             setEndDate(toLocalDatetimeInput(defaultCampaign?.endDate || nextMonth.toISOString()));
             setIsActive(true);
-            setReason('Phát hành mã Voucher có kiểm soát trần ngân sách');
+            setReason(t('Phát hành mã Voucher có kiểm soát trần ngân sách'));
         }
-    }, [isOpen, editingVoucher, campaigns]);
+    }, [isOpen, editingVoucher, campaigns, t]);
 
     if (!isOpen) return null;
 
@@ -158,36 +160,40 @@ export default function VoucherFormModal({
         setError(null);
 
         if (!code.trim() || code.trim().length < 3) {
-            setError('Mã Voucher phải có tối thiểu 3 ký tự chữ/số.');
+            setError(t('Mã Voucher phải có tối thiểu 3 ký tự chữ/số.'));
             return;
         }
         if (!title.trim()) {
-            setError('Vui lòng nhập tên hiển thị ưu đãi của Voucher.');
+            setError(t('Vui lòng nhập tên hiển thị ưu đãi của Voucher.'));
             return;
         }
         if (discountType === 'PERCENTAGE') {
             if (discountValue < 1 || discountValue > 90) {
-                setError('Mức chiết khấu phần trăm phải nằm trong khoảng 1% – 90%.');
+                setError(t('Mức chiết khấu phần trăm phải nằm trong khoảng 1% – 90%.'));
                 return;
             }
             if (!maxDiscountAmount || maxDiscountAmount < 1000) {
                 setError(
-                    'Voucher giảm theo % bắt buộc phải có Trần giảm tối đa (MaxDiscountAmount >= 1.000đ) để chống rủi ro đơn dài ngày.'
+                    t(
+                        'Voucher giảm theo % bắt buộc phải có Trần giảm tối đa (MaxDiscountAmount >= 1.000đ) để chống rủi ro đơn dài ngày.'
+                    )
                 );
                 return;
             }
         } else {
             if (discountValue < 1000) {
-                setError('Mức giảm tiền trực tiếp (FIXED) phải từ 1.000đ trở lên.');
+                setError(t('Mức giảm tiền trực tiếp (FIXED) phải từ 1.000đ trở lên.'));
                 return;
             }
             if (minOrderAmount > 0 && minOrderAmount < discountValue + minPayableAmountGuardrail) {
                 setError(
-                    `Để tương thích cổng VietQR PayOS (tối thiểu ${formatVnd(
-                        minPayableAmountGuardrail
-                    )} sau giảm), Giá trị đơn tối thiểu nên từ ${formatVnd(
-                        discountValue + minPayableAmountGuardrail
-                    )} trở lên.`
+                    t(
+                        'Để tương thích cổng VietQR PayOS (tối thiểu {minPayable} sau giảm), Giá trị đơn tối thiểu nên từ {minOrder} trở lên.',
+                        {
+                            minPayable: formatVnd(minPayableAmountGuardrail),
+                            minOrder: formatVnd(discountValue + minPayableAmountGuardrail),
+                        }
+                    )
                 );
                 return;
             }
@@ -195,11 +201,14 @@ export default function VoucherFormModal({
 
         if (selectedCampaign && budgetCap > selectedCampaign.allocatedBudget) {
             setError(
-                `Hạn mức ngân sách mã (${formatVnd(
-                    budgetCap
-                )}) không được vượt quá tổng ngân sách phân bổ của chiến dịch "${selectedCampaign.name}" (${formatVnd(
-                    selectedCampaign.allocatedBudget
-                )}).`
+                t(
+                    'Hạn mức ngân sách mã ({budgetCap}) không được vượt quá tổng ngân sách phân bổ của chiến dịch "{campaignName}" ({allocatedBudget}).',
+                    {
+                        budgetCap: formatVnd(budgetCap),
+                        campaignName: selectedCampaign.name,
+                        allocatedBudget: formatVnd(selectedCampaign.allocatedBudget),
+                    }
+                )
             );
             return;
         }
@@ -207,7 +216,7 @@ export default function VoucherFormModal({
         const startIso = new Date(startDate).toISOString();
         const endIso = new Date(endDate).toISOString();
         if (new Date(endIso) <= new Date(startIso)) {
-            setError('Thời gian hết hạn Voucher phải sau thời gian bắt đầu hiệu lực.');
+            setError(t('Thời gian hết hạn Voucher phải sau thời gian bắt đầu hiệu lực.'));
             return;
         }
 
@@ -236,7 +245,7 @@ export default function VoucherFormModal({
             onClose();
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string } }; message?: string };
-            setError(axiosErr.response?.data?.message || axiosErr.message || 'Không thể lưu mã Voucher.');
+            setError(axiosErr.response?.data?.message || axiosErr.message || t('Không thể lưu mã Voucher.'));
         } finally {
             setSubmitting(false);
         }
@@ -253,10 +262,10 @@ export default function VoucherFormModal({
                         </div>
                         <div>
                             <h3 className="text-base font-extrabold tracking-tight">
-                                {editingVoucher ? `Chỉnh sửa Mã Voucher: ${editingVoucher.code}` : 'Phát hành Mã Voucher Mới'}
+                                {editingVoucher ? t('Chỉnh sửa Mã Voucher: {code}', { code: editingVoucher.code }) : t('Phát hành Mã Voucher Mới')}
                             </h3>
                             <p className="text-xs text-blue-100">
-                                Tích hợp kiểm soát hạn mức sử dụng, trần giảm tối đa & bảo vệ số tiền thanh toán PayOS
+                                {t('Tích hợp kiểm soát hạn mức sử dụng, trần giảm tối đa & bảo vệ số tiền thanh toán PayOS')}
                             </p>
                         </div>
                     </div>
@@ -282,7 +291,7 @@ export default function VoucherFormModal({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>
                             <label className="block font-bold text-slate-700 mb-1">
-                                Mã Voucher (In hoa, không dấu) <span className="text-rose-500">*</span>
+                                {t('Mã Voucher (In hoa, không dấu)')} <span className="text-rose-500">*</span>
                             </label>
                             <div className="flex gap-1.5">
                                 <input
@@ -291,7 +300,7 @@ export default function VoucherFormModal({
                                     onChange={(e) =>
                                         setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''))
                                     }
-                                    placeholder="VD: DANANG25K"
+                                    placeholder={t('VD: DANANG25K')}
                                     maxLength={24}
                                     className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-blue-500 focus:outline-none font-mono font-extrabold text-sm text-blue-700 uppercase tracking-wider"
                                     required
@@ -299,7 +308,7 @@ export default function VoucherFormModal({
                                 <button
                                     type="button"
                                     onClick={generateVoucherCode}
-                                    title="Sinh mã ngẫu nhiên"
+                                    title={t('Sinh mã ngẫu nhiên')}
                                     className="px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 flex items-center gap-1 font-semibold cursor-pointer"
                                 >
                                     <Sparkles className="w-3.5 h-3.5 text-blue-600" />
@@ -310,7 +319,7 @@ export default function VoucherFormModal({
 
                         <div>
                             <label className="block font-bold text-slate-700 mb-1">
-                                Thuộc Chiến dịch Khuyến mại <span className="text-rose-500">*</span>
+                                {t('Thuộc Chiến dịch Khuyến mại')} <span className="text-rose-500">*</span>
                             </label>
                             <select
                                 value={campaignId}
@@ -319,7 +328,7 @@ export default function VoucherFormModal({
                             >
                                 {campaigns.map((c) => (
                                     <option key={c.id} value={c.id}>
-                                        {c.name} — Còn {formatVnd(c.remainingBudget)}
+                                        {c.name} — {t('Còn {amount}', { amount: formatVnd(c.remainingBudget) })}
                                     </option>
                                 ))}
                             </select>
@@ -330,24 +339,24 @@ export default function VoucherFormModal({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>
                             <label className="block font-bold text-slate-700 mb-1">
-                                Tiêu đề hiển thị cho Khách hàng <span className="text-rose-500">*</span>
+                                {t('Tiêu đề hiển thị cho Khách hàng')} <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"
                                 value={title}
                                 onChange={(e) => setTitle(e.target.value)}
-                                placeholder="VD: Giảm 20% tối đa 25K đơn gửi tủ thông minh"
+                                placeholder={t('VD: Giảm 20% tối đa 25K đơn gửi tủ thông minh')}
                                 className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-blue-500 focus:outline-none text-slate-800 font-medium"
                                 required
                             />
                         </div>
                         <div>
-                            <label className="block font-bold text-slate-700 mb-1">Mô tả điều kiện ngắn</label>
+                            <label className="block font-bold text-slate-700 mb-1">{t('Mô tả điều kiện ngắn')}</label>
                             <input
                                 type="text"
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
-                                placeholder="VD: Áp dụng mọi trạm tại Đà Nẵng cho đơn từ 20.000đ"
+                                placeholder={t('VD: Áp dụng mọi trạm tại Đà Nẵng cho đơn từ 20.000đ')}
                                 className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-blue-500 focus:outline-none text-slate-700"
                             />
                         </div>
@@ -356,7 +365,7 @@ export default function VoucherFormModal({
                     {/* Row 3: Discount structure */}
                     <div className="p-4 rounded-2xl bg-blue-50/50 border border-blue-200/70 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-extrabold text-slate-800">Cấu trúc Chiết khấu & Điều kiện Đơn hàng</span>
+                            <span className="font-extrabold text-slate-800">{t('Cấu trúc Chiết khấu & Điều kiện Đơn hàng')}</span>
                             <div className="inline-flex rounded-xl bg-white p-1 border border-slate-200">
                                 <button
                                     type="button"
@@ -371,7 +380,7 @@ export default function VoucherFormModal({
                                             : 'text-slate-600 hover:bg-slate-50'
                                     }`}
                                 >
-                                    Theo Phần trăm (%)
+                                    {t('Theo Phần trăm (%)')}
                                 </button>
                                 <button
                                     type="button"
@@ -386,7 +395,7 @@ export default function VoucherFormModal({
                                             : 'text-slate-600 hover:bg-slate-50'
                                     }`}
                                 >
-                                    Số tiền cố định (VND)
+                                    {t('Số tiền cố định (VND)')}
                                 </button>
                             </div>
                         </div>
@@ -394,7 +403,7 @@ export default function VoucherFormModal({
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label className="block font-bold text-slate-700 mb-1">
-                                    {discountType === 'PERCENTAGE' ? 'Mức giảm (%)' : 'Số tiền giảm (VND)'}{' '}
+                                    {discountType === 'PERCENTAGE' ? t('Mức giảm (%)') : t('Số tiền giảm (VND)')}{' '}
                                     <span className="text-rose-500">*</span>
                                 </label>
                                 <input
@@ -420,7 +429,7 @@ export default function VoucherFormModal({
 
                             <div>
                                 <label className="block font-bold text-slate-700 mb-1">
-                                    Trần giảm tối đa / đơn (VND) <span className="text-rose-500">*</span>
+                                    {t('Trần giảm tối đa / đơn (VND)')} <span className="text-rose-500">*</span>
                                 </label>
                                 <input
                                     type="number"
@@ -436,7 +445,7 @@ export default function VoucherFormModal({
 
                             <div>
                                 <label className="block font-bold text-slate-700 mb-1">
-                                    Đơn thuê tối thiểu (VND) <span className="text-rose-500">*</span>
+                                    {t('Đơn thuê tối thiểu (VND)')} <span className="text-rose-500">*</span>
                                 </label>
                                 <input
                                     type="number"
@@ -456,7 +465,7 @@ export default function VoucherFormModal({
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="font-extrabold text-slate-800 flex items-center gap-1.5">
                                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                                <span>Hạn ngạch Lượt dùng & Trần Ngân sách Riêng của Mã (Tier-3 Cap)</span>
+                                <span>{t('Hạn ngạch Lượt dùng & Trần Ngân sách Riêng của Mã (Tier-3 Cap)')}</span>
                             </span>
                             <button
                                 type="button"
@@ -464,13 +473,13 @@ export default function VoucherFormModal({
                                 className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold flex items-center gap-1 transition cursor-pointer"
                             >
                                 <Calculator className="w-3.5 h-3.5" />
-                                <span>Gợi ý ngân sách hợp lý</span>
+                                <span>{t('Gợi ý ngân sách hợp lý')}</span>
                             </button>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
-                                <label className="block font-bold text-slate-700 mb-1">Tổng lượt phát hành tối đa</label>
+                                <label className="block font-bold text-slate-700 mb-1">{t('Tổng lượt phát hành tối đa')}</label>
                                 <input
                                     type="number"
                                     min={editingVoucher ? Math.max(1, editingVoucher.usedCount) : 1}
@@ -483,7 +492,7 @@ export default function VoucherFormModal({
                             </div>
 
                             <div>
-                                <label className="block font-bold text-slate-700 mb-1">Giới hạn lượt / 1 khách hàng</label>
+                                <label className="block font-bold text-slate-700 mb-1">{t('Giới hạn lượt / 1 khách hàng')}</label>
                                 <input
                                     type="number"
                                     min={1}
@@ -497,7 +506,7 @@ export default function VoucherFormModal({
 
                             <div>
                                 <label className="block font-bold text-slate-700 mb-1">
-                                    Trần ngân sách mã (VND) <span className="text-rose-500">*</span>
+                                    {t('Trần ngân sách mã (VND)')} <span className="text-rose-500">*</span>
                                 </label>
                                 <input
                                     type="number"
@@ -512,17 +521,17 @@ export default function VoucherFormModal({
                         </div>
 
                         <p className="text-xs text-slate-500">
-                            Nghĩa vụ chiết khấu tối đa lý thuyết ({usageLimit} lượt):{' '}
-                            <strong className="text-slate-700">{formatVnd(worstCaseLiability)}</strong> · Hệ thống sẽ tự
-                            động khóa mã ngay khi giải ngân chạm mốc{' '}
-                            <strong className="text-emerald-700">{formatVnd(budgetCap)}</strong> hoặc hết lượt.
+                            {t('Nghĩa vụ chiết khấu tối đa lý thuyết ({limit} lượt):', { limit: usageLimit })}{' '}
+                            <strong className="text-slate-700">{formatVnd(worstCaseLiability)}</strong> ·{' '}
+                            {t('Hệ thống sẽ tự động khóa mã ngay khi giải ngân chạm mốc')}{' '}
+                            <strong className="text-emerald-700">{formatVnd(budgetCap)}</strong> {t('hoặc hết lượt.')}
                         </p>
                     </div>
 
                     {/* Row 5: Applicable Locker Sizes & Dates */}
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                         <div>
-                            <label className="block font-bold text-slate-700 mb-1">Kích cỡ ngăn tủ áp dụng</label>
+                            <label className="block font-bold text-slate-700 mb-1">{t('Kích cỡ ngăn tủ áp dụng')}</label>
                             <div className="flex items-center gap-1.5">
                                 {SIZES.map((sz) => {
                                     const active = applicableSizes.includes(sz);
@@ -544,13 +553,13 @@ export default function VoucherFormModal({
                             </div>
                             <p className="text-xs text-slate-500 mt-1">
                                 {applicableSizes.length === 0
-                                    ? 'Đang áp dụng cho tất cả kích cỡ (S, M, L)'
-                                    : `Chỉ áp dụng cho ngăn cỡ: ${applicableSizes.join(', ')}`}
+                                    ? t('Đang áp dụng cho tất cả kích cỡ (S, M, L)')
+                                    : t('Chỉ áp dụng cho ngăn cỡ: {sizes}', { sizes: applicableSizes.join(', ') })}
                             </p>
                         </div>
 
                         <div>
-                            <label className="block font-bold text-slate-700 mb-1">Hiệu lực từ</label>
+                            <label className="block font-bold text-slate-700 mb-1">{t('Hiệu lực từ')}</label>
                             <input
                                 type="datetime-local"
                                 value={startDate}
@@ -561,7 +570,7 @@ export default function VoucherFormModal({
                         </div>
 
                         <div>
-                            <label className="block font-bold text-slate-700 mb-1">Hết hạn lúc</label>
+                            <label className="block font-bold text-slate-700 mb-1">{t('Hết hạn lúc')}</label>
                             <input
                                 type="datetime-local"
                                 value={endDate}
@@ -581,7 +590,7 @@ export default function VoucherFormModal({
                                 onChange={(e) => setIsActive(e.target.checked)}
                                 className="accent-blue-600"
                             />
-                            <span className="font-bold text-slate-800">Kích hoạt mở cho khách dùng ngay</span>
+                            <span className="font-bold text-slate-800">{t('Kích hoạt mở cho khách dùng ngay')}</span>
                         </label>
 
                         <div className="sm:col-span-2">
@@ -589,7 +598,7 @@ export default function VoucherFormModal({
                                 type="text"
                                 value={reason}
                                 onChange={(e) => setReason(e.target.value)}
-                                placeholder="Ghi chú Audit Log (tùy chọn)..."
+                                placeholder={t('Ghi chú Audit Log (tùy chọn)...')}
                                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-700"
                             />
                         </div>
@@ -602,7 +611,7 @@ export default function VoucherFormModal({
                             onClick={onClose}
                             className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 transition cursor-pointer"
                         >
-                            Đóng
+                            {t('Đóng')}
                         </button>
                         <button
                             type="submit"
@@ -610,7 +619,7 @@ export default function VoucherFormModal({
                             className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold shadow-sm shadow-blue-600/25 flex items-center gap-2 transition cursor-pointer"
                         >
                             {submitting && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-                            <span>{editingVoucher ? 'Cập nhật Mã Voucher' : 'Phát hành Mã Voucher'}</span>
+                            <span>{editingVoucher ? t('Cập nhật Mã Voucher') : t('Phát hành Mã Voucher')}</span>
                         </button>
                     </div>
                 </form>

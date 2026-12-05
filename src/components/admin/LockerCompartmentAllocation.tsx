@@ -5,6 +5,7 @@
  */
 import { useState } from 'react';
 import { Layers, ArrowUpRight } from 'lucide-react';
+import { useLanguage, useT } from '../../i18n';
 
 interface LockerCompartmentAllocationProps {
     totalLockers: number;
@@ -23,6 +24,9 @@ export default function LockerCompartmentAllocation({
     isLoading,
     onNavigateOccupancy,
 }: LockerCompartmentAllocationProps) {
+    const t = useT();
+    const { lang } = useLanguage();
+    const numLocale = lang === 'EN' ? 'en-US' : 'vi-VN';
     const [hoveredKey, setHoveredKey] = useState<string | null>(null);
 
     const availablePct = totalLockers > 0 ? (availableLockers / totalLockers) * 100 : 0;
@@ -100,14 +104,14 @@ export default function LockerCompartmentAllocation({
                     <div>
                         <div className="flex items-center gap-2 flex-wrap">
                             <h2 className="text-sm font-bold text-on-surface tracking-tight">
-                                Phân bổ ngăn tủ toàn mạng
+                                {t('Phân bổ ngăn tủ toàn mạng')}
                             </h2>
                             <span className="px-2 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant font-bold text-xs border border-outline-soft tabular-nums">
-                                {totalLockers.toLocaleString('vi-VN')} ngăn
+                                {totalLockers.toLocaleString(numLocale)} {t('ngăn')}
                             </span>
                         </div>
                         <p className="text-xs text-on-surface-muted mt-0.5">
-                            Tỷ lệ sẵn sàng, đang sử dụng và bảo trì theo thời gian thực.
+                            {t('Tỷ lệ sẵn sàng, đang sử dụng và bảo trì theo thời gian thực.')}
                         </p>
                     </div>
                 </div>
@@ -118,7 +122,7 @@ export default function LockerCompartmentAllocation({
                         onClick={onNavigateOccupancy}
                         className="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200/80 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer shrink-0 self-start sm:self-auto"
                     >
-                        <span>Phân tích chi tiết</span>
+                        <span>{t('Phân tích chi tiết')}</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
                     </button>
                 )}
@@ -127,7 +131,7 @@ export default function LockerCompartmentAllocation({
             {isLoading ? (
                 <div className="h-36 bg-surface-container-low rounded-xl animate-pulse" />
             ) : totalLockers === 0 ? (
-                <div className="p-8 text-center text-xs text-on-surface-muted">Chưa có dữ liệu ô tủ trong hệ thống.</div>
+                <div className="p-8 text-center text-xs text-on-surface-muted">{t('Chưa có dữ liệu ô tủ trong hệ thống.')}</div>
             ) : (
                 <div className="flex-1 flex flex-col justify-center">
                     {/* Donut + Balanced 3-Column Breakdown */}
@@ -173,7 +177,7 @@ export default function LockerCompartmentAllocation({
                                         : `${availablePct.toFixed(1)}%`}
                                 </span>
                                 <span className="text-[11px] font-semibold text-on-surface-muted mt-1 truncate max-w-[78px]">
-                                    {activeSeg ? activeSeg.label : 'Sẵn sàng'}
+                                    {t(activeSeg ? activeSeg.label : 'Sẵn sàng')}
                                 </span>
                             </div>
                         </div>
@@ -197,22 +201,22 @@ export default function LockerCompartmentAllocation({
                                         >
                                             <div className="flex items-center gap-1.5 font-semibold text-on-surface-variant min-w-0">
                                                 <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${seg.dotClass}`} />
-                                                <span className="truncate">{seg.label}</span>
+                                                <span className="truncate">{t(seg.label)}</span>
                                             </div>
 
                                             <div>
                                                 <div className="flex items-center justify-between gap-1">
                                                     <div className="flex items-baseline gap-1 min-w-0">
                                                         <span className="text-xl font-extrabold text-on-surface tabular-nums leading-none">
-                                                            {seg.count.toLocaleString('vi-VN')}
+                                                            {seg.count.toLocaleString(numLocale)}
                                                         </span>
-                                                        <span className="text-[11px] text-on-surface-muted shrink-0">ngăn</span>
+                                                        <span className="text-[11px] text-on-surface-muted shrink-0">{t('ngăn')}</span>
                                                     </div>
                                                     <span className={`px-1.5 py-0.5 rounded-full text-[10.5px] font-bold border tabular-nums shrink-0 ${seg.pillClass}`}>
                                                         {seg.pct.toFixed(0)}%
                                                     </span>
                                                 </div>
-                                                <p className="text-[11px] text-on-surface-muted mt-1.5 truncate">{seg.desc}</p>
+                                                <p className="text-[11px] text-on-surface-muted mt-1.5 truncate">{t(seg.desc)}</p>
                                             </div>
 
                                             <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">

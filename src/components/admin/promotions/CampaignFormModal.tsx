@@ -18,6 +18,7 @@ import type {
     CampaignCategory,
 } from '../../../api/adminPromotionService';
 import ModalOverlay from '../../ui/ModalOverlay';
+import { useT } from '../../../i18n';
 
 interface CampaignFormModalProps {
     isOpen: boolean;
@@ -53,6 +54,7 @@ export default function CampaignFormModal({
     editingCampaign,
     globalBudgetRemaining,
 }: CampaignFormModalProps) {
+    const t = useT();
     const [name, setName] = useState('');
     const [code, setCode] = useState('');
     const [category, setCategory] = useState<string>('SEASONAL');
@@ -92,9 +94,9 @@ export default function CampaignFormModal({
             setDescription('');
             setIsPaused(false);
             setAutoPauseWhenDepleted(true);
-            setReason('Khởi tạo chiến dịch kích cầu & phân bổ ngân sách chiết khấu');
+            setReason(t('Khởi tạo chiến dịch kích cầu & phân bổ ngân sách chiết khấu'));
         }
-    }, [isOpen, editingCampaign]);
+    }, [isOpen, editingCampaign, t]);
 
     if (!isOpen) return null;
 
@@ -108,22 +110,26 @@ export default function CampaignFormModal({
         setError(null);
 
         if (!name.trim()) {
-            setError('Vui lòng nhập tên chiến dịch khuyến mại.');
+            setError(t('Vui lòng nhập tên chiến dịch khuyến mại.'));
             return;
         }
         if (!code.trim()) {
-            setError('Vui lòng nhập mã định danh chiến dịch.');
+            setError(t('Vui lòng nhập mã định danh chiến dịch.'));
             return;
         }
         if (allocatedBudget < 50_000) {
-            setError('Ngân sách phân bổ tối thiểu cho chiến dịch là 50.000đ.');
+            setError(t('Ngân sách phân bổ tối thiểu cho chiến dịch là 50.000đ.'));
             return;
         }
         if (editingCampaign && allocatedBudget < editingCampaign.spentBudget) {
             setError(
-                `Ngân sách mới (${formatVnd(allocatedBudget)}) không được thấp hơn số tiền đã giải ngân (${formatVnd(
-                    editingCampaign.spentBudget
-                )}).`
+                t(
+                    'Ngân sách mới ({newBudget}) không được thấp hơn số tiền đã giải ngân ({spentBudget}).',
+                    {
+                        newBudget: formatVnd(allocatedBudget),
+                        spentBudget: formatVnd(editingCampaign.spentBudget),
+                    }
+                )
             );
             return;
         }
@@ -131,7 +137,7 @@ export default function CampaignFormModal({
         const startIso = new Date(startDate).toISOString();
         const endIso = new Date(endDate).toISOString();
         if (new Date(endIso) <= new Date(startIso)) {
-            setError('Thời điểm kết thúc chiến dịch phải lớn hơn thời điểm bắt đầu.');
+            setError(t('Thời điểm kết thúc chiến dịch phải lớn hơn thời điểm bắt đầu.'));
             return;
         }
 
@@ -152,7 +158,7 @@ export default function CampaignFormModal({
             onClose();
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string } }; message?: string };
-            setError(axiosErr.response?.data?.message || axiosErr.message || 'Không thể lưu chiến dịch khuyến mại.');
+            setError(axiosErr.response?.data?.message || axiosErr.message || t('Không thể lưu chiến dịch khuyến mại.'));
         } finally {
             setSubmitting(false);
         }
@@ -173,11 +179,11 @@ export default function CampaignFormModal({
                         <div>
                             <h3 className="text-base font-extrabold tracking-tight">
                                 {editingCampaign
-                                    ? 'Cập nhật Chiến dịch & Ngân sách Khuyến mại'
-                                    : 'Thiết lập Chiến dịch Khuyến mại Mới'}
+                                    ? t('Cập nhật Chiến dịch & Ngân sách Khuyến mại')
+                                    : t('Thiết lập Chiến dịch Khuyến mại Mới')}
                             </h3>
                             <p className="text-xs text-indigo-100">
-                                Kiểm soát hạn mức ngân sách Tầng 2 (Campaign Cap) & tự động ngắt khi chạm trần
+                                {t('Kiểm soát hạn mức ngân sách Tầng 2 (Campaign Cap) & tự động ngắt khi chạm trần')}
                             </p>
                         </div>
                     </div>
@@ -202,13 +208,13 @@ export default function CampaignFormModal({
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                         <div className="sm:col-span-2">
                             <label className="block font-bold text-slate-700 mb-1">
-                                Tên chiến dịch khuyến mại <span className="text-rose-500">*</span>
+                                {t('Tên chiến dịch khuyến mại')} <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
-                                placeholder="VD: Kích cầu Du lịch Hè Đà Nẵng 2026"
+                                placeholder={t('VD: Kích cầu Du lịch Hè Đà Nẵng 2026')}
                                 className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-blue-500 focus:outline-none text-slate-800 font-medium"
                                 required
                             />
@@ -216,7 +222,7 @@ export default function CampaignFormModal({
 
                         <div>
                             <label className="block font-bold text-slate-700 mb-1">
-                                Mã chiến dịch <span className="text-rose-500">*</span>
+                                {t('Mã chiến dịch')} <span className="text-rose-500">*</span>
                             </label>
                             <div className="flex gap-1.5">
                                 <input
@@ -230,7 +236,7 @@ export default function CampaignFormModal({
                                 <button
                                     type="button"
                                     onClick={generateRandomCode}
-                                    title="Sinh mã tự động"
+                                    title={t('Sinh mã tự động')}
                                     className="px-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer"
                                 >
                                     <Sparkles className="w-3.5 h-3.5" />
@@ -241,7 +247,7 @@ export default function CampaignFormModal({
 
                     {/* Category */}
                     <div>
-                        <label className="block font-bold text-slate-700 mb-1.5">Nhóm mục tiêu chiến dịch</label>
+                        <label className="block font-bold text-slate-700 mb-1.5">{t('Nhóm mục tiêu chiến dịch')}</label>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             {CATEGORIES.map((c) => {
                                 const selected = category === c.value;
@@ -257,9 +263,9 @@ export default function CampaignFormModal({
                                         }`}
                                     >
                                         <p className={`font-bold ${selected ? 'text-blue-700' : 'text-slate-800'}`}>
-                                            {c.label}
+                                            {t(c.label)}
                                         </p>
-                                        <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">{c.desc}</p>
+                                        <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">{t(c.desc)}</p>
                                     </button>
                                 );
                             })}
@@ -271,10 +277,10 @@ export default function CampaignFormModal({
                         <div className="flex items-center justify-between">
                             <label className="font-bold text-slate-800 flex items-center gap-1.5">
                                 <Wallet className="w-4 h-4 text-blue-600" />
-                                <span>Ngân sách tối đa cho chiến dịch này (VND)</span>
+                                <span>{t('Ngân sách tối đa cho chiến dịch này (VND)')}</span>
                             </label>
                             <span className="text-xs font-semibold text-slate-500">
-                                Quỹ toàn hệ thống còn:{' '}
+                                {t('Quỹ toàn hệ thống còn:')}{' '}
                                 <strong className="text-emerald-600">{formatVnd(globalBudgetRemaining)}</strong>
                             </span>
                         </div>
@@ -308,14 +314,14 @@ export default function CampaignFormModal({
                         </div>
 
                         <p className="text-xs text-slate-500 italic">
-                            * Chiến dịch sẽ tự động dừng áp dụng mã khi tổng tiền giảm giá cho khách chạm mức này.
+                            {t('* Chiến dịch sẽ tự động dừng áp dụng mã khi tổng tiền giảm giá cho khách chạm mức này.')}
                         </p>
 
                         {editingCampaign && (
                             <p className="text-xs text-slate-500">
-                                Đã giải ngân thực tế:{' '}
-                                <strong className="text-slate-800">{formatVnd(editingCampaign.spentBudget)}</strong> ·
-                                Khả dụng sau cập nhật:{' '}
+                                {t('Đã giải ngân thực tế:')}{' '}
+                                <strong className="text-slate-800">{formatVnd(editingCampaign.spentBudget)}</strong> ·{' '}
+                                {t('Khả dụng sau cập nhật:')}{' '}
                                 <strong className="text-emerald-600">
                                     {formatVnd(Math.max(0, allocatedBudget - editingCampaign.spentBudget))}
                                 </strong>
@@ -326,9 +332,10 @@ export default function CampaignFormModal({
                             <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-start gap-2">
                                 <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
                                 <span>
-                                    Ngân sách chiến dịch đang lớn hơn phần dư ngân sách toàn cục tháng hiện tại (
-                                    {formatVnd(globalBudgetRemaining)}). Hệ thống vẫn cho phép tạo cho lộ trình nhiều
-                                    tháng, nhưng trần toàn cục tháng sẽ ưu tiên chặn nếu vượt ngưỡng!
+                                    {t(
+                                        'Ngân sách chiến dịch đang lớn hơn phần dư ngân sách toàn cục tháng hiện tại ({remaining}). Hệ thống vẫn cho phép tạo cho lộ trình nhiều tháng, nhưng trần toàn cục tháng sẽ ưu tiên chặn nếu vượt ngưỡng!',
+                                        { remaining: formatVnd(globalBudgetRemaining) }
+                                    )}
                                 </span>
                             </div>
                         )}
@@ -339,7 +346,7 @@ export default function CampaignFormModal({
                         <div>
                             <label className="block font-bold text-slate-700 mb-1 flex items-center gap-1.5">
                                 <Calendar className="w-3.5 h-3.5 text-slate-500" />
-                                <span>Thời điểm bắt đầu</span>
+                                <span>{t('Thời điểm bắt đầu')}</span>
                             </label>
                             <input
                                 type="datetime-local"
@@ -352,7 +359,7 @@ export default function CampaignFormModal({
                         <div>
                             <label className="block font-bold text-slate-700 mb-1 flex items-center gap-1.5">
                                 <Calendar className="w-3.5 h-3.5 text-slate-500" />
-                                <span>Thời điểm kết thúc</span>
+                                <span>{t('Thời điểm kết thúc')}</span>
                             </label>
                             <input
                                 type="datetime-local"
@@ -366,12 +373,12 @@ export default function CampaignFormModal({
 
                     {/* Description & Reason */}
                     <div>
-                        <label className="block font-bold text-slate-700 mb-1">Mô tả & thể lệ chiến dịch</label>
+                        <label className="block font-bold text-slate-700 mb-1">{t('Mô tả & thể lệ chiến dịch')}</label>
                         <textarea
                             rows={2}
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
-                            placeholder="Ghi chú phạm vi áp dụng, đối tượng ưu đãi hoặc KPI kỳ vọng..."
+                            placeholder={t('Ghi chú phạm vi áp dụng, đối tượng ưu đãi hoặc KPI kỳ vọng...')}
                             className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-blue-500 focus:outline-none text-slate-800"
                         />
                     </div>
@@ -388,10 +395,10 @@ export default function CampaignFormModal({
                             <div>
                                 <p className="font-bold text-emerald-900 flex items-center gap-1">
                                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                                    Tự động ngắt khi cạn ngân sách
+                                    {t('Tự động ngắt khi cạn ngân sách')}
                                 </p>
                                 <p className="text-xs text-emerald-700">
-                                    Chặn phát sinh giảm giá vượt trần {formatVnd(allocatedBudget)}
+                                    {t('Chặn phát sinh giảm giá vượt trần {amount}', { amount: formatVnd(allocatedBudget) })}
                                 </p>
                             </div>
                         </label>
@@ -404,21 +411,21 @@ export default function CampaignFormModal({
                                 className="mt-0.5 accent-amber-600"
                             />
                             <div>
-                                <p className="font-bold text-slate-800">Khởi tạo ở trạng thái Tạm dừng</p>
+                                <p className="font-bold text-slate-800">{t('Khởi tạo ở trạng thái Tạm dừng')}</p>
                                 <p className="text-xs text-slate-500">
-                                    Chuẩn bị sẵn mã voucher trước khi mở công khai cho khách
+                                    {t('Chuẩn bị sẵn mã voucher trước khi mở công khai cho khách')}
                                 </p>
                             </div>
                         </label>
                     </div>
 
                     <div>
-                        <label className="block font-bold text-slate-700 mb-1">Ghi chú Audit Log</label>
+                        <label className="block font-bold text-slate-700 mb-1">{t('Ghi chú Audit Log')}</label>
                         <input
                             type="text"
                             value={reason}
                             onChange={(e) => setReason(e.target.value)}
-                            placeholder="Lý do phê duyệt ngân sách / điều chỉnh chiến dịch..."
+                            placeholder={t('Lý do phê duyệt ngân sách / điều chỉnh chiến dịch...')}
                             className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-blue-500 focus:outline-none text-slate-700"
                         />
                     </div>
@@ -430,7 +437,7 @@ export default function CampaignFormModal({
                             onClick={onClose}
                             className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 transition cursor-pointer"
                         >
-                            Hủy bỏ
+                            {t('Hủy bỏ')}
                         </button>
                         <button
                             type="submit"
@@ -438,7 +445,7 @@ export default function CampaignFormModal({
                             className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold shadow-sm shadow-blue-600/25 flex items-center gap-2 transition cursor-pointer"
                         >
                             {submitting && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
-                            <span>{editingCampaign ? 'Lưu cập nhật Chiến dịch' : 'Phê duyệt & Tạo Chiến dịch'}</span>
+                            <span>{editingCampaign ? t('Lưu cập nhật Chiến dịch') : t('Phê duyệt & Tạo Chiến dịch')}</span>
                         </button>
                     </div>
                 </form>

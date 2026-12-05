@@ -9,6 +9,8 @@ import { Lock, Mail, Eye, EyeOff, AlertCircle, Loader2, Shield, ArrowLeft, Wrenc
 import authService from '../../api/authService';
 import type { AuthResponse } from '../../api/authService';
 import { tokenStore } from '../../api/client';
+import LanguageSwitcher from '../../components/ui/LanguageSwitcher';
+import { useT } from '../../i18n';
 
 interface AdminLoginPageProps {
     onLoginSuccess?: (role: string) => void;
@@ -40,6 +42,7 @@ function extractRole(data?: AuthResponse): string {
 }
 
 export default function AdminLoginPage({ onLoginSuccess, onNavigateHome }: AdminLoginPageProps) {
+    const t = useT();
     const [identifier, setIdentifier] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
@@ -52,11 +55,11 @@ export default function AdminLoginPage({ onLoginSuccess, onNavigateHome }: Admin
         const errors: { identifier?: string; password?: string } = {};
 
         if (!identifier.trim()) {
-            errors.identifier = 'Vui lòng nhập tên đăng nhập hoặc email.';
+            errors.identifier = t('Vui lòng nhập tên đăng nhập hoặc email.');
         }
 
         if (!password) {
-            errors.password = 'Vui lòng nhập mật khẩu.';
+            errors.password = t('Vui lòng nhập mật khẩu.');
         }
 
         setFieldErrors(errors);
@@ -94,7 +97,7 @@ export default function AdminLoginPage({ onLoginSuccess, onNavigateHome }: Admin
                     // Xóa token để không lưu session không hợp lệ
                     tokenStore.clear();
                     setErrorMessage(
-                        'Tài khoản không có quyền truy cập Admin Portal. Phân hệ này chỉ dành riêng cho Quản trị viên (Admin) và Nhân viên kỹ thuật (Staff).'
+                        t('Tài khoản không có quyền truy cập Admin Portal. Phân hệ này chỉ dành riêng cho Quản trị viên (Admin) và Nhân viên kỹ thuật (Staff).')
                     );
                     return;
                 }
@@ -106,16 +109,16 @@ export default function AdminLoginPage({ onLoginSuccess, onNavigateHome }: Admin
                 // Thông báo login thành công và điều hướng
                 onLoginSuccess?.(matchedRole);
             } else {
-                setErrorMessage(response.message || 'Email hoặc mật khẩu không chính xác.');
+                setErrorMessage(response.message || t('Email hoặc mật khẩu không chính xác.'));
             }
         } catch (err: unknown) {
             const axiosErr = err as { response?: { status?: number; data?: { message?: string } } };
             if (axiosErr.response?.status === 401 || axiosErr.response?.status === 400) {
-                setErrorMessage(axiosErr.response?.data?.message || 'Email hoặc mật khẩu không chính xác.');
+                setErrorMessage(axiosErr.response?.data?.message || t('Email hoặc mật khẩu không chính xác.'));
             } else {
                 setErrorMessage(
                     axiosErr.response?.data?.message ||
-                        'Không thể kết nối tới máy chủ. Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.'
+                        t('Không thể kết nối tới máy chủ. Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.')
                 );
             }
         } finally {
@@ -143,20 +146,23 @@ export default function AdminLoginPage({ onLoginSuccess, onNavigateHome }: Admin
                                 Admin Portal
                             </span>
                         </div>
-                        <p className="text-xs text-slate-500">Hệ thống quản trị & vận hành trạm tủ</p>
+                        <p className="text-xs text-slate-500">{t('Hệ thống quản trị & vận hành trạm tủ')}</p>
                     </div>
                 </div>
 
-                {onNavigateHome && (
-                    <button
-                        type="button"
-                        onClick={onNavigateHome}
-                        className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-white transition-colors px-3 py-1.5 rounded-lg hover:bg-slate-800/60 border border-transparent hover:border-slate-700/80 cursor-pointer"
-                    >
-                        <ArrowLeft className="w-3.5 h-3.5" />
-                        <span>Trang chủ khách hàng</span>
-                    </button>
-                )}
+                <div className="flex items-center gap-2">
+                    <LanguageSwitcher />
+                    {onNavigateHome && (
+                        <button
+                            type="button"
+                            onClick={onNavigateHome}
+                            className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-white transition-colors px-3 py-1.5 rounded-lg hover:bg-slate-800/60 border border-transparent hover:border-slate-700/80 cursor-pointer"
+                        >
+                            <ArrowLeft className="w-3.5 h-3.5" />
+                            <span>{t('Trang chủ khách hàng')}</span>
+                        </button>
+                    )}
+                </div>
             </header>
 
             {/* Main Login Form Container */}
@@ -166,18 +172,18 @@ export default function AdminLoginPage({ onLoginSuccess, onNavigateHome }: Admin
                     <div className="mb-4 p-3 rounded-xl bg-slate-900/70 border border-slate-800 backdrop-blur-md flex items-center gap-3 text-xs text-slate-300 shadow-sm">
                         <Shield className="w-4 h-4 text-blue-400 shrink-0" />
                         <span>
-                            Khu vực bảo mật cao — Chỉ dành cho{' '}
-                            <strong className="text-white">Admin</strong> và{' '}
-                            <strong className="text-white">Nhân viên kỹ thuật (Staff)</strong>.
+                            {t('Khu vực bảo mật cao — Chỉ dành cho')}{' '}
+                            <strong className="text-white">Admin</strong> {t('và')}{' '}
+                            <strong className="text-white">{t('Nhân viên kỹ thuật (Staff)')}</strong>.
                         </span>
                     </div>
 
                     {/* Main Card */}
                     <div className="bg-slate-900/90 border border-slate-800/90 rounded-2xl p-6 sm:p-8 shadow-2xl backdrop-blur-xl">
                         <div className="mb-6 text-center">
-                            <h1 className="text-2xl font-bold text-white tracking-tight">Đăng nhập Quản trị</h1>
+                            <h1 className="text-2xl font-bold text-white tracking-tight">{t('Đăng nhập Quản trị')}</h1>
                             <p className="text-xs text-slate-500 mt-1.5">
-                                Vui lòng nhập thông tin xác thực để truy cập hệ thống
+                                {t('Vui lòng nhập thông tin xác thực để truy cập hệ thống')}
                             </p>
                         </div>
 
@@ -199,7 +205,7 @@ export default function AdminLoginPage({ onLoginSuccess, onNavigateHome }: Admin
                                     htmlFor="admin-identifier"
                                     className="block text-xs font-semibold text-slate-300 mb-1.5"
                                 >
-                                    Tên đăng nhập hoặc Email <span className="text-rose-400">*</span>
+                                    {t('Tên đăng nhập hoặc Email')} <span className="text-rose-400">*</span>
                                 </label>
                                 <div className="relative">
                                     <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
@@ -217,7 +223,7 @@ export default function AdminLoginPage({ onLoginSuccess, onNavigateHome }: Admin
                                                 setFieldErrors((prev) => ({ ...prev, identifier: undefined }));
                                             }
                                         }}
-                                        placeholder="admin@smartlocker.vn hoặc username"
+                                        placeholder={t('admin@smartlocker.vn hoặc username')}
                                         className={`w-full pl-10 pr-3.5 py-2.5 bg-slate-950/60 border ${
                                             fieldErrors.identifier
                                                 ? 'border-rose-500/80 focus:border-rose-400 focus:ring-rose-500/20'
@@ -238,7 +244,7 @@ export default function AdminLoginPage({ onLoginSuccess, onNavigateHome }: Admin
                                     htmlFor="admin-password"
                                     className="block text-xs font-semibold text-slate-300 mb-1.5"
                                 >
-                                    Mật khẩu <span className="text-rose-400">*</span>
+                                    {t('Mật khẩu')} <span className="text-rose-400">*</span>
                                 </label>
                                 <div className="relative">
                                     <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
@@ -269,7 +275,7 @@ export default function AdminLoginPage({ onLoginSuccess, onNavigateHome }: Admin
                                         disabled={isLoading}
                                         onClick={() => setShowPassword(!showPassword)}
                                         className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
-                                        aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiển thị mật khẩu'}
+                                        aria-label={showPassword ? t('Ẩn mật khẩu') : t('Hiển thị mật khẩu')}
                                     >
                                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                                     </button>
@@ -291,10 +297,10 @@ export default function AdminLoginPage({ onLoginSuccess, onNavigateHome }: Admin
                                     {isLoading ? (
                                         <>
                                             <Loader2 className="w-4 h-4 animate-spin" />
-                                            <span>Đang xác thực quyền truy cập...</span>
+                                            <span>{t('Đang xác thực quyền truy cập...')}</span>
                                         </>
                                     ) : (
-                                        <span>Đăng nhập Admin Portal</span>
+                                        <span>{t('Đăng nhập Admin Portal')}</span>
                                     )}
                                 </button>
                             </div>
@@ -303,21 +309,21 @@ export default function AdminLoginPage({ onLoginSuccess, onNavigateHome }: Admin
                         {/* Allowed Roles Description Footer */}
                         <div className="mt-6 pt-5 border-t border-slate-800/80">
                             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 text-center">
-                                Vai trò được hỗ trợ truy cập
+                                {t('Vai trò được hỗ trợ truy cập')}
                             </p>
                             <div className="grid grid-cols-2 gap-2 text-xs">
                                 <div className="p-2.5 rounded-xl bg-slate-950/40 border border-slate-800/60 flex items-start gap-2">
                                     <Shield className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" />
                                     <div>
                                         <p className="font-semibold text-slate-200">Admin</p>
-                                        <p className="text-xs text-slate-500">Quản trị viên toàn hệ thống</p>
+                                        <p className="text-xs text-slate-500">{t('Quản trị viên toàn hệ thống')}</p>
                                     </div>
                                 </div>
                                 <div className="p-2.5 rounded-xl bg-slate-950/40 border border-slate-800/60 flex items-start gap-2">
                                     <Wrench className="w-3.5 h-3.5 text-teal-400 shrink-0 mt-0.5" />
                                     <div>
                                         <p className="font-semibold text-slate-200">Staff</p>
-                                        <p className="text-xs text-slate-500">Nhân viên kỹ thuật & trạm</p>
+                                        <p className="text-xs text-slate-500">{t('Nhân viên kỹ thuật & trạm')}</p>
                                     </div>
                                 </div>
                             </div>
@@ -328,7 +334,7 @@ export default function AdminLoginPage({ onLoginSuccess, onNavigateHome }: Admin
 
             {/* Bottom Footer */}
             <footer className="relative z-10 py-3 text-center text-xs text-slate-500 border-t border-slate-800/60 bg-slate-950/60">
-                <span>© 2025 SmartLocker Management System (SLMS) · Phân hệ Quản trị</span>
+                <span>{t('© 2025 SmartLocker Management System (SLMS) · Phân hệ Quản trị')}</span>
             </footer>
         </div>
     );

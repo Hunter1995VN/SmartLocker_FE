@@ -31,6 +31,7 @@ import abandonedPropertyService, {
     type AbandonedPropertyRecordDto,
     type OverdueBookingCandidateDto,
 } from '../../../api/abandonedPropertyService';
+import { useT } from '../../../i18n';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -89,6 +90,7 @@ interface FormFields {
 type SubmitPhase = 'idle' | 'confirm' | 'submitting' | 'success' | 'error';
 
 export default function InspectionForm({ prefill, onSubmitted, onCancel }: InspectionFormProps) {
+    const t = useT();
     const [fields, setFields] = useState<FormFields>({
         bookingId: prefill?.bookingId ?? '',
         lockerId: prefill?.lockerId ?? '',
@@ -202,18 +204,18 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
 
         const maxFiles = 5;
         if (photoUrls.length + files.length > maxFiles) {
-            setPhotoError(`Tối đa ${maxFiles} ảnh bằng chứng.`);
+            setPhotoError(t('Tối đa {n} ảnh bằng chứng.', { n: maxFiles }));
             return;
         }
 
         setIsReadingPhoto(true);
         Array.from(files).forEach((file) => {
             if (!file.type.startsWith('image/')) {
-                setPhotoError('Chỉ hỗ trợ tệp định dạng hình ảnh (PNG, JPG, WEBP).');
+                setPhotoError(t('Chỉ hỗ trợ tệp định dạng hình ảnh (PNG, JPG, WEBP).'));
                 return;
             }
             if (file.size > 5 * 1024 * 1024) {
-                setPhotoError('Dung lượng mỗi ảnh tối đa 5MB.');
+                setPhotoError(t('Dung lượng mỗi ảnh tối đa 5MB.'));
                 return;
             }
 
@@ -246,11 +248,11 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
 
     const handleSaveItem = () => {
         if (!itemInput.description.trim()) {
-            setItemError('Mô tả tài sản không được để trống');
+            setItemError(t('Mô tả tài sản không được để trống'));
             return;
         }
         if (itemInput.quantity <= 0) {
-            setItemError('Số lượng phải lớn hơn 0');
+            setItemError(t('Số lượng phải lớn hơn 0'));
             return;
         }
 
@@ -314,33 +316,37 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
         const next: Partial<Record<keyof FormFields, string>> = {};
 
         if (!fields.bookingId.trim()) {
-            next.bookingId = 'Vui lòng chọn đơn đặt tủ hoặc nhập Booking ID';
+            next.bookingId = t('Vui lòng chọn đơn đặt tủ hoặc nhập Booking ID');
         }
         if (!fields.lockerId.trim()) {
-            next.lockerId = 'Mã ô tủ (Locker ID) là bắt buộc';
+            next.lockerId = t('Mã ô tủ (Locker ID) là bắt buộc');
         }
         if (!fields.stationId.trim()) {
-            next.stationId = 'Mã trạm (Station ID) là bắt buộc';
+            next.stationId = t('Mã trạm (Station ID) là bắt buộc');
         }
         if (!fields.overdueHours.trim() || Number(fields.overdueHours) <= 0) {
-            next.overdueHours = 'Số giờ quá hạn phải > 0';
+            next.overdueHours = t('Số giờ quá hạn phải > 0');
         }
 
         if (!fields.sealCode.trim()) {
-            next.sealCode = 'Mã tem niêm phong vật lý là bắt buộc';
+            next.sealCode = t('Mã tem niêm phong vật lý là bắt buộc');
         }
 
         if (fields.measuredWeight.trim()) {
             const w = Number(fields.measuredWeight);
             if (isNaN(w) || w <= 0) {
-                next.measuredWeight = 'Tải trọng phải là số dương (> 0 kg)';
+                next.measuredWeight = t('Tải trọng phải là số dương (> 0 kg)');
             } else if (w > maxWeightLimit * 1.5) {
-                next.measuredWeight = `Tải trọng ${w} kg vượt quá giới hạn an toàn tối đa của ô ${inferredSize} (${maxWeightLimit} kg)!`;
+                next.measuredWeight = t('Tải trọng {w} kg vượt quá giới hạn an toàn tối đa của ô {size} ({max} kg)!', {
+                    w,
+                    size: inferredSize,
+                    max: maxWeightLimit,
+                });
             }
         }
 
         if (items.length === 0) {
-            setItemError('Cần thêm ít nhất 1 tài sản vào biên bản kiểm kê');
+            setItemError(t('Cần thêm ít nhất 1 tài sản vào biên bản kiểm kê'));
             return false;
         }
 
@@ -407,12 +413,12 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                 onSubmitted(res.data);
             } else {
                 setPhase('error');
-                setApiError(res.message ?? 'Không thể lập biên bản. Vui lòng thử lại.');
+                setApiError(res.message ? t(res.message) : t('Không thể lập biên bản. Vui lòng thử lại.'));
             }
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string } } };
             setPhase('error');
-            setApiError(axiosErr.response?.data?.message ?? 'Lỗi kết nối. Vui lòng thử lại.');
+            setApiError(axiosErr.response?.data?.message ? t(axiosErr.response.data.message) : t('Lỗi kết nối. Vui lòng thử lại.'));
         }
     };
 
@@ -428,10 +434,10 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                     </div>
                     <div>
                         <h2 className="text-base font-extrabold text-slate-900 tracking-tight">
-                            Lập Biên Bản Kiểm Kê Tài Sản Bỏ Quên Quá Hạn 72h
+                            {t('Lập Biên Bản Kiểm Kê Tài Sản Bỏ Quên Quá Hạn 72h')}
                         </h2>
                         <p className="text-xs text-slate-500">
-                            Bước 1: Kỹ thuật viên (Staff) kiểm kê hiện trường theo Nguyên tắc 4 mắt (Four-Eyes Principle)
+                            {t('Bước 1: Kỹ thuật viên (Staff) kiểm kê hiện trường theo Nguyên tắc 4 mắt (Four-Eyes Principle)')}
                         </p>
                     </div>
                 </div>
@@ -450,7 +456,7 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                     <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-start gap-2.5">
                         <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                         <div>
-                            <p className="font-bold">Lỗi xử lý hệ thống</p>
+                            <p className="font-bold">{t('Lỗi xử lý hệ thống')}</p>
                             <p className="text-xs mt-0.5">{apiError}</p>
                         </div>
                     </div>
@@ -461,11 +467,11 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                     <div className="flex items-center justify-between">
                         <h3 className="font-bold text-slate-800 text-xs uppercase tracking-wider flex items-center gap-1.5">
                             <Box className="w-4 h-4 text-blue-600" />
-                            <span>1. Chọn đơn đặt tủ quá hạn 72h chờ kiểm kê</span>
+                            <span>{t('1. Chọn đơn đặt tủ quá hạn 72h chờ kiểm kê')}</span>
                         </h3>
                         {candidates.length > 0 && (
                             <span className="text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
-                                {candidates.length} đơn chờ xử lý
+                                {t('{n} đơn chờ xử lý', { n: candidates.length })}
                             </span>
                         )}
                     </div>
@@ -473,7 +479,7 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                     {isLoadingCandidates ? (
                         <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 text-center text-slate-500 flex items-center justify-center gap-2">
                             <RefreshCw className="w-4 h-4 animate-spin text-blue-600" />
-                            <span>Đang kiểm tra danh sách đơn quá hạn 72h...</span>
+                            <span>{t('Đang kiểm tra danh sách đơn quá hạn 72h...')}</span>
                         </div>
                     ) : candidates.length > 0 ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-48 overflow-y-auto p-1">
@@ -490,18 +496,18 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                                 >
                                     <div className="flex items-center justify-between">
                                         <span className="font-mono font-bold text-slate-900 text-xs">
-                                            #{c.bookingCode} · Ô {c.lockerCode}
+                                            #{c.bookingCode} · {t('Ô')} {c.lockerCode}
                                         </span>
                                         <span className="text-xs font-bold text-rose-600 font-mono bg-rose-50 px-1.5 py-0.5 rounded">
-                                            +{c.overdueHours}h quá hạn
+                                            {t('+{h}h quá hạn', { h: c.overdueHours })}
                                         </span>
                                     </div>
                                     <p className="text-xs text-slate-600 truncate mt-1">
-                                        {c.customerName || 'Khách hàng'} · {c.stationName}
+                                        {c.customerName || t('Khách hàng')} · {c.stationName}
                                     </p>
                                     {c.overdueDebt ? (
                                         <p className="text-xs text-rose-600 font-bold mt-1">
-                                            Nợ cước: {c.overdueDebt.toLocaleString('vi-VN')} đ
+                                            {t('Nợ cước: {amount} đ', { amount: c.overdueDebt.toLocaleString('vi-VN') })}
                                         </p>
                                     ) : null}
                                 </button>
@@ -510,16 +516,16 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                     ) : hasPrefill ? (
                         <div className="p-3 rounded-xl bg-blue-50/80 border border-blue-200 text-blue-900 flex items-center justify-between">
                             <div>
-                                <span className="font-bold">Đang lập cho đơn: </span>
+                                <span className="font-bold">{t('Đang lập cho đơn:')} </span>
                                 <span className="font-mono font-bold">#{candidateHint.bookingCode}</span>
-                                <span> tại Ô </span>
+                                <span> {t('tại Ô')} </span>
                                 <span className="font-mono font-bold text-blue-700">{candidateHint.lockerCode}</span>
                                 <span> ({candidateHint.stationName})</span>
                             </div>
                         </div>
                     ) : (
                         <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 text-center">
-                            Không có đơn đặt tủ quá hạn nào chờ xử lý. Bạn có thể nhập mã thủ công bên dưới.
+                            {t('Không có đơn đặt tủ quá hạn nào chờ xử lý. Bạn có thể nhập mã thủ công bên dưới.')}
                         </div>
                     )}
 
@@ -527,39 +533,39 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs">
                         <div>
                             <label className="block font-bold text-slate-700 mb-1">
-                                Mã đơn (Booking ID) <span className="text-rose-500">*</span>
+                                {t('Mã đơn (Booking ID)')} <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"
                                 value={fields.bookingId}
                                 onChange={(e) => setFields((p) => ({ ...p, bookingId: e.target.value }))}
-                                placeholder="Nhập hoặc chọn Booking ID..."
+                                placeholder={t('Nhập hoặc chọn Booking ID...')}
                                 className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs focus:ring-1 focus:ring-blue-500 focus:outline-none"
                             />
                             {errors.bookingId && <p className="text-rose-600 text-xs mt-0.5 font-bold">{errors.bookingId}</p>}
                         </div>
                         <div>
                             <label className="block font-bold text-slate-700 mb-1">
-                                Ô tủ (Locker ID) <span className="text-rose-500">*</span>
+                                {t('Ô tủ (Locker ID)')} <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"
                                 value={fields.lockerId}
                                 onChange={(e) => setFields((p) => ({ ...p, lockerId: e.target.value }))}
-                                placeholder="Nhập hoặc chọn Locker ID..."
+                                placeholder={t('Nhập hoặc chọn Locker ID...')}
                                 className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs focus:ring-1 focus:ring-blue-500 focus:outline-none"
                             />
                             {errors.lockerId && <p className="text-rose-600 text-xs mt-0.5 font-bold">{errors.lockerId}</p>}
                         </div>
                         <div>
                             <label className="block font-bold text-slate-700 mb-1">
-                                Trạm (Station ID) <span className="text-rose-500">*</span>
+                                {t('Trạm (Station ID)')} <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"
                                 value={fields.stationId}
                                 onChange={(e) => setFields((p) => ({ ...p, stationId: e.target.value }))}
-                                placeholder="Nhập hoặc chọn Station ID..."
+                                placeholder={t('Nhập hoặc chọn Station ID...')}
                                 className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs focus:ring-1 focus:ring-blue-500 focus:outline-none"
                             />
                             {errors.stationId && <p className="text-rose-600 text-xs mt-0.5 font-bold">{errors.stationId}</p>}
@@ -571,13 +577,13 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                 <div className="space-y-3 pt-3 border-t border-slate-100">
                     <h3 className="font-bold text-slate-800 text-xs uppercase tracking-wider flex items-center gap-1.5">
                         <Shield className="w-4 h-4 text-blue-600" />
-                        <span>2. Mã tem niêm phong vật lý &amp; Trọng lượng kiểm kê</span>
+                        <span>{t('2. Mã tem niêm phong vật lý & Trọng lượng kiểm kê')}</span>
                     </h3>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                             <label className="block font-bold text-slate-700 mb-1">
-                                Mã tem niêm phong (Seal Barcode) <span className="text-rose-500">*</span>
+                                {t('Mã tem niêm phong (Seal Barcode)')} <span className="text-rose-500">*</span>
                             </label>
                             <input
                                 type="text"
@@ -592,10 +598,10 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                         <div>
                             <div className="flex items-center justify-between mb-1">
                                 <label className="block font-bold text-slate-700 text-xs">
-                                    Tải trọng cân thực địa
+                                    {t('Tải trọng cân thực địa')}
                                 </label>
                                 <span className="text-xs text-slate-500 font-medium">
-                                    (Tối đa ô Size {inferredSize}: <strong>{maxWeightLimit} kg</strong>)
+                                    ({t('Tối đa ô Size {size}:', { size: inferredSize })} <strong>{maxWeightLimit} kg</strong>)
                                 </span>
                             </div>
                             <div className="relative">
@@ -619,7 +625,11 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                             {Number(fields.measuredWeight) > maxWeightLimit && (
                                 <p className="text-amber-700 text-xs mt-1 font-semibold flex items-center gap-1">
                                     <AlertTriangle className="w-3 h-3 shrink-0 text-amber-600" />
-                                    Cảnh báo: Tải trọng {fields.measuredWeight} kg vượt định mức {maxWeightLimit} kg của ô {inferredSize}!
+                                    {t('Cảnh báo: Tải trọng {w} kg vượt định mức {max} kg của ô {size}!', {
+                                        w: fields.measuredWeight,
+                                        max: maxWeightLimit,
+                                        size: inferredSize,
+                                    })}
                                 </p>
                             )}
                             {errors.measuredWeight && (
@@ -629,7 +639,7 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
 
                         <div>
                             <label className="block font-bold text-slate-700 mb-1 text-xs">
-                                Số giờ quá hạn thực tế
+                                {t('Số giờ quá hạn thực tế')}
                             </label>
                             <div className="relative">
                                 <input
@@ -639,23 +649,23 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 font-mono text-xs text-slate-600 cursor-not-allowed select-none"
                                 />
                                 <span className="absolute right-3 top-2 text-xs font-bold text-slate-500 pointer-events-none">
-                                    giờ
+                                    {t('giờ')}
                                 </span>
                             </div>
-                            <p className="text-xs text-slate-500 mt-0.5">Tự động tính từ mốc kết thúc đơn thuê</p>
+                            <p className="text-xs text-slate-500 mt-0.5">{t('Tự động tính từ mốc kết thúc đơn thuê')}</p>
                         </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                         <div>
                             <label className="block font-bold text-slate-700 mb-1">
-                                Tình trạng tổng quan kiện hàng
+                                {t('Tình trạng tổng quan kiện hàng')}
                             </label>
                             <input
                                 type="text"
                                 value={fields.generalCondition}
                                 onChange={(e) => setFields((p) => ({ ...p, generalCondition: e.target.value }))}
-                                placeholder="VD: Vali kéo màu xám, khóa số còn nguyên, không có mùi lạ..."
+                                placeholder={t('VD: Vali kéo màu xám, khóa số còn nguyên, không có mùi lạ...')}
                                 className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:ring-1 focus:ring-blue-500 focus:outline-none"
                             />
                         </div>
@@ -669,7 +679,7 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                                     className="w-4 h-4 accent-emerald-600 rounded"
                                 />
                                 <span className="font-semibold text-slate-700">
-                                    Cam kết: Đã kiểm tra sơ bộ, KHÔNG có chất cấm, chất cháy nổ hoặc hàng nguy hiểm
+                                    {t('Cam kết: Đã kiểm tra sơ bộ, KHÔNG có chất cấm, chất cháy nổ hoặc hàng nguy hiểm')}
                                 </span>
                             </label>
                         </div>
@@ -681,7 +691,7 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                     <div className="flex items-center justify-between">
                         <h3 className="font-bold text-slate-800 text-xs uppercase tracking-wider flex items-center gap-1.5">
                             <Package className="w-4 h-4 text-blue-600" />
-                            <span>3. Danh mục tài sản kiểm kê chi tiết ({items.length} món)</span>
+                            <span>{t('3. Danh mục tài sản kiểm kê chi tiết ({n} món)', { n: items.length })}</span>
                         </h3>
                     </div>
 
@@ -689,7 +699,7 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                     <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3">
                         <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                             <div>
-                                <label className="block text-xs font-bold text-slate-600 mb-1">Danh mục</label>
+                                <label className="block text-xs font-bold text-slate-600 mb-1">{t('Danh mục')}</label>
                                 <select
                                     value={itemInput.category}
                                     onChange={(e) => setItemInput((p) => ({ ...p, category: e.target.value }))}
@@ -697,25 +707,25 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                                 >
                                     {ITEM_CATEGORIES.map((cat) => (
                                         <option key={cat} value={cat}>
-                                            {cat}
+                                            {t(cat)}
                                         </option>
                                     ))}
                                 </select>
                             </div>
                             <div className="sm:col-span-2">
                                 <label className="block text-xs font-bold text-slate-600 mb-1">
-                                    Mô tả tài sản <span className="text-rose-500">*</span>
+                                    {t('Mô tả tài sản')} <span className="text-rose-500">*</span>
                                 </label>
                                 <input
                                     type="text"
                                     value={itemInput.description}
                                     onChange={(e) => setItemInput((p) => ({ ...p, description: e.target.value }))}
-                                    placeholder="VD: Laptop Dell XPS 13 inch màu bạc..."
+                                    placeholder={t('VD: Laptop Dell XPS 13 inch màu bạc...')}
                                     className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs focus:outline-none"
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-slate-600 mb-1">Số lượng</label>
+                                <label className="block text-xs font-bold text-slate-600 mb-1">{t('Số lượng')}</label>
                                 <input
                                     type="number"
                                     min="1"
@@ -730,7 +740,7 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <div>
-                                <label className="block text-xs font-bold text-slate-600 mb-1">Tình trạng</label>
+                                <label className="block text-xs font-bold text-slate-600 mb-1">{t('Tình trạng')}</label>
                                 <select
                                     value={itemInput.condition}
                                     onChange={(e) => setItemInput((p) => ({ ...p, condition: e.target.value }))}
@@ -738,18 +748,18 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                                 >
                                     {ITEM_CONDITIONS.map((cond) => (
                                         <option key={cond} value={cond}>
-                                            {cond}
+                                            {t(cond)}
                                         </option>
                                     ))}
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-xs font-bold text-slate-600 mb-1">Ghi chú thêm</label>
+                                <label className="block text-xs font-bold text-slate-600 mb-1">{t('Ghi chú thêm')}</label>
                                 <input
                                     type="text"
                                     value={itemInput.note}
                                     onChange={(e) => setItemInput((p) => ({ ...p, note: e.target.value }))}
-                                    placeholder="VD: Để trong túi chống sốc..."
+                                    placeholder={t('VD: Để trong túi chống sốc...')}
                                     className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs focus:outline-none"
                                 />
                             </div>
@@ -764,7 +774,7 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                                     onClick={handleCancelEditItem}
                                     className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 font-semibold cursor-pointer"
                                 >
-                                    Hủy sửa
+                                    {t('Hủy sửa')}
                                 </button>
                             )}
                             <button
@@ -773,7 +783,7 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                                 className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold flex items-center gap-1.5 shadow-sm cursor-pointer"
                             >
                                 <Plus className="w-3.5 h-3.5" />
-                                <span>{editingItemId ? 'Lưu chỉnh sửa' : 'Thêm vào danh mục'}</span>
+                                <span>{editingItemId ? t('Lưu chỉnh sửa') : t('Thêm vào danh mục')}</span>
                             </button>
                         </div>
                     </div>
@@ -785,11 +795,11 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                                 <thead>
                                     <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
                                         <th className="p-2.5 w-10 text-center">#</th>
-                                        <th className="p-2.5">Tài sản</th>
-                                        <th className="p-2.5 w-28">Danh mục</th>
-                                        <th className="p-2.5 w-16 text-center">SL</th>
-                                        <th className="p-2.5 w-32">Tình trạng</th>
-                                        <th className="p-2.5 w-20 text-center">Thao tác</th>
+                                        <th className="p-2.5">{t('Tài sản')}</th>
+                                        <th className="p-2.5 w-28">{t('Danh mục')}</th>
+                                        <th className="p-2.5 w-16 text-center">{t('SL')}</th>
+                                        <th className="p-2.5 w-32">{t('Tình trạng')}</th>
+                                        <th className="p-2.5 w-20 text-center">{t('Thao tác')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
@@ -800,16 +810,16 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                                                 <p className="font-semibold text-slate-900">{it.description}</p>
                                                 {it.note && <p className="text-xs text-slate-500 mt-0.5">{it.note}</p>}
                                             </td>
-                                            <td className="p-2.5 text-slate-600">{it.category}</td>
+                                            <td className="p-2.5 text-slate-600">{t(it.category)}</td>
                                             <td className="p-2.5 text-center font-mono font-bold text-slate-900">{it.quantity}</td>
-                                            <td className="p-2.5 text-slate-600">{it.condition}</td>
+                                            <td className="p-2.5 text-slate-600">{t(it.condition)}</td>
                                             <td className="p-2.5 text-center">
                                                 <div className="flex items-center justify-center gap-1">
                                                     <button
                                                         type="button"
                                                         onClick={() => handleEditItem(it)}
                                                         className="p-1 rounded text-slate-500 hover:text-blue-600 hover:bg-blue-50 cursor-pointer"
-                                                        title="Sửa"
+                                                        title={t('Sửa')}
                                                     >
                                                         <Edit2 className="w-3.5 h-3.5" />
                                                     </button>
@@ -817,7 +827,7 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                                                         type="button"
                                                         onClick={() => handleRemoveItem(it.id)}
                                                         className="p-1 rounded text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                                                        title="Xóa"
+                                                        title={t('Xóa')}
                                                     >
                                                         <Trash2 className="w-3.5 h-3.5" />
                                                     </button>
@@ -830,7 +840,7 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                         </div>
                     ) : (
                         <div className="p-4 rounded-xl border border-dashed border-slate-300 text-center text-slate-500">
-                            Chưa có tài sản nào trong danh mục. Hãy nhập thông tin phía trên và nhấn &quot;Thêm vào danh mục&quot;.
+                            {t('Chưa có tài sản nào trong danh mục. Hãy nhập thông tin phía trên và nhấn "Thêm vào danh mục".')}
                         </div>
                     )}
                 </div>
@@ -840,7 +850,7 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                     <div className="flex items-center justify-between">
                         <h3 className="font-bold text-slate-800 text-xs uppercase tracking-wider flex items-center gap-1.5">
                             <Camera className="w-4 h-4 text-blue-600" />
-                            <span>4. Ảnh bằng chứng hiện trường / Tem niêm phong ({photoUrls.length}/5 ảnh)</span>
+                            <span>{t('4. Ảnh bằng chứng hiện trường / Tem niêm phong ({n}/5 ảnh)', { n: photoUrls.length })}</span>
                         </h3>
                     </div>
 
@@ -865,14 +875,14 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                                 >
                                     <img loading="lazy" decoding="async"
                                         src={url}
-                                        alt={`Bằng chứng #${idx + 1}`}
+                                        alt={t('Bằng chứng #{n}', { n: idx + 1 })}
                                         className="w-full h-full object-cover"
                                     />
                                     <button
                                         type="button"
                                         onClick={() => handleRemovePhotoUrl(idx)}
                                         className="absolute top-1 right-1 p-1 rounded-full bg-black/60 text-white hover:bg-rose-600 transition cursor-pointer"
-                                        title="Xóa ảnh này"
+                                        title={t('Xóa ảnh này')}
                                     >
                                         <X className="w-3.5 h-3.5" />
                                     </button>
@@ -890,7 +900,7 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                             className="px-4 py-2.5 rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-400 bg-slate-50/60 hover:bg-blue-50/20 text-slate-700 font-bold flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
                         >
                             <Upload className="w-4 h-4 text-blue-600" />
-                            <span>{isReadingPhoto ? 'Đang đọc ảnh...' : 'Tải ảnh từ máy / Chụp ảnh'}</span>
+                            <span>{isReadingPhoto ? t('Đang đọc ảnh...') : t('Tải ảnh từ máy / Chụp ảnh')}</span>
                         </button>
 
                         <div className="flex-1 flex gap-2">
@@ -898,7 +908,7 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                                 type="url"
                                 value={newPhotoUrl}
                                 onChange={(e) => setNewPhotoUrl(e.target.value)}
-                                placeholder="Hoặc dán URL ảnh trực tiếp..."
+                                placeholder={t('Hoặc dán URL ảnh trực tiếp...')}
                                 className="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
                             />
                             <button
@@ -907,7 +917,7 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                                 disabled={!newPhotoUrl.trim() || photoUrls.length >= 5}
                                 className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition cursor-pointer disabled:opacity-50"
                             >
-                                Thêm URL
+                                {t('Thêm URL')}
                             </button>
                         </div>
                     </div>
@@ -915,12 +925,12 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
 
                 {/* Section 5: Staff General Notes */}
                 <div className="space-y-2 pt-3 border-t border-slate-100">
-                    <label className="block font-bold text-slate-700">Ghi chú bổ sung của Staff:</label>
+                    <label className="block font-bold text-slate-700">{t('Ghi chú bổ sung của Staff:')}</label>
                     <textarea
                         rows={2}
                         value={fields.notes}
                         onChange={(e) => setFields((p) => ({ ...p, notes: e.target.value }))}
-                        placeholder="Nhập bất kỳ lưu ý nào khác (VD: Đã dán tem niêm phong chéo mép tủ, khách có hẹn lấy trước 18h...)"
+                        placeholder={t('Nhập bất kỳ lưu ý nào khác (VD: Đã dán tem niêm phong chéo mép tủ, khách có hẹn lấy trước 18h...)')}
                         className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs focus:ring-1 focus:ring-blue-500 focus:outline-none"
                     />
                 </div>
@@ -933,7 +943,7 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                     onClick={onCancel}
                     className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-100 transition cursor-pointer"
                 >
-                    Đóng
+                    {t('Đóng')}
                 </button>
 
                 <div className="flex items-center gap-2">
@@ -944,7 +954,7 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                                 onClick={handleCancelConfirm}
                                 className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-100 transition cursor-pointer"
                             >
-                                Quay lại sửa
+                                {t('Quay lại sửa')}
                             </button>
                             <button
                                 type="button"
@@ -952,7 +962,7 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                                 className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold flex items-center gap-2 shadow-md shadow-blue-500/20 transition cursor-pointer"
                             >
                                 <Send className="w-4 h-4" />
-                                <span>Xác nhận ký biên bản (Mắt 1)</span>
+                                <span>{t('Xác nhận ký biên bản (Mắt 1)')}</span>
                             </button>
                         </>
                     ) : (
@@ -965,12 +975,12 @@ export default function InspectionForm({ prefill, onSubmitted, onCancel }: Inspe
                             {phase === 'submitting' ? (
                                 <>
                                     <RefreshCw className="w-4 h-4 animate-spin" />
-                                    <span>Đang lưu biên bản...</span>
+                                    <span>{t('Đang lưu biên bản...')}</span>
                                 </>
                             ) : (
                                 <>
                                     <CheckCircle2 className="w-4 h-4" />
-                                    <span>Hoàn tất &amp; Gửi duyệt 4 mắt</span>
+                                    <span>{t('Hoàn tất & Gửi duyệt 4 mắt')}</span>
                                 </>
                             )}
                         </button>

@@ -1,3 +1,5 @@
+import { useT } from '../../../i18n';
+
 /**
  * AD-FE-04: UC-A05 — Locker Filter Bar
  * Thanh công cụ lọc trạng thái và kích thước ô tủ theo thiết kế mockup.
@@ -25,12 +27,13 @@ export default function LockerFilterBar({
     maintenanceCount,
     disabledCount,
 }: LockerFilterBarProps) {
+    const t = useT();
     return (
         <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-white rounded-2xl border border-slate-200/90 shadow-xs mb-5 text-xs">
             {/* Left: Status Filter Pills */}
             <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="text-xs font-bold text-slate-500 uppercase tracking-wider mr-1">
-                    Bộ lọc:
+                    {t('Bộ lọc:')}
                 </span>
 
                 <button
@@ -42,7 +45,7 @@ export default function LockerFilterBar({
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                 >
-                    Tất cả ({total})
+                    {t('Tất cả ({n})', { n: total })}
                 </button>
 
                 <button
@@ -55,7 +58,7 @@ export default function LockerFilterBar({
                     }`}
                 >
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    <span>Sẵn sàng ({availableCount})</span>
+                    <span>{t('Sẵn sàng ({n})', { n: availableCount })}</span>
                 </button>
 
                 <button
@@ -68,7 +71,7 @@ export default function LockerFilterBar({
                     }`}
                 >
                     <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                    <span>Đang dùng ({occupiedCount})</span>
+                    <span>{t('Đang dùng ({n})', { n: occupiedCount })}</span>
                 </button>
 
                 <button
@@ -81,7 +84,7 @@ export default function LockerFilterBar({
                     }`}
                 >
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                    <span>Bảo trì ({maintenanceCount})</span>
+                    <span>{t('Bảo trì ({n})', { n: maintenanceCount })}</span>
                 </button>
 
                 <button
@@ -94,14 +97,14 @@ export default function LockerFilterBar({
                     }`}
                 >
                     <span className="w-1.5 h-1.5 rounded-full bg-slate-500" />
-                    <span>Vô hiệu hóa ({disabledCount})</span>
+                    <span>{t('Vô hiệu hóa ({n})', { n: disabledCount })}</span>
                 </button>
             </div>
 
             {/* Right: Size Filter Pills */}
             <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="text-xs font-bold text-slate-500 uppercase tracking-wider mr-1">
-                    Kích thước:
+                    {t('Kích thước:')}
                 </span>
 
                 <button
@@ -113,7 +116,7 @@ export default function LockerFilterBar({
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                 >
-                    Size S (Balo)
+                    {t('Size S (Balo)')}
                 </button>
 
                 <button
@@ -125,7 +128,7 @@ export default function LockerFilterBar({
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                 >
-                    Size M (Cabin 20")
+                    {t('Size M (Cabin 20")')}
                 </button>
 
                 <button
@@ -137,7 +140,7 @@ export default function LockerFilterBar({
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                 >
-                    Size L (Vali 28")
+                    {t('Size L (Vali 28")')}
                 </button>
             </div>
         </div>
