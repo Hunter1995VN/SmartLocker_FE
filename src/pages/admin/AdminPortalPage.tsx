@@ -54,6 +54,47 @@ const ManualRefundManagementView = lazy(() => import('../../components/admin/ref
 const AdminRefundsManagementView = lazy(() => import('../../components/admin/refunds/AdminRefundsManagementView'));
 const AuditLogView = lazy(() => import('../../components/admin/audit/AuditLogView'));
 
+const ADMIN_MENU_STORAGE_KEY = 'smartlocker_admin_menu';
+const VALID_ADMIN_MENUS: ReadonlySet<AdminMenuKey> = new Set<AdminMenuKey>([
+    'dashboard',
+    'bookings',
+    'stations',
+    'promotions',
+    'rbac',
+    'users',
+    'debt',
+    'lockers',
+    'devices',
+    'occupancy',
+    'incidents',
+    'reviews',
+    'abandoned',
+    'reconciliation',
+    'refunds',
+    'refund-requests',
+    'reports',
+    'audit',
+]);
+
+function resolveInitialAdminMenu(userRole: string): AdminMenuKey {
+    const isAdmin = userRole.trim().toLowerCase() === 'admin';
+    const normalize = (raw: string | null): AdminMenuKey | null => {
+        if (!raw || !VALID_ADMIN_MENUS.has(raw as AdminMenuKey)) return null;
+        if (raw === 'reviews' && !isAdmin) return 'dashboard';
+        return raw as AdminMenuKey;
+    };
+
+    try {
+        const fromUrl = normalize(new URLSearchParams(window.location.search).get('menu'));
+        if (fromUrl) return fromUrl;
+        const fromStorage = normalize(sessionStorage.getItem(ADMIN_MENU_STORAGE_KEY));
+        if (fromStorage) return fromStorage;
+    } catch {
+        // Ignore storage/URL access errors
+    }
+    return 'dashboard';
+}
+
 interface AdminPortalPageProps {
     onLogout: () => void;
     onNavigateLogin?: () => void;
@@ -99,8 +140,27 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
     const [chartError, setChartError] = useState<string | null>(null);
     const [selectedDays, setSelectedDays] = useState<number>(30);
     const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-    const [activeMenu, setActiveMenu] = useState<AdminMenuKey>('dashboard');
+    const [activeMenu, setActiveMenu] = useState<AdminMenuKey>(() => resolveInitialAdminMenu(role));
     const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+    // Giữ nguyên tab/mục đang chọn khi F5 hoặc tải lại trang (đồng bộ URL ?menu=... và sessionStorage)
+    useEffect(() => {
+        try {
+            sessionStorage.setItem(ADMIN_MENU_STORAGE_KEY, activeMenu);
+            const url = new URL(window.location.href);
+            if (activeMenu === 'dashboard') {
+                url.searchParams.delete('menu');
+            } else {
+                url.searchParams.set('menu', activeMenu);
+            }
+            const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+            if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== nextUrl) {
+                window.history.replaceState(null, '', nextUrl);
+            }
+        } catch {
+            // Ignore storage/history errors
+        }
+    }, [activeMenu]);
 
     const showToast = useCallback((message: string, type: 'success' | 'error' = 'success') => {
         setToast({ message, type });
