@@ -11,8 +11,10 @@ import {
   MapPin,
   Box,
   Search,
+  UnlockKeyhole,
 } from 'lucide-react';
 import apiClient from '../../../api/client';
+import adminIncidentService from '../../../api/adminIncidentService';
 import ModalOverlay from '../../ui/ModalOverlay';
 import { useT } from '../../../i18n';
 
@@ -34,6 +36,7 @@ interface Report {
 interface LostItemQueueProps {
   onChanged?: () => void;
   embedded?: boolean;
+  canUnlock?: boolean;
   externalRefreshSignal?: number;
   onOpenCountChange?: (count: number) => void;
   onRefreshingChange?: (refreshing: boolean) => void;
@@ -59,6 +62,7 @@ const FILTER_OPTIONS: { key: StatusFilter; label: string }[] = [
 export default function LostItemQueue({
   onChanged,
   embedded = false,
+  canUnlock = false,
   externalRefreshSignal = 0,
   onOpenCountChange,
   onRefreshingChange,
@@ -75,6 +79,9 @@ export default function LostItemQueue({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [lightboxPhoto, setLightboxPhoto] = useState<string | null>(null);
+  const [unlockOpen, setUnlockOpen] = useState(false);
+  const [unlockReason, setUnlockReason] = useState('');
+  const [unlockBusy, setUnlockBusy] = useState(false);
 
   const onOpenCountChangeRef = useRef(onOpenCountChange);
   const onRefreshingChangeRef = useRef(onRefreshingChange);
@@ -383,6 +390,21 @@ export default function LostItemQueue({
                       </span>
                     )}
                   </div>
+                  {canUnlock && activeSelected.lockerId && activeSelected.status !== 'RETURNED' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUnlockReason(
+                          t('Mở khóa kiểm tra đồ thất lạc đơn {code}', { code: activeSelected.bookingCode })
+                        );
+                        setUnlockOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold transition cursor-pointer shrink-0"
+                    >
+                      <UnlockKeyhole className="w-3.5 h-3.5" />
+                      <span>{t('Mở khóa tủ kiểm tra')}</span>
+                    </button>
+                  )}
                 </div>
 
                 <p className="text-xs text-on-surface-variant leading-relaxed whitespace-pre-line bg-surface-container-lowest p-3 rounded-xl border border-outline-soft">
@@ -477,6 +499,108 @@ export default function LostItemQueue({
           </div>
         )}
       </section>
+
+      {unlockOpen && activeSelected?.lockerId && (
+        <ModalOverlay onClose={() => !unlockBusy && setUnlockOpen(false)}>
+          <div className="bg-surface-container-lowest border border-outline-soft rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="px-5 py-4 border-b border-outline-soft bg-surface-container-low/70 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <UnlockKeyhole className="w-4 h-4 text-amber-600 shrink-0" />
+                <h2 className="text-base font-extrabold text-on-surface">
+                  {t('Mở khóa tủ kiểm tra đồ thất lạc')}
+                </h2>
+              </div>
+              <button
+                type="button"
+                disabled={unlockBusy}
+                onClick={() => setUnlockOpen(false)}
+                aria-label={t('Đóng')}
+                className="p-1.5 rounded-lg text-on-surface-muted hover:text-on-surface hover:bg-surface-container-low cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form
+              className="p-5 space-y-4 text-xs"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!activeSelected.lockerId || unlockBusy) return;
+                const reason = unlockReason.trim();
+                if (reason.length < 5) {
+                  setIsError(true);
+                  setMessage(t('Lý do mở khóa cần tối thiểu 5 ký tự.'));
+                  return;
+                }
+                setUnlockBusy(true);
+                setMessage('');
+                setIsError(false);
+                try {
+                  const res = await adminIncidentService.directRemoteUnlockLocker(
+                    activeSelected.lockerId,
+                    { reason }
+                  );
+                  if (res.success) {
+                    setMessage(
+                      t('Đã phát lệnh mở khóa ô tủ {code} để kiểm tra.', {
+                        code: activeSelected.lockerCode || activeSelected.bookingCode,
+                      })
+                    );
+                    setUnlockOpen(false);
+                  } else {
+                    setIsError(true);
+                    setMessage(res.message || t('Không thể mở khóa ô tủ.'));
+                  }
+                } catch {
+                  setIsError(true);
+                  setMessage(t('Lỗi kết nối khi phát lệnh mở khóa ô tủ.'));
+                } finally {
+                  setUnlockBusy(false);
+                }
+              }}
+            >
+              <div className="p-3 rounded-xl bg-surface-container-low border border-outline-soft space-y-1">
+                <p className="text-on-surface-variant">
+                  {t('Đơn {code}', { code: activeSelected.bookingCode })} ·{' '}
+                  <strong className="font-mono text-on-surface">
+                    {activeSelected.lockerCode || activeSelected.lockerId}
+                  </strong>
+                </p>
+                <p className="text-on-surface-muted">
+                  {t('Thao tác sẽ phát lệnh mở chốt MQTT và ghi vào nhật ký hệ thống.')}
+                </p>
+              </div>
+              <label className="block font-bold text-on-surface-variant space-y-1">
+                <span>{t('Lý do mở khóa kiểm tra *')}</span>
+                <input
+                  type="text"
+                  required
+                  minLength={5}
+                  value={unlockReason}
+                  onChange={(e) => setUnlockReason(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest dark:bg-slate-900/60 text-on-surface focus:outline-none focus:ring-2 focus:ring-amber-500/25"
+                />
+              </label>
+              <div className="flex justify-end gap-2 pt-2 border-t border-outline-soft">
+                <button
+                  type="button"
+                  disabled={unlockBusy}
+                  onClick={() => setUnlockOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-semibold hover:bg-surface-container-low cursor-pointer"
+                >
+                  {t('Hủy')}
+                </button>
+                <button
+                  type="submit"
+                  disabled={unlockBusy || unlockReason.trim().length < 5}
+                  className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {unlockBusy ? t('Đang gửi lệnh...') : t('Xác nhận mở khóa')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </ModalOverlay>
+      )}
 
       {lightboxPhoto && (
         <ModalOverlay onClose={() => setLightboxPhoto(null)} closeOnBackdrop scrim="dark">

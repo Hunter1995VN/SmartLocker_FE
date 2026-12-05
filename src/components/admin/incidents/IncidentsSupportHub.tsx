@@ -226,6 +226,7 @@ export default function IncidentsSupportHub({
             >
                 <LostItemQueue
                     embedded
+                    canUnlock={canUnlock}
                     externalRefreshSignal={refreshSignals['lost-items']}
                     onRefreshingChange={(r) => setTabRefreshing('lost-items', r)}
                     onOpenCountChange={setOpenLostItemsCount}

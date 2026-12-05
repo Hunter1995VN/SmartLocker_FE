@@ -152,7 +152,7 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
         try {
             const res = await adminDashboardService.getIncidents('OPEN');
             if (res.success && res.data) {
-                setIncidents(res.data);
+                setIncidents(res.data.filter((i) => !i.incidentCode?.toUpperCase().startsWith('LF-')));
             }
         } catch {
             // Error handled gracefully
