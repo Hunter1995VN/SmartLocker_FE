@@ -60,37 +60,34 @@ export default function CriticalTriageCard({
     ).length;
 
     return (
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-full select-none">
+        <div className="bg-surface-container-lowest border border-outline-soft rounded-2xl p-5 shadow-xs flex flex-col justify-between h-full select-none">
             {/* Header */}
             <div>
-                <div className="flex items-start justify-between gap-2 flex-wrap">
-                    <div className="flex items-center gap-2.5">
-                        <span className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 border border-rose-200/70 flex items-center justify-center shrink-0">
-                            <ShieldAlert className="w-4 h-4" />
-                        </span>
-                        <div>
-                            <h2 className="text-sm font-bold text-slate-900 tracking-tight">{t('Sự cố nghiêm trọng thời gian thực')}</h2>
-                            <p className="text-xs text-slate-500">
-                                {t('Giám sát lỗi phần cứng, kẹt khóa điện tử & bảo trì')}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                        {criticalCount > 0 && (
-                            <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold text-xs border border-rose-200 tabular-nums">
-                                {criticalCount} P1 Critical
+                <div className="flex items-start gap-2.5">
+                    <span className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-500/30 flex items-center justify-center shrink-0">
+                        <ShieldAlert className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <h2 className="text-sm font-bold text-on-surface tracking-tight">{t('Sự cố nghiêm trọng thời gian thực')}</h2>
+                            <span
+                                className={`px-2 py-0.5 rounded-full font-bold text-xs border tabular-nums ${
+                                    incidents.length > 0
+                                        ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30'
+                                        : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-500/30'
+                                }`}
+                            >
+                                {hasActiveFilter ? `${filteredIncidents.length}/${incidents.length}` : `${incidents.length} ${t('đang mở')}`}
                             </span>
-                        )}
-                        <span
-                            className={`px-2.5 py-0.5 rounded-full font-bold text-xs border tabular-nums ${
-                                incidents.length > 0
-                                    ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                    : 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
-                            }`}
-                        >
-                            {hasActiveFilter ? `${filteredIncidents.length}/${incidents.length}` : `${incidents.length} ${t('đang mở')}`}
-                        </span>
+                            {criticalCount > 0 && (
+                                <span className="px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 font-bold text-xs border border-rose-200 dark:border-rose-500/30 tabular-nums">
+                                    {criticalCount} P1 Critical
+                                </span>
+                            )}
+                        </div>
+                        <p className="text-xs text-on-surface-muted mt-0.5">
+                            {t('Giám sát lỗi phần cứng, kẹt khóa điện tử & bảo trì')}
+                        </p>
                     </div>
                 </div>
 
@@ -158,28 +155,28 @@ export default function CriticalTriageCard({
                 </div>
             ) : incidents.length === 0 ? (
                 <div className="flex-1 flex flex-col justify-center gap-3 my-4">
-                    <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/80 flex items-center gap-3">
-                        <span className="w-9 h-9 rounded-xl bg-emerald-100/80 text-emerald-600 border border-emerald-200/80 flex items-center justify-center shrink-0">
+                    <div className="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/35 border border-emerald-200/80 dark:border-emerald-500/25 flex items-center gap-3">
+                        <span className="w-9 h-9 rounded-xl bg-emerald-100/80 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-500/30 flex items-center justify-center shrink-0">
                             <CheckCircle2 className="w-5 h-5" />
                         </span>
                         <div className="min-w-0">
-                            <p className="text-xs font-bold text-emerald-800">{t('Không ghi nhận sự cố hoạt động')}</p>
-                            <p className="text-xs text-emerald-700/90 mt-0.5">
+                            <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">{t('Không ghi nhận sự cố hoạt động')}</p>
+                            <p className="text-xs text-emerald-700/90 dark:text-emerald-300/80 mt-0.5">
                                 {t('Tất cả thiết bị phần cứng và khóa điện tử đang vận hành ổn định.')}
                             </p>
                         </div>
                     </div>
 
                     {maintenanceLockers > 0 && (
-                        <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200/80 flex items-center gap-3">
-                            <span className="w-9 h-9 rounded-xl bg-amber-100/70 text-amber-600 border border-amber-200/80 flex items-center justify-center shrink-0">
+                        <div className="p-3.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/35 border border-amber-200/80 dark:border-amber-500/25 flex items-center gap-3">
+                            <span className="w-9 h-9 rounded-xl bg-amber-100/70 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-200/80 dark:border-amber-500/30 flex items-center justify-center shrink-0">
                                 <Wrench className="w-4 h-4" />
                             </span>
                             <div className="min-w-0">
-                                <p className="text-xs font-bold text-amber-900">
+                                <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
                                     {t('{count} ô tủ đang tạm bảo dưỡng', { count: maintenanceLockers.toLocaleString(numLocale) })}
                                 </p>
-                                <p className="text-xs text-amber-700 mt-0.5">
+                                <p className="text-xs text-amber-700 dark:text-amber-300/85 mt-0.5">
                                     {t('Đang được cách ly khỏi luồng đặt chỗ để kỹ thuật viên kiểm tra.')}
                                 </p>
                             </div>
