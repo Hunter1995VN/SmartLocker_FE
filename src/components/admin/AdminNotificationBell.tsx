@@ -6,6 +6,7 @@ import {
     CheckCheck,
     Clock,
     Cpu,
+    CreditCard,
     MessageSquareWarning,
     PackageSearch,
     PackageX,
@@ -13,6 +14,7 @@ import {
     RotateCcw,
     ShieldAlert,
     Sparkles,
+    Wrench,
     type LucideIcon,
 } from 'lucide-react';
 import notificationService, { type NotificationItem } from '../../api/notificationService';
@@ -49,6 +51,8 @@ const URGENT_TYPES = new Set([
     'ADMIN_LOCKER_ALERT',
     'ADMIN_ABANDONED',
     'ADMIN_LOST_ITEM',
+    'ADMIN_MAINTENANCE',
+    'ADMIN_OVERDUE_DEBT',
 ]);
 
 interface NotificationStyle {
@@ -97,6 +101,16 @@ const STYLE_MAP: Record<string, NotificationStyle> = {
         icon: AlertTriangle,
         badgeClass: 'bg-amber-50 text-amber-600 border-amber-200',
         category: 'Đơn quá hạn',
+    },
+    ADMIN_MAINTENANCE: {
+        icon: Wrench,
+        badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
+        category: 'Bảo trì',
+    },
+    ADMIN_OVERDUE_DEBT: {
+        icon: CreditCard,
+        badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+        category: 'Nợ quá hạn',
     },
     ADMIN_SYSTEM: {
         icon: Sparkles,
