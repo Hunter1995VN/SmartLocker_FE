@@ -145,7 +145,7 @@ const Pricing = () => {
                       {t('hoặc gói trọn ngày')} <strong className="text-on-surface">{size.priceDay.toLocaleString()}{t('đ')}</strong>/24h
                     </p>
                     <div className="mt-2 flex items-center gap-1.5 text-xs">
-                      <span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-md font-semibold">{t('Tiết kiệm 30%')}</span>
+                      <span className="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 rounded-md font-semibold">{t('Tiết kiệm 30%')}</span>
                       <span className="text-secondary">{t('khi đặt trọn ngày')}</span>
                     </div>
                   </div>
@@ -182,7 +182,7 @@ const Pricing = () => {
                       {size.features.map((feature, index) => (
                         <li key={index} className="flex items-start gap-2 text-xs sm:text-sm text-on-surface">
                           <span className={`shrink-0 mt-0.5 w-4 h-4 rounded-full flex items-center justify-center ${
-                            size.popular ? 'bg-primary-container text-white' : 'bg-emerald-100 text-emerald-600'
+                            size.popular ? 'bg-primary-container text-white' : 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
                           }`}>
                             <Check className="w-2.5 h-2.5" strokeWidth={3} />
                           </span>
