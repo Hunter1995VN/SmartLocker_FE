@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNetworkStats } from '../../utils/useNetworkStats';
-import { Menu, X, Lock, ArrowRight, Zap } from 'lucide-react';
+import { Menu, X, ArrowRight, Zap } from 'lucide-react';
 import { openSupport } from '../../utils/contact';
 import { useT } from '../../i18n';
 import LanguageSwitcher from '../ui/LanguageSwitcher';
@@ -50,9 +50,9 @@ const Header = ({ onNavigate }: HeaderProps) => {
         <div className="w-full px-4 md:px-6 lg:px-8 max-w-[1440px] mx-auto flex items-center justify-between gap-4 h-[72px]">
           {/* Brand Logo */}
           <a href="#" className="flex items-center gap-2.5 group shrink-0">
-            <div className="relative w-10 h-10 rounded-xl bg-primary-container flex items-center justify-center text-white shadow-elevation-1 group-hover:scale-105 group-hover:shadow-elevation-2 transition-all duration-200">
-              <Lock className="w-5 h-5" />
-              <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white animate-pulse"></div>
+            <div className="relative w-10 h-10 rounded-xl shadow-elevation-1 group-hover:scale-105 group-hover:shadow-elevation-2 transition-all duration-200">
+              <img src="/logo.png" alt="SmartLocker" className="w-10 h-10 rounded-xl object-cover" />
+              <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white dark:border-slate-900 animate-pulse"></div>
             </div>
             <div className="flex flex-col">
               <span className="text-lg font-bold text-on-surface flex items-center gap-2 tracking-tight leading-tight whitespace-nowrap">

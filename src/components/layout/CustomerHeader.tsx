@@ -2,7 +2,7 @@ import { openSupport } from '../../utils/contact';
 import { resolveAssetUrl } from '../../api/client';
 import React, { useState, useRef, useEffect } from 'react';
 import {
-    Lock, LayoutDashboard, Compass, Clock, Headphones,
+    LayoutDashboard, Compass, Clock, Headphones,
     ChevronDown, LogOut, Bell, User, DollarSign
 } from 'lucide-react';
 import NotificationPreferencesModal from '../customer/NotificationPreferencesModal';
@@ -92,9 +92,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                             className="flex items-center gap-2.5 transition-transform active:scale-[0.98] cursor-pointer"
                             title={t('Về trang tổng quan')}
                         >
-                            <div className="w-9 h-9 rounded-xl bg-primary-container flex items-center justify-center shadow-sm">
-                                <Lock className="w-[18px] h-[18px] text-white" />
-                            </div>
+                            <img src="/logo.png" alt="SmartLocker" className="w-9 h-9 rounded-xl object-cover shadow-sm" />
                             <span className="font-bold text-lg tracking-tight text-on-surface">
                                 Smart<span className="text-primary-container">Locker</span>
                             </span>
