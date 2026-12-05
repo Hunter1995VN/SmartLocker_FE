@@ -1885,7 +1885,7 @@ export default function FinancialRevenueReportView({
                     </div>
 
                     {/* Related Financial Workflows Bar */}
-                    <div className="bg-slate-900 text-white rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="bg-slate-900 dark:bg-slate-900/95 border border-slate-800 dark:border-slate-700/80 text-white rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div>
                             <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-300">
                                 {t('Liên thông Nghiệp vụ Kiểm soát Tài chính Nội bộ')}
