@@ -4148,6 +4148,8 @@ export const EN: Record<string, string> = {
   "Đã đối soát giao dịch hủy đơn và duyệt hoàn tiền": "Reconciled cancellation transaction and approved refund",
   "Vali 20\" cabin": "20\" cabin suitcase",
   "Xem hướng dẫn 3 bước": "See the 3-step guide",
+  "Nhập số điện thoại liên hệ (VD: 0901234567)": "Enter contact phone number (e.g. 0901234567)",
+  "Tài khoản Google chưa có số điện thoại thật. Vui lòng tự cập nhật số liên hệ của bạn.": "Your Google account does not have a real phone number yet. Please update your contact number.",
   "Hệ thống điều hành & giám sát mạng lưới tủ": "Operations & Fleet Control",
   "Hệ thống ổn định": "All systems operational",
   "{n} thiết bị ngoại tuyến": "{n} devices offline",

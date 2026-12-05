@@ -20,6 +20,11 @@ const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 /** Ghi lại hồ sơ mới vào localStorage và báo cho header/dashboard cập nhật ngay. */
+function isPlaceholderPhone(value?: string | null): boolean {
+    if (!value) return false;
+    return /^00\d{8}$/.test(value.trim());
+}
+
 function syncStoredUser(patch: { fullName?: string; phone?: string; avatarUrl?: string | null }) {
     try {
         const stored = localStorage.getItem('smartlocker_user');
@@ -119,7 +124,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
             if (profileRes.success && profileRes.data) {
                 setProfile(profileRes.data);
                 setFullName(profileRes.data.fullName || '');
-                setPhone(profileRes.data.phone || '');
+                setPhone(isPlaceholderPhone(profileRes.data.phone) ? '' : (profileRes.data.phone || ''));
 
                 // Cập nhật lại localStorage để header/dashboard đồng bộ
                 syncStoredUser({
@@ -413,7 +418,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
                                         <span className="text-on-surface-muted flex items-center gap-1.5">
                                             <Phone className="w-3.5 h-3.5" /> {t('Số điện thoại:')}
                                         </span>
-                                        <span className="font-semibold text-on-surface">{profile.phone || '--'}</span>
+                                        <span className="font-semibold text-on-surface">
+                                            {profile.phone && !isPlaceholderPhone(profile.phone) ? profile.phone : t('Chưa cập nhật')}
+                                        </span>
                                     </div>
 
                                     <div className="flex items-center justify-between">
@@ -508,11 +515,16 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
                                                 type="tel"
                                                 value={phone}
                                                 onChange={(e) => setPhone(e.target.value)}
-                                                placeholder="0901234567"
+                                                placeholder={t('Nhập số điện thoại liên hệ (VD: 0901234567)')}
                                                 aria-label={t('Số điện thoại liên hệ')}
                                                 className="w-full px-4 py-2.5 rounded-xl text-xs border border-outline-soft focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all text-on-surface"
                                                 required
                                             />
+                                            {isPlaceholderPhone(profile?.phone) && !phone.trim() && (
+                                                <p className="mt-1.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                                                    {t('Tài khoản Google chưa có số điện thoại thật. Vui lòng tự cập nhật số liên hệ của bạn.')}
+                                                </p>
+                                            )}
                                         </div>
                                     </div>
 
