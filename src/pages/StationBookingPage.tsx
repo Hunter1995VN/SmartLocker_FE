@@ -671,41 +671,39 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                     scheduleTimeError ? 'border-rose-400 bg-rose-50/30' : 'border-slate-200 hover:border-blue-500'
                   }`}>
                     <div className="flex justify-between items-center mb-1">
-                      <label className="text-xs font-semibold text-slate-500">{t('Giờ đến (tự nhập hoặc chọn)')}</label>
+                      <label className="text-xs font-semibold text-slate-500">{t('Giờ đến (tự nhập HH:mm)')}</label>
                       <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
                         {t('Mở cửa:')} {currentStation.opensAt || '06:00'} - {currentStation.closesAt || '23:00'}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-2 mt-1">
-                      <div className="flex items-center text-slate-900 font-semibold text-sm flex-1">
-                        <Clock className="w-5 h-5 mr-2 text-blue-600 shrink-0" />
-                        <input
-                          aria-label={t('Giờ gửi đồ')}
-                          type="time"
-                          value={dropOffTime}
-                          onChange={(e) => setDropOffTime(e.target.value)}
-                          className="w-full bg-transparent font-semibold text-slate-900 text-sm outline-none py-1 cursor-text"
-                        />
-                      </div>
-                      {availableTimeSlots.length > 0 && (
-                        <select
-                          aria-label={t('Chọn nhanh khung giờ')}
-                          value={availableTimeSlots.includes(dropOffTime) ? dropOffTime : ''}
-                          onChange={(e) => {
-                            if (e.target.value) setDropOffTime(e.target.value);
-                          }}
-                          className="text-xs font-semibold text-blue-600 bg-blue-50 border border-blue-200 rounded-lg px-2 py-1 outline-none cursor-pointer"
-                        >
-                          <option value="">{t('Chọn nhanh')}</option>
-                          {availableTimeSlots.map((timeSlot) => (
-                            <option key={timeSlot} value={timeSlot}>
-                              {timeSlot}
-                            </option>
-                          ))}
-                        </select>
-                      )}
+                    <div className="flex items-center text-slate-900 font-semibold text-sm mt-1">
+                      <Clock className="w-5 h-5 mr-2 text-blue-600 shrink-0" />
+                      <input
+                        aria-label={t('Giờ gửi đồ')}
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={5}
+                        placeholder="HH:mm (VD: 15:30)"
+                        value={dropOffTime}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/[^\d:]/g, '');
+                          if (/^\d{4}$/.test(raw)) {
+                            setDropOffTime(`${raw.slice(0, 2)}:${raw.slice(2, 4)}`);
+                          } else {
+                            setDropOffTime(raw.slice(0, 5));
+                          }
+                        }}
+                        onBlur={() => {
+                          const trimmed = dropOffTime.trim();
+                          if (/^\d{1,2}:\d{1,2}$/.test(trimmed)) {
+                            const [hh, mm] = trimmed.split(':');
+                            setDropOffTime(`${hh.padStart(2, '0')}:${mm.padStart(2, '0')}`);
+                          }
+                        }}
+                        className="w-full bg-transparent font-mono font-semibold text-slate-900 text-base outline-none py-1 tracking-wider"
+                      />
                     </div>
-                    <span className="text-xs text-slate-500 block mt-1">{t('Bạn có thể nhập trực tiếp giờ:phút hoặc chọn nhanh')}</span>
+                    <span className="text-xs text-slate-500 block mt-1">{t('Nhập giờ theo định dạng 24h (VD: 14:30, 18:15)')}</span>
                   </div>
                 </div>
               )}
