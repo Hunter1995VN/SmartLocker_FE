@@ -39,6 +39,7 @@ import adminIncidentService from '../../../api/adminIncidentService';
 import RemoteUnlockConfirmModal from './RemoteUnlockConfirmModal';
 import { parseIncidentType } from './EmergencyIncidentListView';
 import ModalOverlay from '../../ui/ModalOverlay';
+import { useLanguage, useT } from '../../../i18n';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -78,6 +79,7 @@ function statusLabel(status: string): string {
 }
 
 function StatusBadge({ status }: { status: string }) {
+    const t = useT();
     const upper = (status || '').toUpperCase();
     const cfg: Record<string, string> = {
         OPEN: 'bg-rose-50 text-rose-700 border-rose-200',
@@ -93,7 +95,7 @@ function StatusBadge({ status }: { status: string }) {
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-bold uppercase tracking-wide ${cls}`}
         >
             <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />
-            {statusLabel(status)}
+            {t(statusLabel(status))}
         </span>
     );
 }
@@ -152,6 +154,8 @@ export default function IncidentDetailPanel({
     canUnlock,
     onIncidentUpdated,
 }: IncidentDetailPanelProps) {
+    const t = useT();
+    const { lang } = useLanguage();
     const parsedInfo = parseIncidentType(incident.type, incident.description);
     const [unlock, setUnlock] = useState<UnlockResult>({ phase: 'idle' });
 
@@ -198,7 +202,7 @@ export default function IncidentDetailPanel({
         setUnlock({ phase: 'submitting' });
 
         try {
-            const reason = auditReason.trim() || incident.description || 'Khách hàng không thể mở tủ';
+            const reason = auditReason.trim() || incident.description || t('Khách hàng không thể mở tủ');
             const res = await adminIncidentService.remoteUnlockByIncident(incident.id, {
                 reason,
             });
@@ -206,7 +210,7 @@ export default function IncidentDetailPanel({
             if (res.success) {
                 setUnlock({
                     phase: 'success',
-                    message: res.message ?? `Đã phát lệnh mở chốt MQTT (Lý do Audit: ${reason}).`,
+                    message: res.message ?? t('Đã phát lệnh mở chốt MQTT (Lý do Audit: {reason}).', { reason }),
                 });
 
                 if (onIncidentUpdated) {
@@ -214,14 +218,14 @@ export default function IncidentDetailPanel({
                         ...incident,
                         status: 'RESOLVED',
                         remoteUnlocked: true,
-                        resolutionNote: res.message ?? `[Mở khóa từ xa] ${reason}`,
+                        resolutionNote: res.message ?? t('[Mở khóa từ xa] {reason}', { reason }),
                         resolvedAt: new Date().toISOString(),
                     });
                 }
             } else {
                 setUnlock({
                     phase: 'error',
-                    message: res.message ?? 'Không thể thực hiện mở khóa từ xa.',
+                    message: res.message ?? t('Không thể thực hiện mở khóa từ xa.'),
                 });
             }
         } catch (err: unknown) {
@@ -230,7 +234,7 @@ export default function IncidentDetailPanel({
             };
             const msg =
                 axiosErr.response?.data?.message ??
-                'Lỗi kết nối. Vui lòng kiểm tra lại và thử lại.';
+                t('Lỗi kết nối. Vui lòng kiểm tra lại và thử lại.');
             setUnlock({ phase: 'error', message: msg });
         }
     };
@@ -265,7 +269,7 @@ export default function IncidentDetailPanel({
                               resolutionNote.trim() || incident.resolutionNote,
                           resolvedBy:
                               targetStatus === 'RESOLVED'
-                                  ? incident.resolvedBy || 'Ca trực Vận hành (Staff)'
+                                  ? incident.resolvedBy || t('Ca trực Vận hành (Staff)')
                                   : incident.resolvedBy,
                           resolvedAt:
                               targetStatus === 'RESOLVED'
@@ -277,7 +281,7 @@ export default function IncidentDetailPanel({
                 type: 'success',
                 message:
                     res.message ||
-                    `Đã cập nhật trạng thái sự cố sang ${statusLabel(targetStatus)}.`,
+                    t('Đã cập nhật trạng thái sự cố sang {status}.', { status: t(statusLabel(targetStatus)) }),
             });
             onIncidentUpdated?.(updatedIncident);
         } catch {
@@ -287,10 +291,10 @@ export default function IncidentDetailPanel({
                 status: targetStatus,
                 resolutionNote:
                     resolutionNote.trim() ||
-                    `Đã xử lý sự cố theo quy trình vận hành (${statusLabel(targetStatus)}).`,
+                    t('Đã xử lý sự cố theo quy trình vận hành ({status}).', { status: t(statusLabel(targetStatus)) }),
                 resolvedBy:
                     targetStatus === 'RESOLVED'
-                        ? incident.resolvedBy || 'Ca trực Vận hành (Staff)'
+                        ? incident.resolvedBy || t('Ca trực Vận hành (Staff)')
                         : incident.resolvedBy,
                 resolvedAt:
                     targetStatus === 'RESOLVED'
@@ -300,7 +304,7 @@ export default function IncidentDetailPanel({
 
             setStatusFeedback({
                 type: 'success',
-                message: `Đã lưu kết quả xử lý (${statusLabel(targetStatus)}) trên phiên làm việc.`,
+                message: t('Đã lưu kết quả xử lý ({status}) trên phiên làm việc.', { status: t(statusLabel(targetStatus)) }),
             });
             onIncidentUpdated?.(fallbackUpdated);
         } finally {
@@ -312,20 +316,20 @@ export default function IncidentDetailPanel({
         switch (targetStatus) {
             case 'IN_PROGRESS':
                 return {
-                    label: 'Cập nhật tiến độ: Đang xử lý',
+                    label: t('Cập nhật tiến độ: Đang xử lý'),
                     Icon: Clock,
                     className: 'bg-amber-600 hover:bg-amber-700 shadow-amber-500/20 text-white',
                 };
             case 'CANCELLED':
                 return {
-                    label: 'Xác nhận hủy phiếu sự cố',
+                    label: t('Xác nhận hủy phiếu sự cố'),
                     Icon: XCircle,
                     className: 'bg-slate-700 hover:bg-slate-800 shadow-slate-500/20 text-white',
                 };
             case 'RESOLVED':
             default:
                 return {
-                    label: 'Lưu kết quả & Đóng sự cố (Đã xử lý xong)',
+                    label: t('Lưu kết quả & Đóng sự cố (Đã xử lý xong)'),
                     Icon: CheckCircle2,
                     className: 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20 text-white',
                 };
@@ -335,12 +339,12 @@ export default function IncidentDetailPanel({
     const notePlaceholder = (() => {
         switch (targetStatus) {
             case 'IN_PROGRESS':
-                return 'Nhập tiến độ xử lý hiện tại (VD: Kỹ thuật viên đang có mặt tại trạm kiểm tra nguồn cấp, đã cô lập ô tủ)...';
+                return t('Nhập tiến độ xử lý hiện tại (VD: Kỹ thuật viên đang có mặt tại trạm kiểm tra nguồn cấp, đã cô lập ô tủ)...');
             case 'CANCELLED':
-                return 'Nhập lý do hủy phiếu (VD: Khách hàng xác nhận thao tác nhầm, ô tủ vẫn hoạt động tốt)...';
+                return t('Nhập lý do hủy phiếu (VD: Khách hàng xác nhận thao tác nhầm, ô tủ vẫn hoạt động tốt)...');
             case 'RESOLVED':
             default:
-                return 'Nhập nội dung biên bản xử lý (VD: Đã thay thế solenoid ngăn tủ, test đóng mở 5 lần bình thường)...';
+                return t('Nhập nội dung biên bản xử lý (VD: Đã thay thế solenoid ngăn tủ, test đóng mở 5 lần bình thường)...');
         }
     })();
 
@@ -369,13 +373,14 @@ export default function IncidentDetailPanel({
                             <SeverityBadge severity={incident.severity} />
                         </div>
                         <p className="text-xs text-slate-500 mt-0.5">
-                            Tạo lúc{' '}
-                            {new Date(incident.createdAt).toLocaleString('vi-VN', {
-                                day: '2-digit',
-                                month: '2-digit',
-                                year: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit',
+                            {t('Tạo lúc {time}', {
+                                time: new Date(incident.createdAt).toLocaleString(lang === 'EN' ? 'en-US' : 'vi-VN', {
+                                    day: '2-digit',
+                                    month: '2-digit',
+                                    year: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                }),
                             })}
                         </p>
                     </div>
@@ -384,23 +389,23 @@ export default function IncidentDetailPanel({
 
                 {/* Details */}
                 <div className="px-5 py-3 flex-1 overflow-y-auto space-y-0.5">
-                    <DetailRow icon={MapPin} label="Trạm" value={incident.stationName} accent />
-                    <DetailRow icon={Box} label="Tủ (Locker)" value={incident.lockerCode} mono />
-                    <DetailRow icon={User} label="Báo cáo bởi" value={incident.reportedBy} />
+                    <DetailRow icon={MapPin} label={t('Trạm')} value={incident.stationName} accent />
+                    <DetailRow icon={Box} label={t('Tủ (Locker)')} value={incident.lockerCode} mono />
+                    <DetailRow icon={User} label={t('Báo cáo bởi')} value={incident.reportedBy} />
                     {incident.bookingCode && (
                         <DetailRow
                             icon={Calendar}
-                            label="Mã đặt tủ"
+                            label={t('Mã đặt tủ')}
                             value={`#${incident.bookingCode}`}
                             mono
                         />
                     )}
-                    <DetailRow icon={ShieldAlert} label="Loại sự cố" value={parsedInfo.displayType} />
+                    <DetailRow icon={ShieldAlert} label={t('Loại sự cố')} value={parsedInfo.displayType} />
 
                     {incident.description && (
                         <div className="py-3 border-b border-slate-100">
                             <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider mb-1.5">
-                                Mô tả sự cố
+                                {t('Mô tả sự cố')}
                             </p>
                             <p className="text-xs text-slate-700 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100">
                                 {parsedInfo.cleanDescription}
@@ -414,7 +419,7 @@ export default function IncidentDetailPanel({
                             <div className="flex items-center justify-between mb-2">
                                 <span className="text-xs text-slate-500 font-semibold uppercase tracking-wider flex items-center gap-1.5">
                                     <Camera className="w-3.5 h-3.5 text-blue-600" />
-                                    Ảnh bằng chứng hiện trường
+                                    {t('Ảnh bằng chứng hiện trường')}
                                 </span>
                                 <button
                                     type="button"
@@ -422,7 +427,7 @@ export default function IncidentDetailPanel({
                                     className="text-xs text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1 cursor-pointer"
                                 >
                                     <Maximize2 className="w-3 h-3" />
-                                    Phóng to ảnh
+                                    {t('Phóng to ảnh')}
                                 </button>
                             </div>
                             <div
@@ -431,12 +436,12 @@ export default function IncidentDetailPanel({
                             >
                                 <img loading="lazy" decoding="async"
                                     src={incident.evidenceImageUrl}
-                                    alt={`Bằng chứng ${incident.incidentCode}`}
+                                    alt={t('Bằng chứng {code}', { code: incident.incidentCode })}
                                     className="w-full h-auto max-h-52 object-contain transition group-hover:scale-[1.02]"
                                 />
                                 <div className="absolute inset-0 bg-slate-900/30 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-xs font-semibold gap-1.5 backdrop-blur-[1px]">
                                     <Eye className="w-4 h-4" />
-                                    <span>Bấm để xem ảnh đầy đủ</span>
+                                    <span>{t('Bấm để xem ảnh đầy đủ')}</span>
                                 </div>
                             </div>
                         </div>
@@ -445,7 +450,7 @@ export default function IncidentDetailPanel({
                     {incidentResolved && incident.resolutionNote && (
                         <div className="py-3">
                             <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider mb-1.5">
-                                Ghi chú xử lý
+                                {t('Ghi chú xử lý')}
                             </p>
                             <p className="text-xs text-slate-700 leading-relaxed bg-emerald-50 p-3 rounded-xl border border-emerald-200/80">
                                 {incident.resolutionNote}
@@ -457,9 +462,9 @@ export default function IncidentDetailPanel({
                         <div className="flex items-center gap-2 py-2 text-xs text-slate-500 border-t border-slate-100">
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                             <span>
-                                Xử lý bởi <strong className="text-slate-700">{incident.resolvedBy}</strong>
+                                {t('Xử lý bởi')} <strong className="text-slate-700">{incident.resolvedBy}</strong>
                                 {incident.resolvedAt && (
-                                    <> lúc {new Date(incident.resolvedAt).toLocaleString('vi-VN')}</>
+                                    <> {t('lúc {time}', { time: new Date(incident.resolvedAt).toLocaleString(lang === 'EN' ? 'en-US' : 'vi-VN') })}</>
                                 )}
                             </span>
                         </div>
@@ -474,7 +479,7 @@ export default function IncidentDetailPanel({
                             <div className="flex items-center justify-between">
                                 <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
                                     <ClipboardCheck className="w-4 h-4 text-blue-600" />
-                                    <span>Cập Nhật Xử Lý Sự Cố</span>
+                                    <span>{t('Cập Nhật Xử Lý Sự Cố')}</span>
                                 </h3>
                                 <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
                                     Staff / Admin
@@ -484,9 +489,9 @@ export default function IncidentDetailPanel({
                             <div className="grid grid-cols-3 gap-2">
                                 {(
                                     [
-                                        { value: 'IN_PROGRESS', label: 'Đang xử lý' },
-                                        { value: 'RESOLVED', label: 'Đã xử lý xong' },
-                                        { value: 'CANCELLED', label: 'Hủy phiếu' },
+                                        { value: 'IN_PROGRESS', label: t('Đang xử lý') },
+                                        { value: 'RESOLVED', label: t('Đã xử lý xong') },
+                                        { value: 'CANCELLED', label: t('Hủy phiếu') },
                                     ] as { value: ResolutionTargetStatus; label: string }[]
                                 ).map((opt) => (
                                     <button
@@ -513,7 +518,7 @@ export default function IncidentDetailPanel({
                                     htmlFor="incident-resolution-note"
                                     className="block text-xs font-bold text-slate-700 mb-1"
                                 >
-                                    Biên bản / Ghi chú kết quả xử lý (Resolution Note)
+                                    {t('Biên bản / Ghi chú kết quả xử lý (Resolution Note)')}
                                 </label>
                                 <textarea
                                     id="incident-resolution-note"
@@ -564,12 +569,12 @@ export default function IncidentDetailPanel({
                         >
                             <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" aria-hidden="true" />
                             <div>
-                                <p className="font-bold">Lệnh mở khóa đã được gửi thành công.</p>
+                                <p className="font-bold">{t('Lệnh mở khóa đã được gửi thành công.')}</p>
                                 {unlock.message && (
                                     <p className="mt-0.5 text-emerald-700">{unlock.message}</p>
                                 )}
                                 <p className="mt-1 text-emerald-600">
-                                    Trạng thái sự cố đã cập nhật sang <strong>RESOLVED</strong>.
+                                    {t('Trạng thái sự cố đã cập nhật sang')} <strong>RESOLVED</strong>.
                                 </p>
                             </div>
                         </div>
@@ -582,7 +587,7 @@ export default function IncidentDetailPanel({
                         >
                             <Clock className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" aria-hidden="true" />
                             <div>
-                                <p className="font-bold">Lệnh đang chờ thiết bị phản hồi (Pending).</p>
+                                <p className="font-bold">{t('Lệnh đang chờ thiết bị phản hồi (Pending).')}</p>
                                 {unlock.message && <p className="mt-0.5">{unlock.message}</p>}
                             </div>
                         </div>
@@ -595,7 +600,7 @@ export default function IncidentDetailPanel({
                         >
                             <XCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" aria-hidden="true" />
                             <div className="flex-1">
-                                <p className="font-bold">Lệnh mở khóa thất bại.</p>
+                                <p className="font-bold">{t('Lệnh mở khóa thất bại.')}</p>
                                 {unlock.message && <p className="mt-0.5">{unlock.message}</p>}
                                 <button
                                     type="button"
@@ -603,7 +608,7 @@ export default function IncidentDetailPanel({
                                     className="mt-2 flex items-center gap-1 text-rose-700 hover:text-rose-900 font-semibold transition cursor-pointer"
                                 >
                                     <RefreshCw className="w-3 h-3" aria-hidden="true" />
-                                    Thử lại
+                                    {t('Thử lại')}
                                 </button>
                             </div>
                         </div>
@@ -614,8 +619,8 @@ export default function IncidentDetailPanel({
                         <div className="flex items-center gap-2 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-xs text-emerald-800">
                             <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" aria-hidden="true" />
                             <p>
-                                Sự cố này đã được{' '}
-                                <strong>{incident.remoteUnlocked ? 'mở khóa từ xa' : 'xử lý'}</strong> trước đó.
+                                {t('Sự cố này đã được')}{' '}
+                                <strong>{incident.remoteUnlocked ? t('mở khóa từ xa') : t('xử lý')}</strong> {t('trước đó.')}
                             </p>
                         </div>
                     )}
@@ -624,7 +629,7 @@ export default function IncidentDetailPanel({
                     {!canUnlock && !incidentResolved && (
                         <div className="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500">
                             <AlertTriangle className="w-4 h-4 shrink-0 text-slate-500" aria-hidden="true" />
-                            <p>Bạn không có quyền thực hiện mở khóa tủ từ xa.</p>
+                            <p>{t('Bạn không có quyền thực hiện mở khóa tủ từ xa.')}</p>
                         </div>
                     )}
 
@@ -634,7 +639,7 @@ export default function IncidentDetailPanel({
                             type="button"
                             onClick={handleRequestUnlock}
                             disabled={!canTriggerUnlock}
-                            aria-label={`Mở khóa tủ từ xa cho sự cố ${incident.incidentCode}`}
+                            aria-label={t('Mở khóa tủ từ xa cho sự cố {code}', { code: incident.incidentCode })}
                             className={`w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-bold text-white shadow-md transition
                                 ${
                                     canTriggerUnlock
@@ -648,12 +653,12 @@ export default function IncidentDetailPanel({
                                         className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"
                                         aria-hidden="true"
                                     />
-                                    Đang gửi lệnh...
+                                    {t('Đang gửi lệnh...')}
                                 </>
                             ) : (
                                 <>
                                     <UnlockKeyhole className="w-4 h-4" aria-hidden="true" />
-                                    Mở khóa tủ từ xa
+                                    {t('Mở khóa tủ từ xa')}
                                 </>
                             )}
                         </button>
@@ -671,7 +676,7 @@ export default function IncidentDetailPanel({
                         <div className="flex items-center justify-between p-3 border-b border-slate-100">
                             <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                                 <Camera className="w-4 h-4 text-blue-600" />
-                                Bằng chứng sự cố: #{incident.incidentCode}
+                                {t('Bằng chứng sự cố: #{code}', { code: incident.incidentCode })}
                             </span>
                             <button
                                 type="button"
@@ -684,7 +689,7 @@ export default function IncidentDetailPanel({
                         <div className="p-2 flex items-center justify-center overflow-auto max-h-[78vh] bg-slate-900/5 rounded-xl">
                             <img loading="lazy" decoding="async"
                                 src={incident.evidenceImageUrl}
-                                alt={`Bằng chứng ${incident.incidentCode}`}
+                                alt={t('Bằng chứng {code}', { code: incident.incidentCode })}
                                 className="max-h-[75vh] w-auto rounded-lg object-contain"
                             />
                         </div>

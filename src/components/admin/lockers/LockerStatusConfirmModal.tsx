@@ -4,6 +4,7 @@
  */
 import { AlertTriangle, CheckCircle2, ShieldOff, Wrench, X } from 'lucide-react';
 import type { LockerGridItemDto, UpdateLockerStatusRequest } from '../../../api/adminStationService';
+import { useT } from '../../../i18n';
 import { LOCKER_STATUS_CONFIG, normalizeLockerStatus } from './lockerStatusConstants';
 import ModalOverlay from '../../ui/ModalOverlay';
 
@@ -24,6 +25,7 @@ export default function LockerStatusConfirmModal({
     onConfirm,
     isUpdating,
 }: LockerStatusConfirmModalProps) {
+    const t = useT();
     if (!isOpen || !locker || !pendingRequest) return null;
 
     const currentMeta = LOCKER_STATUS_CONFIG[normalizeLockerStatus(locker.businessStatus)];
@@ -52,10 +54,10 @@ export default function LockerStatusConfirmModal({
                         </div>
                         <div>
                             <h3 className="text-base font-extrabold text-slate-900 tracking-tight">
-                                Xác nhận chuyển trạng thái
+                                {t('Xác nhận chuyển trạng thái')}
                             </h3>
                             <p className="text-xs text-slate-500">
-                                Áp dụng thay đổi cho ngăn tủ <b>{locker.lockerCode}</b>
+                                {t('Áp dụng thay đổi cho ngăn tủ')} <b>{locker.lockerCode}</b>
                             </p>
                         </div>
                     </div>
@@ -72,22 +74,22 @@ export default function LockerStatusConfirmModal({
                 <div className="p-5 space-y-3.5 text-xs text-slate-600 leading-relaxed">
                     <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
                         <div className="flex justify-between">
-                            <span className="text-slate-500">Ngăn tủ:</span>
+                            <span className="text-slate-500">{t('Ngăn tủ:')}</span>
                             <span className="font-mono font-bold text-slate-900">{locker.lockerCode} (Size {locker.size})</span>
                         </div>
                         <div className="flex justify-between">
-                            <span className="text-slate-500">Trạng thái hiện tại:</span>
-                            <span className="font-bold text-slate-700">{currentMeta.label} ({locker.businessStatus})</span>
+                            <span className="text-slate-500">{t('Trạng thái hiện tại:')}</span>
+                            <span className="font-bold text-slate-700">{t(currentMeta.label)} ({locker.businessStatus})</span>
                         </div>
                         <div className="flex justify-between">
-                            <span className="text-slate-500">Chuyển sang:</span>
+                            <span className="text-slate-500">{t('Chuyển sang:')}</span>
                             <span className={`font-bold ${isAvailable ? 'text-emerald-600' : isMaintenance ? 'text-amber-600' : isDisabled ? 'text-rose-600' : 'text-blue-600'}`}>
-                                {isAvailable ? 'Khả dụng' : targetMeta.label} ({targetStatus})
+                                {isAvailable ? t('Khả dụng') : t(targetMeta.label)} ({targetStatus})
                             </span>
                         </div>
                         {pendingRequest.reason && (
                             <div className="pt-1.5 border-t border-slate-200 text-xs">
-                                <span className="text-slate-500 block mb-0.5">Lý do & ghi chú:</span>
+                                <span className="text-slate-500 block mb-0.5">{t('Lý do & ghi chú:')}</span>
                                 <span className="font-semibold text-slate-800">{pendingRequest.reason}</span>
                             </div>
                         )}
@@ -95,7 +97,7 @@ export default function LockerStatusConfirmModal({
 
                     {(isMaintenance || isDisabled) && (
                         <div className={`p-3 rounded-xl border text-xs ${isDisabled ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-amber-50 border-amber-200 text-amber-800'}`}>
-                            <b>Lưu ý:</b> Ngăn tủ này sẽ được cách ly ngay khỏi hệ thống phân bổ đặt chỗ. Khách hàng sẽ không thể đặt hoặc sử dụng ô tủ này cho đến khi được bật lại Khả dụng.
+                            <b>{t('Lưu ý:')}</b> {t('Ngăn tủ này sẽ được cách ly ngay khỏi hệ thống phân bổ đặt chỗ. Khách hàng sẽ không thể đặt hoặc sử dụng ô tủ này cho đến khi được bật lại Khả dụng.')}
                         </div>
                     )}
                 </div>
@@ -108,7 +110,7 @@ export default function LockerStatusConfirmModal({
                         onClick={onClose}
                         className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-white border border-slate-200 transition cursor-pointer"
                     >
-                        Hủy
+                        {t('Hủy')}
                     </button>
                     <button
                         type="button"
@@ -133,7 +135,7 @@ export default function LockerStatusConfirmModal({
                         ) : (
                             <Wrench className="w-4 h-4" />
                         )}
-                        <span>Xác nhận áp dụng</span>
+                        <span>{t('Xác nhận áp dụng')}</span>
                     </button>
                 </div>
             </div>

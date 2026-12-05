@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { UserPlus, X, Mail, Lock, Phone, User, Shield } from 'lucide-react';
 import type { CreateStaffRequest, UserRole } from '../../../api/adminUserService';
 import ModalOverlay from '../../ui/ModalOverlay';
+import { useT } from '../../../i18n';
 
 interface CreateStaffModalProps {
     isOpen: boolean;
@@ -21,6 +22,7 @@ export default function CreateStaffModal({
     onSubmit,
     isSubmitting,
 }: CreateStaffModalProps) {
+    const t = useT();
     const [fullName, setFullName] = useState('');
     const [email, setEmail] = useState('');
     const [phone, setPhone] = useState('');
@@ -35,19 +37,19 @@ export default function CreateStaffModal({
         setFormError(null);
 
         if (!fullName.trim()) {
-            setFormError('Vui lòng nhập họ và tên nhân viên');
+            setFormError(t('Vui lòng nhập họ và tên nhân viên'));
             return;
         }
         if (!email.trim() || !email.includes('@')) {
-            setFormError('Vui lòng nhập địa chỉ email hợp lệ');
+            setFormError(t('Vui lòng nhập địa chỉ email hợp lệ'));
             return;
         }
         if (!phone.trim()) {
-            setFormError('Vui lòng nhập số điện thoại');
+            setFormError(t('Vui lòng nhập số điện thoại'));
             return;
         }
         if (!password || password.length < 6) {
-            setFormError('Mật khẩu khởi tạo phải có tối thiểu 6 ký tự');
+            setFormError(t('Mật khẩu khởi tạo phải có tối thiểu 6 ký tự'));
             return;
         }
 
@@ -80,10 +82,10 @@ export default function CreateStaffModal({
                         </div>
                         <div>
                             <h3 className="text-sm font-bold text-slate-900">
-                                Tạo mới tài khoản nhân sự Staff
+                                {t('Tạo mới tài khoản nhân sự Staff')}
                             </h3>
                             <p className="text-xs text-slate-500">
-                                Cấp quyền truy cập hệ thống vận hành và bảo trì trạm
+                                {t('Cấp quyền truy cập hệ thống vận hành và bảo trì trạm')}
                             </p>
                         </div>
                     </div>
@@ -107,7 +109,7 @@ export default function CreateStaffModal({
 
                     <div>
                         <label htmlFor="create-staff-fullname" className="block text-slate-700 font-semibold mb-1">
-                            Họ và tên nhân viên <span className="text-rose-500">*</span>
+                            {t('Họ và tên nhân viên')} <span className="text-rose-500">*</span>
                         </label>
                         <div className="relative">
                             <User className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -116,7 +118,7 @@ export default function CreateStaffModal({
                                 type="text"
                                 value={fullName}
                                 onChange={(e) => setFullName(e.target.value)}
-                                placeholder="Ví dụ: Nguyễn Văn An"
+                                placeholder={t('Ví dụ: Nguyễn Văn An')}
                                 className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-xs"
                                 required
                             />
@@ -126,7 +128,7 @@ export default function CreateStaffModal({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label htmlFor="create-staff-email" className="block text-slate-700 font-semibold mb-1">
-                                Email đăng nhập <span className="text-rose-500">*</span>
+                                {t('Email đăng nhập')} <span className="text-rose-500">*</span>
                             </label>
                             <div className="relative">
                                 <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -144,7 +146,7 @@ export default function CreateStaffModal({
 
                         <div>
                             <label htmlFor="create-staff-phone" className="block text-slate-700 font-semibold mb-1">
-                                Số điện thoại <span className="text-rose-500">*</span>
+                                {t('Số điện thoại')} <span className="text-rose-500">*</span>
                             </label>
                             <div className="relative">
                                 <Phone className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -164,7 +166,7 @@ export default function CreateStaffModal({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label htmlFor="create-staff-password" className="block text-slate-700 font-semibold mb-1">
-                                Mật khẩu khởi tạo <span className="text-rose-500">*</span>
+                                {t('Mật khẩu khởi tạo')} <span className="text-rose-500">*</span>
                             </label>
                             <div className="relative">
                                 <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -173,7 +175,7 @@ export default function CreateStaffModal({
                                     type="password"
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
-                                    placeholder="Tối thiểu 6 ký tự"
+                                    placeholder={t('Tối thiểu 6 ký tự')}
                                     className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-xs"
                                     required
                                 />
@@ -182,7 +184,7 @@ export default function CreateStaffModal({
 
                         <div>
                             <label htmlFor="create-staff-role" className="block text-slate-700 font-semibold mb-1">
-                                Vai trò & Phân quyền <span className="text-rose-500">*</span>
+                                {t('Vai trò & Phân quyền')} <span className="text-rose-500">*</span>
                             </label>
                             <div className="relative">
                                 <Shield className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -192,8 +194,8 @@ export default function CreateStaffModal({
                                     onChange={(e) => setRole(e.target.value as UserRole)}
                                     className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-xs cursor-pointer"
                                 >
-                                    <option value="STAFF">Vận hành trạm (Staff)</option>
-                                    <option value="ADMIN">Quản trị viên (Admin)</option>
+                                    <option value="STAFF">{t('Vận hành trạm (Staff)')}</option>
+                                    <option value="ADMIN">{t('Quản trị viên (Admin)')}</option>
                                 </select>
                             </div>
                         </div>
@@ -207,7 +209,7 @@ export default function CreateStaffModal({
                             disabled={isSubmitting}
                             className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl font-semibold transition cursor-pointer"
                         >
-                            Hủy bỏ
+                            {t('Hủy bỏ')}
                         </button>
 
                         <button
@@ -218,10 +220,10 @@ export default function CreateStaffModal({
                             {isSubmitting ? (
                                 <>
                                     <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                    <span>Đang tạo...</span>
+                                    <span>{t('Đang tạo...')}</span>
                                 </>
                             ) : (
-                                <span>Tạo tài khoản Staff</span>
+                                <span>{t('Tạo tài khoản Staff')}</span>
                             )}
                         </button>
                     </div>

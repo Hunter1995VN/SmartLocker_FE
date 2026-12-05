@@ -4,6 +4,7 @@
  */
 import { Users, Shield, KeyRound, UserCheck } from 'lucide-react';
 import type { UserAdminListItemDto } from '../../../api/adminUserService';
+import { useT } from '../../../i18n';
 
 interface UserKpiSummaryCardsProps {
     users: UserAdminListItemDto[];
@@ -11,6 +12,7 @@ interface UserKpiSummaryCardsProps {
 }
 
 export default function UserKpiSummaryCards({ users, isLoading = false }: UserKpiSummaryCardsProps) {
+    const t = useT();
     const totalCount = users.length;
 
     const isBookingBlockedFn = (u: UserAdminListItemDto) =>
@@ -51,13 +53,13 @@ export default function UserKpiSummaryCards({ users, isLoading = false }: UserKp
                 <div className="flex items-start justify-between">
                     <div>
                         <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                            Tổng Tài Khoản Hệ Thống
+                            {t('Tổng Tài Khoản Hệ Thống')}
                         </span>
                         <div className="flex items-baseline gap-2 mt-1">
                             <span className="text-2xl font-extrabold text-slate-900 tracking-tight">
                                 {totalCount}
                             </span>
-                            <span className="text-xs font-semibold text-slate-500">tài khoản</span>
+                            <span className="text-xs font-semibold text-slate-500">{t('tài khoản')}</span>
                         </div>
                     </div>
                     <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
@@ -66,24 +68,24 @@ export default function UserKpiSummaryCards({ users, isLoading = false }: UserKp
                 </div>
 
                 <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-2 text-xs font-medium text-slate-600 flex-wrap">
-                    <span className="inline-flex items-center gap-1" title="Tài khoản hoạt động bình thường">
+                    <span className="inline-flex items-center gap-1" title={t('Tài khoản hoạt động bình thường')}>
                         <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                        <span>{activeNormalCount} Bình thường</span>
+                        <span>{t('{n} Bình thường', { n: activeNormalCount })}</span>
                     </span>
                     {bookingBlockedCount > 0 && (
-                        <span className="inline-flex items-center gap-1 text-amber-700" title="Được đăng nhập nhưng tạm khóa đặt tủ">
+                        <span className="inline-flex items-center gap-1 text-amber-700" title={t('Được đăng nhập nhưng tạm khóa đặt tủ')}>
                             <span className="w-2 h-2 rounded-full bg-amber-500" />
-                            <span>{bookingBlockedCount} Khóa đặt tủ</span>
+                            <span>{t('{n} Khóa đặt tủ', { n: bookingBlockedCount })}</span>
                         </span>
                     )}
-                    <span className="inline-flex items-center gap-1 text-rose-700" title="Bị tạm khóa đăng nhập">
+                    <span className="inline-flex items-center gap-1 text-rose-700" title={t('Bị tạm khóa đăng nhập')}>
                         <span className="w-2 h-2 rounded-full bg-rose-500" />
-                        <span>{suspendedCount} Khóa đăng nhập</span>
+                        <span>{t('{n} Khóa đăng nhập', { n: suspendedCount })}</span>
                     </span>
                     {pendingCount > 0 && (
-                        <span className="inline-flex items-center gap-1 text-sky-700" title="Chờ xác nhận">
+                        <span className="inline-flex items-center gap-1 text-sky-700" title={t('Chờ xác nhận')}>
                             <span className="w-2 h-2 rounded-full bg-sky-500" />
-                            <span>{pendingCount} Chờ</span>
+                            <span>{t('{n} Chờ', { n: pendingCount })}</span>
                         </span>
                     )}
                 </div>
@@ -94,13 +96,13 @@ export default function UserKpiSummaryCards({ users, isLoading = false }: UserKp
                 <div className="flex items-start justify-between">
                     <div>
                         <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                            Khách Hàng (Traveler)
+                            {t('Khách Hàng (Traveler)')}
                         </span>
                         <div className="flex items-baseline gap-2 mt-1">
                             <span className="text-2xl font-extrabold text-slate-900 tracking-tight">
                                 {travelerCount}
                             </span>
-                            <span className="text-xs font-semibold text-slate-500">người dùng</span>
+                            <span className="text-xs font-semibold text-slate-500">{t('người dùng')}</span>
                         </div>
                     </div>
                     <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
@@ -110,9 +112,9 @@ export default function UserKpiSummaryCards({ users, isLoading = false }: UserKp
 
                 <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-medium text-slate-600">
                     <span className="text-emerald-700 font-semibold text-xs">
-                        Chiếm {totalCount > 0 ? Math.round((travelerCount / totalCount) * 100) : 0}% tổng người dùng
+                        {t('Chiếm {pct}% tổng người dùng', { pct: totalCount > 0 ? Math.round((travelerCount / totalCount) * 100) : 0 })}
                     </span>
-                    <span className="text-xs text-slate-500">Khách thuê tủ</span>
+                    <span className="text-xs text-slate-500">{t('Khách thuê tủ')}</span>
                 </div>
             </div>
 
@@ -121,20 +123,20 @@ export default function UserKpiSummaryCards({ users, isLoading = false }: UserKp
                 <div className="flex items-start justify-between">
                     <div className="flex-1 pr-2">
                         <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                            Nhân Sự Nội Bộ
+                            {t('Nhân Sự Nội Bộ')}
                         </span>
                         <div className="mt-1 space-y-0.5">
                             <div className="flex items-center justify-between text-xs text-slate-700 font-semibold gap-2">
                                 <span className="flex items-center gap-1.5">
                                     <span className="w-2 h-2 rounded-full bg-blue-600" />
-                                    <span>Vận hành (Staff)</span>
+                                    <span>{t('Vận hành (Staff)')}</span>
                                 </span>
                                 <span className="font-extrabold">{staffCount}</span>
                             </div>
                             <div className="flex items-center justify-between text-xs text-slate-700 font-semibold gap-2">
                                 <span className="flex items-center gap-1.5">
                                     <span className="w-2 h-2 rounded-full bg-purple-600" />
-                                    <span>Quản trị (Admin)</span>
+                                    <span>{t('Quản trị (Admin)')}</span>
                                 </span>
                                 <span className="font-extrabold">{adminCount}</span>
                             </div>
@@ -146,8 +148,8 @@ export default function UserKpiSummaryCards({ users, isLoading = false }: UserKp
                 </div>
 
                 <div className="mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between font-medium">
-                    <span>Tổng: {staffCount + adminCount} tài khoản</span>
-                    <span className="text-purple-600 font-bold">Phân quyền RBAC</span>
+                    <span>{t('Tổng: {n} tài khoản', { n: staffCount + adminCount })}</span>
+                    <span className="text-purple-600 font-bold">{t('Phân quyền RBAC')}</span>
                 </div>
             </div>
 
@@ -156,14 +158,14 @@ export default function UserKpiSummaryCards({ users, isLoading = false }: UserKp
                 <div className="flex items-start justify-between">
                     <div>
                         <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                            Quyền Đăng Nhập Hệ Thống
+                            {t('Quyền Đăng Nhập Hệ Thống')}
                         </span>
                         <div className="flex items-baseline gap-2 mt-1">
                             <span className="text-2xl font-extrabold text-slate-900 tracking-tight">
                                 {totalCount > 0 ? `${Math.round(((activeNormalCount + bookingBlockedCount) / totalCount) * 100)}%` : '100%'}
                             </span>
                             <span className="text-xs font-semibold text-slate-500">
-                                ({activeNormalCount + bookingBlockedCount}/{totalCount || 1} tài khoản)
+                                {t('({active}/{total} tài khoản)', { active: activeNormalCount + bookingBlockedCount, total: totalCount || 1 })}
                             </span>
                         </div>
                     </div>
@@ -175,14 +177,14 @@ export default function UserKpiSummaryCards({ users, isLoading = false }: UserKp
                 <div className="mt-3 pt-2.5 border-t border-slate-100 text-xs flex items-center justify-between font-medium">
                     <span className="text-emerald-700 font-semibold flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        {activeNormalCount} đầy đủ quyền
+                        {t('{n} đầy đủ quyền', { n: activeNormalCount })}
                     </span>
                     {bookingBlockedCount > 0 ? (
                         <span className="text-amber-700 font-semibold flex items-center gap-1 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                            {bookingBlockedCount} khóa đặt tủ
+                            {t('{n} khóa đặt tủ', { n: bookingBlockedCount })}
                         </span>
                     ) : (
-                        <span className="text-slate-500">Không có tài khoản bị chặn đặt</span>
+                        <span className="text-slate-500">{t('Không có tài khoản bị chặn đặt')}</span>
                     )}
                 </div>
             </div>

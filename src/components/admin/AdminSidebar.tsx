@@ -24,6 +24,7 @@ import {
     Lock,
 } from 'lucide-react';
 import type { AuthResponse } from '../../api/authService';
+import { useT } from '../../i18n';
 
 export type AdminMenuKey =
     | 'dashboard'
@@ -61,6 +62,7 @@ export default function AdminSidebar({
     activeMenu = 'dashboard',
     onSelectMenu,
 }: AdminSidebarProps) {
+    const t = useT();
     const role = (user?.role || '').trim();
     const isAdmin = role.toLowerCase() === 'admin';
     const isStaff = role.toLowerCase() === 'staff';
@@ -80,7 +82,7 @@ export default function AdminSidebar({
                                 SLMS
                             </span>
                         </div>
-                        <p className="text-xs text-slate-500">Điều hành trạm</p>
+                        <p className="text-xs text-slate-500">{t('Điều hành trạm')}</p>
                     </div>
                 </div>
 
@@ -89,7 +91,7 @@ export default function AdminSidebar({
                     {/* Group: OVERVIEW */}
                     <div>
                         <p className="px-3 text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
-                            Tổng quan
+                            {t('Tổng quan')}
                         </p>
                         <div className="space-y-0.5">
                             <button
@@ -102,7 +104,7 @@ export default function AdminSidebar({
                                 }`}
                             >
                                 <LayoutDashboard className={`w-4 h-4 ${activeMenu === 'dashboard' ? 'text-white' : 'text-slate-500'}`} />
-                                <span>Bảng điều khiển</span>
+                                <span>{t('Bảng điều khiển')}</span>
                             </button>
                         </div>
                     </div>
@@ -110,7 +112,7 @@ export default function AdminSidebar({
                     {/* Group: OPERATIONS */}
                     <div>
                         <p className="px-3 text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
-                            Vận hành trạm
+                            {t('Vận hành trạm')}
                         </p>
                         <div className="space-y-0.5 text-slate-600">
                             {isAdmin && (
@@ -122,7 +124,7 @@ export default function AdminSidebar({
                                             : 'text-slate-600 hover:bg-slate-50'
                                     }`}>
                                     <MessageSquareText className="w-4 h-4" aria-hidden="true" />
-                                    <span>Quản lý đánh giá</span>
+                                    <span>{t('Quản lý đánh giá')}</span>
                                 </button>
                             )}
                             <button
@@ -136,7 +138,7 @@ export default function AdminSidebar({
                             >
                                 <span className="flex items-center gap-2.5">
                                     <Layers className={`w-4 h-4 ${activeMenu === 'stations' ? 'text-white' : 'text-slate-500'}`} />
-                                    <span>Trạm & Bảng giá</span>
+                                    <span>{t('Trạm & Bảng giá')}</span>
                                 </span>
                             </button>
 
@@ -151,7 +153,7 @@ export default function AdminSidebar({
                             >
                                 <span className="flex items-center gap-2.5">
                                     <Box className={`w-4 h-4 ${activeMenu === 'lockers' ? 'text-white' : 'text-slate-500'}`} />
-                                    <span>Lưới ô tủ</span>
+                                    <span>{t('Lưới ô tủ')}</span>
                                 </span>
                             </button>
 
@@ -166,7 +168,7 @@ export default function AdminSidebar({
                             >
                                 <span className="flex items-center gap-2.5">
                                     <Gauge className={`w-4 h-4 ${activeMenu === 'occupancy' ? 'text-white' : 'text-teal-500'}`} />
-                                    <span>Lấp đầy & Vòng quay tủ</span>
+                                    <span>{t('Lấp đầy & Vòng quay tủ')}</span>
                                 </span>
                                 <span
                                     className={`px-1.5 py-0.2 rounded text-xs font-extrabold uppercase ${
@@ -190,12 +192,12 @@ export default function AdminSidebar({
                             >
                                 <span className="flex items-center gap-2.5">
                                     <Cpu className={`w-4 h-4 ${activeMenu === 'devices' ? 'text-white' : 'text-slate-500'}`} />
-                                    <span>Thiết bị IoT</span>
+                                    <span>{t('Thiết bị IoT')}</span>
                                 </span>
                                 {offlineDevicesCount > 0 ? (
-                                    <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" title={`${offlineDevicesCount} thiết bị offline`} />
+                                    <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" title={t('{count} thiết bị offline', { count: offlineDevicesCount })} />
                                 ) : (
-                                    <span className={`w-2 h-2 rounded-full ${activeMenu === 'devices' ? 'bg-emerald-300' : 'bg-emerald-500'}`} title="IoT online" />
+                                    <span className={`w-2 h-2 rounded-full ${activeMenu === 'devices' ? 'bg-emerald-300' : 'bg-emerald-500'}`} title={t('IoT trực tuyến')} />
                                 )}
                             </button>
 
@@ -210,7 +212,7 @@ export default function AdminSidebar({
                             >
                                 <span className="flex items-center gap-2.5">
                                     <ShieldAlert className={`w-4 h-4 ${activeMenu === 'incidents' ? 'text-white' : 'text-slate-500'}`} />
-                                    <span>Sự cố & Hỗ trợ</span>
+                                    <span>{t('Sự cố & Hỗ trợ')}</span>
                                 </span>
                                 {openIncidentsCount > 0 && (
                                     <span className={`px-1.5 py-0.2 rounded-full font-bold text-xs border ${
@@ -228,7 +230,7 @@ export default function AdminSidebar({
                     {/* Group: MANAGEMENT */}
                     <div>
                         <p className="px-3 text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
-                            Quản lý & Nghiệp vụ
+                            {t('Quản lý & Nghiệp vụ')}
                         </p>
                         <div className="space-y-0.5 text-slate-600">
                             <button
@@ -242,7 +244,7 @@ export default function AdminSidebar({
                             >
                                 <span className="flex items-center gap-2.5">
                                     <Receipt className={`w-4 h-4 ${activeMenu === 'bookings' ? 'text-white' : 'text-blue-600'}`} />
-                                    <span>Quản lý đơn hàng</span>
+                                    <span>{t('Quản lý đơn hàng')}</span>
                                 </span>
                             </button>
 
@@ -252,7 +254,7 @@ export default function AdminSidebar({
                                 className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-50 transition cursor-pointer text-left"
                             >
                                 <DollarSign className="w-4 h-4 text-slate-500" />
-                                <span>Bảng giá & Phụ phí</span>
+                                <span>{t('Bảng giá & Phụ phí')}</span>
                             </button>
 
                             <button
@@ -266,7 +268,7 @@ export default function AdminSidebar({
                             >
                                 <span className="flex items-center gap-2.5">
                                     <Ticket className={`w-4 h-4 ${activeMenu === 'promotions' ? 'text-white' : 'text-emerald-500'}`} />
-                                    <span>Khuyến mãi & Voucher</span>
+                                    <span>{t('Khuyến mãi & Voucher')}</span>
                                 </span>
                                 <span
                                     className={`px-1.5 py-0.2 rounded text-xs font-extrabold uppercase ${
@@ -290,7 +292,7 @@ export default function AdminSidebar({
                             >
                                 <span className="flex items-center gap-2.5">
                                     <Users className={`w-4 h-4 ${activeMenu === 'users' ? 'text-white' : 'text-slate-500'}`} />
-                                    <span>Quản lý tài khoản</span>
+                                    <span>{t('Quản lý tài khoản')}</span>
                                 </span>
                             </button>
 
@@ -305,7 +307,7 @@ export default function AdminSidebar({
                             >
                                 <span className="flex items-center gap-2.5">
                                     <Receipt className={`w-4 h-4 ${activeMenu === 'debt' ? 'text-white' : 'text-amber-500'}`} />
-                                    <span>Quản lý dư nợ</span>
+                                    <span>{t('Quản lý dư nợ')}</span>
                                 </span>
                             </button>
 
@@ -319,7 +321,7 @@ export default function AdminSidebar({
                                 }`}
                             >
                                 <CreditCard className={`w-4 h-4 ${activeMenu === 'reconciliation' ? 'text-white' : 'text-slate-500'}`} />
-                                <span>Đối soát PayOS</span>
+                                <span>{t('Đối soát PayOS')}</span>
                             </button>
 
                             <button
@@ -333,7 +335,7 @@ export default function AdminSidebar({
                             >
                                 <span className="flex items-center gap-2.5">
                                     <RotateCcw className={`w-4 h-4 ${activeMenu === 'refunds' ? 'text-white' : 'text-purple-500'}`} />
-                                    <span>Duyệt hoàn tiền</span>
+                                    <span>{t('Duyệt hoàn tiền')}</span>
                                 </span>
                                 <span
                                     className={`px-1.5 py-0.2 rounded text-xs font-extrabold uppercase ${
@@ -356,7 +358,7 @@ export default function AdminSidebar({
                                 }`}
                             >
                                 <PackageX className={`w-4 h-4 ${activeMenu === 'abandoned' ? 'text-white' : 'text-slate-500'}`} />
-                                <span>Hành lý quá hạn 72h</span>
+                                <span>{t('Hành lý quá hạn 72h')}</span>
                             </button>
                             <button
                                 type="button"
@@ -368,7 +370,7 @@ export default function AdminSidebar({
                                 }`}
                             >
                                 <CreditCard className={`w-4 h-4 ${activeMenu === 'refunds' ? 'text-white' : 'text-slate-500'}`} />
-                                <span>Yêu cầu hoàn tiền</span>
+                                <span>{t('Yêu cầu hoàn tiền')}</span>
                             </button>
                         </div>
                     </div>
@@ -376,7 +378,7 @@ export default function AdminSidebar({
                     {/* Group: SECURITY & LOGS */}
                     <div>
                         <p className="px-3 text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
-                            Bảo mật & Nhật ký
+                            {t('Bảo mật & Nhật ký')}
                         </p>
                         <div className="space-y-0.5 text-slate-600">
                             <button
@@ -389,7 +391,7 @@ export default function AdminSidebar({
                                 }`}
                             >
                                 <FileText className={`w-4 h-4 ${activeMenu === 'audit' ? 'text-white' : 'text-slate-500'}`} />
-                                <span>Nhật ký hệ thống</span>
+                                <span>{t('Nhật ký hệ thống')}</span>
                             </button>
 
                             <button
@@ -403,7 +405,7 @@ export default function AdminSidebar({
                             >
                                 <span className="flex items-center gap-2.5">
                                     <BarChart3 className={`w-4 h-4 ${activeMenu === 'reports' ? 'text-white' : 'text-indigo-500'}`} />
-                                    <span>Báo cáo tài chính</span>
+                                    <span>{t('Báo cáo tài chính')}</span>
                                 </span>
                                 <span
                                     className={`px-1.5 py-0.2 rounded text-xs font-extrabold uppercase ${
@@ -428,8 +430,8 @@ export default function AdminSidebar({
                             {user?.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}
                         </div>
                         <div className="min-w-0 text-left">
-                            <p className="text-xs font-bold text-slate-800 truncate" title={user?.fullName || 'Admin User'}>
-                                {user?.fullName || 'Người dùng Quản trị'}
+                            <p className="text-xs font-bold text-slate-800 truncate" title={user?.fullName || t('Người dùng Quản trị')}>
+                                {user?.fullName || t('Người dùng Quản trị')}
                             </p>
                             <span
                                 className={`inline-block text-xs font-extrabold uppercase px-1.5 py-0.5 rounded ${
@@ -449,7 +451,7 @@ export default function AdminSidebar({
                         type="button"
                         onClick={onLogout}
                         className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                        title="Đăng xuất"
+                        title={t('Đăng xuất')}
                     >
                         <LogOut className="w-4 h-4" />
                     </button>

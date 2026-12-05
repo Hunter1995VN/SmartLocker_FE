@@ -6,6 +6,7 @@
 import { useMemo, useState, useId } from 'react';
 import { TrendingUp, AlertCircle, RefreshCw, Calendar, BarChart3, Activity } from 'lucide-react';
 import type { RevenueChartItemDto } from '../../api/adminDashboardService';
+import { useLanguage, useT } from '../../i18n';
 
 interface RevenueChartProps {
     data: RevenueChartItemDto[];
@@ -74,6 +75,9 @@ export default function RevenueChart({
     onDaysChange,
     onRetry,
 }: RevenueChartProps) {
+    const t = useT();
+    const { lang } = useLanguage();
+    const numLocale = lang === 'EN' ? 'en-US' : 'vi-VN';
     const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
     const [chartType, setChartType] = useState<'AREA' | 'BAR'>('AREA');
     const gradientId = useId();
@@ -148,9 +152,9 @@ export default function RevenueChart({
                         <TrendingUp className="w-4 h-4" />
                     </span>
                     <div>
-                        <h2 className="text-sm font-bold text-slate-900 tracking-tight">Biểu đồ doanh thu</h2>
+                        <h2 className="text-sm font-bold text-slate-900 tracking-tight">{t('Biểu đồ doanh thu')}</h2>
                         <p className="text-xs text-slate-500">
-                            Diễn biến doanh thu và lượt đặt trong {selectedDays} ngày gần nhất
+                            {t('Diễn biến doanh thu và lượt đặt trong {days} ngày gần nhất', { days: selectedDays })}
                         </p>
                     </div>
                 </div>
@@ -161,7 +165,7 @@ export default function RevenueChart({
                         <button
                             type="button"
                             onClick={() => setChartType('AREA')}
-                            title="Biểu đồ đường"
+                            title={t('Biểu đồ đường')}
                             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold whitespace-nowrap transition cursor-pointer ${
                                 chartType === 'AREA'
                                     ? 'bg-white text-blue-600 shadow-2xs'
@@ -169,12 +173,12 @@ export default function RevenueChart({
                             }`}
                         >
                             <Activity className="w-3.5 h-3.5" />
-                            <span>Đường</span>
+                            <span>{t('Đường')}</span>
                         </button>
                         <button
                             type="button"
                             onClick={() => setChartType('BAR')}
-                            title="Biểu đồ cột"
+                            title={t('Biểu đồ cột')}
                             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold whitespace-nowrap transition cursor-pointer ${
                                 chartType === 'BAR'
                                     ? 'bg-white text-blue-600 shadow-2xs'
@@ -182,7 +186,7 @@ export default function RevenueChart({
                             }`}
                         >
                             <BarChart3 className="w-3.5 h-3.5" />
-                            <span>Cột</span>
+                            <span>{t('Cột')}</span>
                         </button>
                     </div>
 
@@ -196,7 +200,7 @@ export default function RevenueChart({
                                 key={btn.value}
                                 type="button"
                                 disabled={isLoading}
-                                title={btn.full}
+                                title={t(btn.full)}
                                 onClick={() => onDaysChange(btn.value)}
                                 className={`px-2.5 py-1 rounded-lg font-semibold whitespace-nowrap transition cursor-pointer ${
                                     selectedDays === btn.value
@@ -204,7 +208,7 @@ export default function RevenueChart({
                                         : 'text-slate-500 hover:text-slate-800'
                                 }`}
                             >
-                                {btn.full}
+                                {t(btn.full)}
                             </button>
                         ))}
                     </div>
@@ -215,27 +219,27 @@ export default function RevenueChart({
             {!isLoading && !isError && data.length > 0 && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
                     <div className="min-w-0 px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-200/70">
-                        <span className="text-[11px] font-semibold text-slate-500 block truncate">Tổng doanh thu</span>
+                        <span className="text-[11px] font-semibold text-slate-500 block truncate">{t('Tổng doanh thu')}</span>
                         <span className="text-xs sm:text-sm font-extrabold text-blue-600 tabular-nums whitespace-nowrap">
                             {formatVND(summary.totalRevenue)}
                         </span>
                     </div>
                     <div className="min-w-0 px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-200/70">
-                        <span className="text-[11px] font-semibold text-slate-500 block truncate">Trung bình / ngày</span>
+                        <span className="text-[11px] font-semibold text-slate-500 block truncate">{t('Trung bình / ngày')}</span>
                         <span className="text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
                             {formatVND(summary.avgRevenue)}
                         </span>
                     </div>
                     <div className="min-w-0 px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-200/70">
-                        <span className="text-[11px] font-semibold text-slate-500 block truncate">Ngày cao nhất</span>
+                        <span className="text-[11px] font-semibold text-slate-500 block truncate">{t('Ngày cao nhất')}</span>
                         <span className="text-xs sm:text-sm font-extrabold text-emerald-600 tabular-nums whitespace-nowrap">
                             {summary.peakItem ? formatVND(summary.peakItem.revenue) : '0 ₫'}
                         </span>
                     </div>
                     <div className="min-w-0 px-3 py-2 rounded-xl bg-slate-50/90 border border-slate-200/70">
-                        <span className="text-[11px] font-semibold text-slate-500 block truncate">Tổng lượt đặt</span>
+                        <span className="text-[11px] font-semibold text-slate-500 block truncate">{t('Tổng lượt đặt')}</span>
                         <span className="text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
-                            {summary.totalBookings.toLocaleString('vi-VN')} lượt
+                            {summary.totalBookings.toLocaleString(numLocale)} {t('lượt')}
                         </span>
                     </div>
                 </div>
@@ -246,12 +250,12 @@ export default function RevenueChart({
                 {isLoading ? (
                     <div className="w-full flex flex-col items-center justify-center py-12 space-y-2">
                         <div className="w-7 h-7 rounded-full border-2 border-blue-500/20 border-t-blue-500 animate-spin" />
-                        <p className="text-xs text-slate-500">Đang tải biểu đồ doanh thu...</p>
+                        <p className="text-xs text-slate-500">{t('Đang tải biểu đồ doanh thu...')}</p>
                     </div>
                 ) : isError ? (
                     <div className="w-full py-10 flex flex-col items-center justify-center text-center p-4">
                         <AlertCircle className="w-7 h-7 text-rose-500 mb-2" />
-                        <p className="text-xs font-semibold text-rose-600">Không thể tải dữ liệu biểu đồ doanh thu</p>
+                        <p className="text-xs font-semibold text-rose-600">{t('Không thể tải dữ liệu biểu đồ doanh thu')}</p>
                         {onRetry && (
                             <button
                                 type="button"
@@ -259,15 +263,15 @@ export default function RevenueChart({
                                 className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 transition cursor-pointer"
                             >
                                 <RefreshCw className="w-3.5 h-3.5" />
-                                <span>Thử lại</span>
+                                <span>{t('Thử lại')}</span>
                             </button>
                         )}
                     </div>
                 ) : data.length === 0 ? (
                     <div className="w-full py-12 flex flex-col items-center justify-center text-center">
                         <Calendar className="w-7 h-7 text-slate-300 mb-2" />
-                        <p className="text-xs font-semibold text-slate-600">Chưa có dữ liệu doanh thu</p>
-                        <p className="text-xs text-slate-500 mt-0.5">Không ghi nhận giao dịch trong giai đoạn này.</p>
+                        <p className="text-xs font-semibold text-slate-600">{t('Chưa có dữ liệu doanh thu')}</p>
+                        <p className="text-xs text-slate-500 mt-0.5">{t('Không ghi nhận giao dịch trong giai đoạn này.')}</p>
                     </div>
                 ) : (
                     <div className="w-full min-w-0">
@@ -458,15 +462,15 @@ export default function RevenueChart({
                                             </span>
                                         </div>
                                         <div className="flex items-center justify-between gap-4">
-                                            <span className="text-slate-300">Doanh thu</span>
+                                            <span className="text-slate-300">{t('Doanh thu')}</span>
                                             <span className="font-extrabold text-emerald-400 tabular-nums">
                                                 {formatVND(hoveredPoint.item.revenue)}
                                             </span>
                                         </div>
                                         <div className="flex items-center justify-between gap-4">
-                                            <span className="text-slate-300">Lượt đặt</span>
+                                            <span className="text-slate-300">{t('Lượt đặt')}</span>
                                             <span className="font-bold text-white tabular-nums">
-                                                {hoveredPoint.item.bookingCount} đơn
+                                                {hoveredPoint.item.bookingCount} {t('đơn')}
                                             </span>
                                         </div>
                                     </div>

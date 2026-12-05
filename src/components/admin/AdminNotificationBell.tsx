@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { type NotificationItem } from '../../api/notificationService';
 import { useNotificationFeed } from '../../hooks/useNotificationFeed';
+import { useLanguage, useT } from '../../i18n';
 import type { AdminMenuKey } from './AdminSidebar';
 
 interface AdminNotificationBellProps {
@@ -132,16 +133,16 @@ const STYLE_MAP: Record<string, NotificationStyle> = {
     },
 };
 
-function formatRelativeTime(isoDate: string): string {
+function formatRelativeTime(isoDate: string, lang: 'VI' | 'EN', t: (k: string, v?: Record<string, string | number>) => string): string {
     const diffMs = Math.max(0, Date.now() - new Date(isoDate).getTime());
     const mins = Math.floor(diffMs / 60000);
-    if (mins < 1) return 'Vừa xong';
-    if (mins < 60) return `${mins} phút trước`;
+    if (mins < 1) return t('Vừa xong');
+    if (mins < 60) return t('{n} phút trước', { n: mins });
     const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs} giờ trước`;
+    if (hrs < 24) return t('{n} giờ trước', { n: hrs });
     const days = Math.floor(hrs / 24);
-    if (days < 7) return `${days} ngày trước`;
-    return new Date(isoDate).toLocaleDateString('vi-VN');
+    if (days < 7) return t('{n} ngày trước', { n: days });
+    return new Date(isoDate).toLocaleDateString(lang === 'EN' ? 'en-US' : 'vi-VN');
 }
 
 function parseMenuTarget(deepLink: string | null | undefined, isAdmin: boolean): AdminMenuKey | null {
@@ -154,6 +155,8 @@ function parseMenuTarget(deepLink: string | null | undefined, isAdmin: boolean):
 }
 
 export default function AdminNotificationBell({ userRole, onSelectMenu }: AdminNotificationBellProps) {
+    const t = useT();
+    const { lang } = useLanguage();
     const isAdmin = userRole.trim().toLowerCase() === 'admin';
     const [filter, setFilter] = useState<'all' | 'unread' | 'urgent'>('all');
     const {
@@ -170,7 +173,7 @@ export default function AdminNotificationBell({ userRole, onSelectMenu }: AdminN
         handleMarkAllRead,
     } = useNotificationFeed({
         channel: 'ops',
-        lang: 'VI',
+        lang,
         storageKey: 'smartlocker_admin_unread_count',
         initialLoading: true,
     });
@@ -197,9 +200,9 @@ export default function AdminNotificationBell({ userRole, onSelectMenu }: AdminN
             <button
                 type="button"
                 onClick={() => void handleToggleOpen()}
-                aria-label="Thông báo vận hành"
+                aria-label={t('Thông báo vận hành')}
                 aria-expanded={open}
-                title="Thông báo vận hành"
+                title={t('Thông báo vận hành')}
                 className={`relative h-8 w-8 inline-flex items-center justify-center rounded-lg border transition-colors cursor-pointer ${
                     open
                         ? 'bg-blue-50 border-blue-200 text-blue-600'
@@ -220,11 +223,11 @@ export default function AdminNotificationBell({ userRole, onSelectMenu }: AdminN
                     <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
                         <div className="flex items-center gap-2">
                             <h3 className="text-xs sm:text-sm font-bold text-slate-900">
-                                Thông báo {isAdmin ? 'Admin' : 'Staff'}
+                                {isAdmin ? t('Thông báo Admin') : t('Thông báo Staff')}
                             </h3>
                             {unreadCount > 0 && (
                                 <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">
-                                    {unreadCount} mới
+                                    {t('{count} mới', { count: unreadCount })}
                                 </span>
                             )}
                         </div>
@@ -234,18 +237,18 @@ export default function AdminNotificationBell({ userRole, onSelectMenu }: AdminN
                                     type="button"
                                     onClick={() => void handleMarkAllRead()}
                                     className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
-                                    title="Đánh dấu đã đọc tất cả"
+                                    title={t('Đánh dấu đã đọc tất cả')}
                                 >
                                     <CheckCheck className="w-3.5 h-3.5" />
-                                    <span>Đọc tất cả</span>
+                                    <span>{t('Đọc tất cả')}</span>
                                 </button>
                             )}
                             <button
                                 type="button"
                                 onClick={() => void handleManualRefresh()}
                                 className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 transition-colors cursor-pointer"
-                                title="Làm mới thông báo"
-                                aria-label="Làm mới thông báo"
+                                title={t('Làm mới thông báo')}
+                                aria-label={t('Làm mới thông báo')}
                             >
                                 <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
                             </button>
@@ -263,7 +266,7 @@ export default function AdminNotificationBell({ userRole, onSelectMenu }: AdminN
                                     : 'text-slate-600 hover:bg-slate-100'
                             }`}
                         >
-                            Tất cả ({items.length})
+                            {t('Tất cả')} ({items.length})
                         </button>
                         <button
                             type="button"
@@ -274,7 +277,7 @@ export default function AdminNotificationBell({ userRole, onSelectMenu }: AdminN
                                     : 'text-slate-600 hover:bg-slate-100'
                             }`}
                         >
-                            Chưa đọc ({items.filter(i => !i.isRead).length})
+                            {t('Chưa đọc')} ({items.filter(i => !i.isRead).length})
                         </button>
                         <button
                             type="button"
@@ -285,7 +288,7 @@ export default function AdminNotificationBell({ userRole, onSelectMenu }: AdminN
                                     : 'text-slate-600 hover:bg-slate-100'
                             }`}
                         >
-                            Khẩn cấp ({urgentCount})
+                            {t('Khẩn cấp')} ({urgentCount})
                         </button>
                     </div>
 
@@ -304,13 +307,13 @@ export default function AdminNotificationBell({ userRole, onSelectMenu }: AdminN
                                 </div>
                                 <p className="text-xs font-bold text-slate-800">
                                     {filter === 'unread'
-                                        ? 'Không có thông báo chưa đọc'
+                                        ? t('Không có thông báo chưa đọc')
                                         : filter === 'urgent'
-                                            ? 'Không có cảnh báo khẩn cấp'
-                                            : 'Chưa có thông báo vận hành'}
+                                            ? t('Không có cảnh báo khẩn cấp')
+                                            : t('Chưa có thông báo vận hành')}
                                 </p>
                                 <p className="text-[11px] text-slate-500 mt-1">
-                                    Sự cố, thiết bị IoT, tủ bảo trì, hành lý 72h và phiếu chờ duyệt sẽ hiển thị tại đây.
+                                    {t('Sự cố, thiết bị IoT, tủ bảo trì, hành lý 72h và phiếu chờ duyệt sẽ hiển thị tại đây.')}
                                 </p>
                             </div>
                         ) : (
@@ -334,7 +337,7 @@ export default function AdminNotificationBell({ userRole, onSelectMenu }: AdminN
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center justify-between gap-2 mb-0.5">
                                                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                                    {style.category}
+                                                    {t(style.category)}
                                                 </span>
                                                 {!item.isRead && (
                                                     <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0" />
@@ -348,7 +351,7 @@ export default function AdminNotificationBell({ userRole, onSelectMenu }: AdminN
                                             </p>
                                             <div className="flex items-center gap-1 mt-1 text-[10px] text-slate-400 font-medium">
                                                 <Clock className="w-2.5 h-2.5" />
-                                                <span>{formatRelativeTime(item.createdAt)}</span>
+                                                <span>{formatRelativeTime(item.createdAt, lang, t)}</span>
                                             </div>
                                         </div>
                                     </button>

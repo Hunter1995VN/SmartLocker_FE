@@ -38,6 +38,7 @@ import abandonedPropertyService, {
 } from '../../../api/abandonedPropertyService';
 import { StatusBadge, DetailRow, overdueDisplay, disposalLabel } from './AbandonedPropertyHelpers';
 import ModalOverlay from '../../ui/ModalOverlay';
+import { useT } from '../../../i18n';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -52,6 +53,7 @@ type ReviewPhase = 'review' | 'approve_form' | 'submitting' | 'success' | 'error
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function AdminReviewDialog({ record, onApproved, onClose }: AdminReviewDialogProps) {
+    const t = useT();
     const [phase, setPhase] = useState<ReviewPhase>('review');
     const [selectedAction, setSelectedAction] = useState<
         'STORED_IN_WAREHOUSE' | 'LIQUIDATED' | 'RETURNED_TO_OWNER'
@@ -94,13 +96,13 @@ export default function AdminReviewDialog({ record, onApproved, onClose }: Admin
                 });
             } else {
                 setPhase('error');
-                setApiError(res.message ?? 'Không thể phê duyệt. Vui lòng thử lại.');
+                setApiError(res.message ? t(res.message) : t('Không thể phê duyệt. Vui lòng thử lại.'));
             }
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string; success?: boolean } } };
             setPhase('error');
             setApiError(
-                axiosErr.response?.data?.message ?? 'Lỗi kết nối. Vui lòng thử lại.'
+                axiosErr.response?.data?.message ? t(axiosErr.response.data.message) : t('Lỗi kết nối. Vui lòng thử lại.')
             );
         }
     };
@@ -121,7 +123,7 @@ export default function AdminReviewDialog({ record, onApproved, onClose }: Admin
                             <StatusBadge status={record.status} />
                         </div>
                         <p className="text-xs text-slate-500 mt-0.5">
-                            Admin Review — Nguyên tắc 4 mắt
+                            {t('Admin Review — Nguyên tắc 4 mắt')}
                         </p>
                     </div>
                     <button
@@ -140,9 +142,9 @@ export default function AdminReviewDialog({ record, onApproved, onClose }: Admin
                         <div className="flex items-start gap-2.5 p-4 rounded-xl bg-emerald-50 border border-emerald-200/80 text-sm text-emerald-800">
                             <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 text-emerald-600" />
                             <div>
-                                <p className="font-extrabold">Đã phê duyệt thành công!</p>
+                                <p className="font-extrabold">{t('Đã phê duyệt thành công!')}</p>
                                 <p className="mt-0.5 text-xs">
-                                    Hành động xử lý: <strong>{disposalLabel(selectedAction)}</strong>
+                                    {t('Hành động xử lý:')} <strong>{t(disposalLabel(selectedAction))}</strong>
                                 </p>
                             </div>
                         </div>
@@ -153,14 +155,14 @@ export default function AdminReviewDialog({ record, onApproved, onClose }: Admin
                         <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-rose-50 border border-rose-200/80 text-xs text-rose-800">
                             <XCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
                             <div>
-                                <p className="font-bold">Phê duyệt thất bại</p>
+                                <p className="font-bold">{t('Phê duyệt thất bại')}</p>
                                 <p className="mt-0.5">{apiError}</p>
                                 <button
                                     type="button"
                                     onClick={handleCancelApprove}
                                     className="mt-1.5 font-bold text-rose-700 hover:underline cursor-pointer"
                                 >
-                                    Thử lại
+                                    {t('Thử lại')}
                                 </button>
                             </div>
                         </div>
@@ -168,22 +170,22 @@ export default function AdminReviewDialog({ record, onApproved, onClose }: Admin
 
                     {/* Record detail */}
                     <section>
-                        <SectionTitle icon={Package} title="Thông tin biên bản" />
+                        <SectionTitle icon={Package} title={t('Thông tin biên bản')} />
                         <div className="mt-2">
-                            <DetailRow label="Mã biên bản" value={record.recordCode} mono />
-                            <DetailRow label="Trạm" value={record.stationName} accent />
-                            <DetailRow label="Tủ (Locker)" value={record.lockerCode} mono />
-                            <DetailRow label="Đơn đặt chỗ" value={`#${record.bookingCode}`} mono />
+                            <DetailRow label={t('Mã biên bản')} value={record.recordCode} mono />
+                            <DetailRow label={t('Trạm')} value={record.stationName} accent />
+                            <DetailRow label={t('Tủ (Locker)')} value={record.lockerCode} mono />
+                            <DetailRow label={t('Đơn đặt chỗ')} value={`#${record.bookingCode}`} mono />
                             <DetailRow
-                                label="Quá hạn"
-                                value={overdueDisplay(record.overdueHours)}
+                                label={t('Quá hạn')}
+                                value={overdueDisplay(record.overdueHours, t)}
                             />
-                            <DetailRow label="Staff lập" value={record.staffWitnessName} />
+                            <DetailRow label={t('Staff lập')} value={record.staffWitnessName} />
                         </div>
                     </section>
 
                     <section>
-                        <SectionTitle icon={Package} title="Tài sản tìm thấy" />
+                        <SectionTitle icon={Package} title={t('Tài sản tìm thấy')} />
                         <div className="mt-2 p-3 bg-slate-50 rounded-xl border border-slate-100">
                             <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">
                                 {record.itemDescription}
@@ -193,7 +195,7 @@ export default function AdminReviewDialog({ record, onApproved, onClose }: Admin
 
                     {record.notes && (
                         <section>
-                            <SectionTitle icon={Clock} title="Ghi chú" />
+                            <SectionTitle icon={Clock} title={t('Ghi chú')} />
                             <div className="mt-2 p-3 bg-slate-50 rounded-xl border border-slate-100">
                                 <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">
                                     {record.notes}
@@ -207,25 +209,25 @@ export default function AdminReviewDialog({ record, onApproved, onClose }: Admin
                         <SectionTitle icon={ShieldCheck} title="Audit" />
                         <div className="mt-2 space-y-0">
                             <DetailRow
-                                label="Lập biên bản"
+                                label={t('Lập biên bản')}
                                 value={new Date(record.reportedAt).toLocaleString('vi-VN')}
                             />
                             {record.approvedAt && (
                                 <DetailRow
-                                    label="Duyệt lúc"
+                                    label={t('Duyệt lúc')}
                                     value={new Date(record.approvedAt).toLocaleString('vi-VN')}
                                 />
                             )}
                             {record.adminApprovalName && (
                                 <DetailRow
-                                    label="Admin duyệt"
+                                    label={t('Admin duyệt')}
                                     value={record.adminApprovalName}
                                 />
                             )}
                             {record.disposalAction && (
                                 <DetailRow
-                                    label="Hành động"
-                                    value={disposalLabel(record.disposalAction)}
+                                    label={t('Hành động')}
+                                    value={t(disposalLabel(record.disposalAction))}
                                 />
                             )}
                         </div>
@@ -235,7 +237,7 @@ export default function AdminReviewDialog({ record, onApproved, onClose }: Admin
                     {(phase === 'approve_form' || phase === 'submitting') && canApprove && (
                         <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-3">
                             <p className="text-xs font-extrabold text-emerald-800">
-                                Phê duyệt biên bản — Chọn hành động xử lý
+                                {t('Phê duyệt biên bản — Chọn hành động xử lý')}
                             </p>
 
                             {/* Action select */}
@@ -258,7 +260,7 @@ export default function AdminReviewDialog({ record, onApproved, onClose }: Admin
                                             className="accent-emerald-600"
                                         />
                                         <span className="text-sm font-semibold text-slate-800">
-                                            {opt.label}
+                                            {t(opt.label)}
                                         </span>
                                     </label>
                                 ))}
@@ -267,15 +269,15 @@ export default function AdminReviewDialog({ record, onApproved, onClose }: Admin
                             {/* Approval notes */}
                             <div>
                                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                                    Ghi chú phê duyệt
-                                    <span className="text-slate-500 font-normal ml-1">(không bắt buộc)</span>
+                                    {t('Ghi chú phê duyệt')}
+                                    <span className="text-slate-500 font-normal ml-1">{t('(không bắt buộc)')}</span>
                                 </label>
                                 <textarea
                                     value={approvalNotes}
                                     onChange={(e) => setApprovalNotes(e.target.value)}
                                     disabled={phase === 'submitting'}
                                     rows={2}
-                                    placeholder="VD: Đã xác nhận trực tiếp với nhân viên trạm..."
+                                    placeholder={t('VD: Đã xác nhận trực tiếp với nhân viên trạm...')}
                                     className="w-full px-3 py-2.5 text-xs rounded-xl border border-emerald-200 bg-white resize-none focus:outline-none focus:ring-2 focus:ring-emerald-500/30 disabled:opacity-50 transition"
                                 />
                             </div>
@@ -283,7 +285,7 @@ export default function AdminReviewDialog({ record, onApproved, onClose }: Admin
                             {/* Four-eyes reminder */}
                             <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200/80 text-xs text-amber-800">
                                 <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-500" />
-                                <p>Thao tác này sẽ ghi vào Audit Log hệ thống (Nguyên tắc 4 mắt).</p>
+                                <p>{t('Thao tác này sẽ ghi vào Audit Log hệ thống (Nguyên tắc 4 mắt).')}</p>
                             </div>
                         </div>
                     )}
@@ -298,7 +300,7 @@ export default function AdminReviewDialog({ record, onApproved, onClose }: Admin
                             className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md shadow-emerald-500/25 transition cursor-pointer"
                         >
                             <CheckCircle2 className="w-4 h-4" />
-                            Phê duyệt biên bản (Mắt 2)
+                            {t('Phê duyệt biên bản (Mắt 2)')}
                         </button>
                     )}
 
@@ -309,7 +311,7 @@ export default function AdminReviewDialog({ record, onApproved, onClose }: Admin
                                 onClick={handleCancelApprove}
                                 className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition cursor-pointer"
                             >
-                                Hủy
+                                {t('Hủy')}
                             </button>
                             <button
                                 type="button"
@@ -317,7 +319,7 @@ export default function AdminReviewDialog({ record, onApproved, onClose }: Admin
                                 className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition cursor-pointer"
                             >
                                 <CheckCircle2 className="w-4 h-4" />
-                                Xác nhận duyệt
+                                {t('Xác nhận duyệt')}
                             </button>
                         </div>
                     )}
@@ -325,7 +327,7 @@ export default function AdminReviewDialog({ record, onApproved, onClose }: Admin
                     {phase === 'submitting' && (
                         <div className="flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-100 text-emerald-800 text-sm font-semibold">
                             <span className="w-4 h-4 border-2 border-emerald-400/50 border-t-emerald-600 rounded-full animate-spin" />
-                            Đang gửi phê duyệt...
+                            {t('Đang gửi phê duyệt...')}
                         </div>
                     )}
 
@@ -335,7 +337,7 @@ export default function AdminReviewDialog({ record, onApproved, onClose }: Admin
                             onClick={onClose}
                             className="w-full py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition cursor-pointer"
                         >
-                            Đóng
+                            {t('Đóng')}
                         </button>
                     )}
 
@@ -345,7 +347,7 @@ export default function AdminReviewDialog({ record, onApproved, onClose }: Admin
                             onClick={onClose}
                             className="w-full py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition cursor-pointer"
                         >
-                            Đóng
+                            {t('Đóng')}
                         </button>
                     )}
                 </div>

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { UserAdminListItemDto } from '../../../api/adminUserService';
 import ModalOverlay from '../../ui/ModalOverlay';
+import { useT } from '../../../i18n';
 
 interface ResetStaffPasswordModalProps {
     isOpen: boolean;
@@ -40,6 +41,7 @@ export default function ResetStaffPasswordModal({
     onConfirm,
     isSubmitting,
 }: ResetStaffPasswordModalProps) {
+    const t = useT();
     const [newPassword, setNewPassword] = useState('');
     const [reason, setReason] = useState('');
     const [showPassword, setShowPassword] = useState(true);
@@ -60,7 +62,7 @@ export default function ResetStaffPasswordModal({
     const handleCopy = async () => {
         try {
             await navigator.clipboard.writeText(
-                `Tài khoản: ${user.email}\nMật khẩu mới: ${newPassword}`
+                t('Tài khoản: {email}\nMật khẩu mới: {password}', { email: user.email, password: newPassword })
             );
             setCopied(true);
             setTimeout(() => setCopied(false), 2500);
@@ -72,7 +74,7 @@ export default function ResetStaffPasswordModal({
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (newPassword.trim().length < 6) {
-            setError('Mật khẩu mới phải có ít nhất 6 ký tự.');
+            setError(t('Mật khẩu mới phải có ít nhất 6 ký tự.'));
             return;
         }
         setError(null);
@@ -90,7 +92,7 @@ export default function ResetStaffPasswordModal({
                         </div>
                         <div>
                             <h3 className="text-sm font-extrabold text-slate-900">
-                                Cấp Lại Mật Khẩu Nhân Sự Nội Bộ
+                                {t('Cấp Lại Mật Khẩu Nhân Sự Nội Bộ')}
                             </h3>
                             <p className="text-xs text-slate-500 truncate max-w-[260px]">
                                 {user.fullName} ({user.email})
@@ -118,14 +120,14 @@ export default function ResetStaffPasswordModal({
                     <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 text-xs text-amber-900 flex items-start gap-2.5">
                         <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                         <span>
-                            Mật khẩu cũ của nhân sự <strong>{user.fullName}</strong> sẽ bị thu hồi ngay lập tức và sự kiện này được ghi vết vào <strong>Nhật ký kiểm tra</strong>.
+                            {t('Mật khẩu cũ của nhân sự')} <strong>{user.fullName}</strong> {t('sẽ bị thu hồi ngay lập tức và sự kiện này được ghi vết vào')} <strong>{t('Nhật ký kiểm tra')}</strong>.
                         </span>
                     </div>
 
                     <div className="space-y-2">
                         <div className="flex items-center justify-between">
                             <label className="text-xs font-bold text-slate-700">
-                                Mật khẩu cấp mới <span className="text-rose-500">*</span>
+                                {t('Mật khẩu cấp mới')} <span className="text-rose-500">*</span>
                             </label>
                             <div className="flex items-center gap-1.5">
                                 <button
@@ -135,7 +137,7 @@ export default function ResetStaffPasswordModal({
                                     className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
                                 >
                                     <RefreshCw className="w-3 h-3" />
-                                    <span>Sinh ngẫu nhiên</span>
+                                    <span>{t('Sinh ngẫu nhiên')}</span>
                                 </button>
                                 <button
                                     type="button"
@@ -145,12 +147,12 @@ export default function ResetStaffPasswordModal({
                                     {copied ? (
                                         <>
                                             <Check className="w-3 h-3 text-emerald-600" />
-                                            <span className="text-emerald-700">Đã copy</span>
+                                            <span className="text-emerald-700">{t('Đã copy')}</span>
                                         </>
                                     ) : (
                                         <>
                                             <Copy className="w-3 h-3" />
-                                            <span>Copy</span>
+                                            <span>{t('Copy')}</span>
                                         </>
                                     )}
                                 </button>
@@ -164,7 +166,7 @@ export default function ResetStaffPasswordModal({
                                 onChange={(e) => setNewPassword(e.target.value)}
                                 disabled={isSubmitting}
                                 className="w-full pl-3.5 pr-10 py-2.5 text-xs font-mono font-bold bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-amber-500/25 text-slate-800"
-                                placeholder="Tối thiểu 6 ký tự..."
+                                placeholder={t('Tối thiểu 6 ký tự...')}
                             />
                             <button
                                 type="button"
@@ -182,14 +184,14 @@ export default function ResetStaffPasswordModal({
 
                     <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1">
-                            Lý do cấp lại mật khẩu (lưu vào Audit Log)
+                            {t('Lý do cấp lại mật khẩu (lưu vào Audit Log)')}
                         </label>
                         <input
                             type="text"
                             value={reason}
                             onChange={(e) => setReason(e.target.value)}
                             disabled={isSubmitting}
-                            placeholder="VD: Nhân viên quên mật khẩu / Luân chuyển ca trực..."
+                            placeholder={t('VD: Nhân viên quên mật khẩu / Luân chuyển ca trực...')}
                             className="w-full px-3.5 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 text-slate-700"
                         />
                     </div>
@@ -201,7 +203,7 @@ export default function ResetStaffPasswordModal({
                             disabled={isSubmitting}
                             className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
                         >
-                            Hủy
+                            {t('Hủy')}
                         </button>
                         <button
                             type="submit"
@@ -209,7 +211,7 @@ export default function ResetStaffPasswordModal({
                             className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 shadow-xs transition cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
                         >
                             <KeyRound className="w-3.5 h-3.5" />
-                            <span>{isSubmitting ? 'Đang cập nhật...' : 'Xác nhận đặt lại mật khẩu'}</span>
+                            <span>{isSubmitting ? t('Đang cập nhật...') : t('Xác nhận đặt lại mật khẩu')}</span>
                         </button>
                     </div>
                 </form>

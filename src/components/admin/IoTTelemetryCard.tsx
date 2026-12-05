@@ -3,6 +3,7 @@
  * Thẻ giám sát kết nối thiết bị IoT Clean UI: vòng tròn tỷ lệ online & thông số kết nối gọn gàng.
  */
 import { Cpu, CheckCircle2, Wifi, WifiOff, ArrowUpRight } from 'lucide-react';
+import { useT } from '../../i18n';
 
 interface IoTTelemetryCardProps {
     offlineDevicesCount: number;
@@ -15,6 +16,7 @@ export default function IoTTelemetryCard({
     totalStations,
     isLoading,
 }: IoTTelemetryCardProps) {
+    const t = useT();
     const totalDevices = Math.max(totalStations, 0);
     const onlineDevices = Math.max(0, totalDevices - offlineDevicesCount);
     const uptimeRate =
@@ -38,8 +40,8 @@ export default function IoTTelemetryCard({
                         <Cpu className="w-4 h-4" />
                     </span>
                     <div>
-                        <h2 className="text-sm font-bold text-slate-900 tracking-tight">Giám sát thiết bị IoT</h2>
-                        <p className="text-xs text-slate-500">Kết nối ESP32 &amp; cảm biến cửa</p>
+                        <h2 className="text-sm font-bold text-slate-900 tracking-tight">{t('Giám sát thiết bị IoT')}</h2>
+                        <p className="text-xs text-slate-500">{t('Kết nối ESP32 & cảm biến cửa')}</p>
                     </div>
                 </div>
                 <span
@@ -50,14 +52,14 @@ export default function IoTTelemetryCard({
                     }`}
                 >
                     <span className={`w-1.5 h-1.5 rounded-full ${isHealthy ? 'bg-emerald-500' : 'bg-rose-500 animate-pulse'}`} />
-                    {isHealthy ? 'Ổn định' : 'Cảnh báo'}
+                    {isHealthy ? t('Ổn định') : t('Cảnh báo')}
                 </span>
             </div>
 
             {isLoading ? (
                 <div className="py-12 flex flex-col items-center justify-center space-y-2">
                     <div className="w-7 h-7 rounded-full border-2 border-blue-500/20 border-t-blue-500 animate-spin" />
-                    <p className="text-xs text-slate-500">Đang kiểm tra kết nối thiết bị...</p>
+                    <p className="text-xs text-slate-500">{t('Đang kiểm tra kết nối thiết bị...')}</p>
                 </div>
             ) : (
                 <div className="my-5 flex flex-col items-center gap-5">
@@ -92,7 +94,7 @@ export default function IoTTelemetryCard({
                                 {uptimeRate}%
                             </span>
                             <span className="text-[11px] font-semibold text-slate-500 mt-1">
-                                Tỷ lệ trực tuyến
+                                {t('Tỷ lệ trực tuyến')}
                             </span>
                         </div>
                     </div>
@@ -102,11 +104,11 @@ export default function IoTTelemetryCard({
                         <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/70">
                             <div className="flex items-center gap-1.5 text-emerald-700 font-semibold">
                                 <Wifi className="w-3.5 h-3.5 shrink-0" />
-                                <span>Đang kết nối</span>
+                                <span>{t('Đang kết nối')}</span>
                             </div>
                             <p className="text-xl font-extrabold text-slate-900 tabular-nums mt-1.5">
                                 {onlineDevices}
-                                <span className="text-xs font-medium text-slate-500 ml-1">trạm</span>
+                                <span className="text-xs font-medium text-slate-500 ml-1">{t('trạm')}</span>
                             </p>
                         </div>
 
@@ -123,7 +125,7 @@ export default function IoTTelemetryCard({
                                 }`}
                             >
                                 <WifiOff className="w-3.5 h-3.5 shrink-0" />
-                                <span>Mất kết nối</span>
+                                <span>{t('Mất kết nối')}</span>
                             </div>
                             <p
                                 className={`text-xl font-extrabold tabular-nums mt-1.5 ${
@@ -131,7 +133,7 @@ export default function IoTTelemetryCard({
                                 }`}
                             >
                                 {offlineDevicesCount}
-                                <span className="text-xs font-medium text-slate-500 ml-1">trạm</span>
+                                <span className="text-xs font-medium text-slate-500 ml-1">{t('trạm')}</span>
                             </p>
                         </div>
                     </div>
@@ -142,10 +144,10 @@ export default function IoTTelemetryCard({
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                 <span className="inline-flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                    <span>Giao thức MQTT thời gian thực</span>
+                    <span>{t('Giao thức MQTT thời gian thực')}</span>
                 </span>
                 <span className="inline-flex items-center gap-0.5 font-semibold text-blue-600">
-                    <span>Chi tiết</span>
+                    <span>{t('Chi tiết')}</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                 </span>
             </div>

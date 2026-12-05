@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { ShieldAlert, CheckCircle2, MapPin, Wrench, Search, RotateCcw, ArrowUpRight } from 'lucide-react';
 import type { IncidentDto } from '../../api/adminDashboardService';
 import Pagination, { usePagination } from './Pagination';
+import { useLanguage, useT } from '../../i18n';
 
 interface CriticalTriageCardProps {
     incidents: IncidentDto[];
@@ -24,6 +25,9 @@ export default function CriticalTriageCard({
     isLoading,
     onNavigateIncidents,
 }: CriticalTriageCardProps) {
+    const t = useT();
+    const { lang } = useLanguage();
+    const numLocale = lang === 'EN' ? 'en-US' : 'vi-VN';
     const [searchQuery, setSearchQuery] = useState('');
     const [severityFilter, setSeverityFilter] = useState<TriageSeverityFilter>('ALL');
 
@@ -65,9 +69,9 @@ export default function CriticalTriageCard({
                             <ShieldAlert className="w-4 h-4" />
                         </span>
                         <div>
-                            <h2 className="text-sm font-bold text-slate-900 tracking-tight">Sự cố nghiêm trọng thời gian thực</h2>
+                            <h2 className="text-sm font-bold text-slate-900 tracking-tight">{t('Sự cố nghiêm trọng thời gian thực')}</h2>
                             <p className="text-xs text-slate-500">
-                                Giám sát lỗi phần cứng, kẹt khóa điện tử &amp; bảo trì
+                                {t('Giám sát lỗi phần cứng, kẹt khóa điện tử & bảo trì')}
                             </p>
                         </div>
                     </div>
@@ -85,7 +89,7 @@ export default function CriticalTriageCard({
                                     : 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
                             }`}
                         >
-                            {hasActiveFilter ? `${filteredIncidents.length}/${incidents.length}` : `${incidents.length} Active`}
+                            {hasActiveFilter ? `${filteredIncidents.length}/${incidents.length}` : `${incidents.length} ${t('đang mở')}`}
                         </span>
                     </div>
                 </div>
@@ -98,8 +102,8 @@ export default function CriticalTriageCard({
                                 type="text"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Lọc theo trạm, ô tủ, loại sự cố..."
-                                aria-label="Tìm kiếm sự cố trên bảng điều khiển"
+                                placeholder={t('Lọc theo trạm, ô tủ, loại sự cố...')}
+                                aria-label={t('Tìm kiếm sự cố trên bảng điều khiển')}
                                 className="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                             />
                         </div>
@@ -129,14 +133,14 @@ export default function CriticalTriageCard({
                                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                                     }`}
                                 >
-                                    {opt.label}
+                                    {t(opt.label)}
                                 </button>
                             ))}
                             {hasActiveFilter && (
                                 <button
                                     type="button"
                                     onClick={resetFilters}
-                                    title="Xóa bộ lọc"
+                                    title={t('Xóa bộ lọc')}
                                     className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
                                 >
                                     <RotateCcw className="w-3 h-3" />
@@ -150,7 +154,7 @@ export default function CriticalTriageCard({
             {isLoading ? (
                 <div className="flex-1 py-12 flex flex-col items-center justify-center space-y-2">
                     <div className="w-7 h-7 rounded-full border-2 border-rose-500/20 border-t-rose-500 animate-spin" />
-                    <p className="text-xs text-slate-500">Đang quét danh sách sự cố...</p>
+                    <p className="text-xs text-slate-500">{t('Đang quét danh sách sự cố...')}</p>
                 </div>
             ) : incidents.length === 0 ? (
                 <div className="flex-1 flex flex-col justify-center gap-3 my-4">
@@ -159,9 +163,9 @@ export default function CriticalTriageCard({
                             <CheckCircle2 className="w-5 h-5" />
                         </span>
                         <div className="min-w-0">
-                            <p className="text-xs font-bold text-emerald-800">Không ghi nhận sự cố hoạt động</p>
+                            <p className="text-xs font-bold text-emerald-800">{t('Không ghi nhận sự cố hoạt động')}</p>
                             <p className="text-xs text-emerald-700/90 mt-0.5">
-                                Tất cả thiết bị phần cứng và khóa điện tử đang vận hành ổn định.
+                                {t('Tất cả thiết bị phần cứng và khóa điện tử đang vận hành ổn định.')}
                             </p>
                         </div>
                     </div>
@@ -173,10 +177,10 @@ export default function CriticalTriageCard({
                             </span>
                             <div className="min-w-0">
                                 <p className="text-xs font-bold text-amber-900">
-                                    {maintenanceLockers.toLocaleString('vi-VN')} ô tủ đang tạm bảo dưỡng
+                                    {t('{count} ô tủ đang tạm bảo dưỡng', { count: maintenanceLockers.toLocaleString(numLocale) })}
                                 </p>
                                 <p className="text-xs text-amber-700 mt-0.5">
-                                    Đang được cách ly khỏi luồng đặt chỗ để kỹ thuật viên kiểm tra.
+                                    {t('Đang được cách ly khỏi luồng đặt chỗ để kỹ thuật viên kiểm tra.')}
                                 </p>
                             </div>
                         </div>
@@ -184,14 +188,14 @@ export default function CriticalTriageCard({
                 </div>
             ) : filteredIncidents.length === 0 ? (
                 <div className="my-6 p-5 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2">
-                    <p className="text-xs font-semibold text-slate-600">Không có sự cố khớp bộ lọc hiện tại.</p>
+                    <p className="text-xs font-semibold text-slate-600">{t('Không có sự cố khớp bộ lọc hiện tại.')}</p>
                     <button
                         type="button"
                         onClick={resetFilters}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold transition cursor-pointer"
                     >
                         <RotateCcw className="w-3 h-3" />
-                        Xóa lọc
+                        {t('Xóa lọc')}
                     </button>
                 </div>
             ) : (
@@ -220,19 +224,19 @@ export default function CriticalTriageCard({
                                         >
                                             {item.severity || 'ELEVATED'}
                                         </span>
-                                        <span className="font-bold text-slate-800">{item.type || 'Lỗi ô tủ'}</span>
+                                        <span className="font-bold text-slate-800">{item.type || t('Lỗi ô tủ')}</span>
                                         <span className="text-xs text-slate-500 font-mono">
                                             {item.lockerCode ? `Bay: ${item.lockerCode}` : ''}
                                         </span>
                                     </div>
                                     <span className="text-xs text-slate-500 font-mono">
-                                        {item.createdAt ? new Date(item.createdAt).toLocaleTimeString('vi-VN') : ''}
+                                        {item.createdAt ? new Date(item.createdAt).toLocaleTimeString(numLocale) : ''}
                                     </span>
                                 </div>
 
                                 <div className="flex items-center gap-2 text-slate-500 text-xs">
                                     <MapPin className="w-3 h-3 text-slate-500 shrink-0" />
-                                    <span className="truncate">{item.stationName || 'Trạm SmartLocker'}</span>
+                                    <span className="truncate">{item.stationName || t('Trạm SmartLocker')}</span>
                                 </div>
 
                                 {item.description && (
@@ -252,18 +256,18 @@ export default function CriticalTriageCard({
 
             {/* Footer Notice */}
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs text-slate-500">
-                <span>Cứu hộ từ xa sẵn sàng · Phân loại v2.1</span>
+                <span>{t('Cứu hộ từ xa sẵn sàng · Phân loại v2.1')}</span>
                 {onNavigateIncidents ? (
                     <button
                         type="button"
                         onClick={onNavigateIncidents}
                         className="inline-flex items-center gap-0.5 font-semibold text-blue-600 hover:underline cursor-pointer shrink-0"
                     >
-                        <span>Incident Center</span>
+                        <span>{t('Trung tâm sự cố')}</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
                     </button>
                 ) : (
-                    <span className="text-xs font-semibold text-blue-600 shrink-0">Incident Center</span>
+                    <span className="text-xs font-semibold text-blue-600 shrink-0">{t('Trung tâm sự cố')}</span>
                 )}
             </div>
         </div>
