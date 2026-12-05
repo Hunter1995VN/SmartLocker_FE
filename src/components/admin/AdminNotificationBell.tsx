@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
     AlertTriangle,
     Bell,
@@ -17,7 +17,8 @@ import {
     Wrench,
     type LucideIcon,
 } from 'lucide-react';
-import notificationService, { type NotificationItem } from '../../api/notificationService';
+import { type NotificationItem } from '../../api/notificationService';
+import { useNotificationFeed } from '../../hooks/useNotificationFeed';
 import type { AdminMenuKey } from './AdminSidebar';
 
 interface AdminNotificationBellProps {
@@ -53,6 +54,8 @@ const URGENT_TYPES = new Set([
     'ADMIN_LOST_ITEM',
     'ADMIN_MAINTENANCE',
     'ADMIN_OVERDUE_DEBT',
+    'INCIDENT_ALERT',
+    'OVERDUE_ALERT',
 ]);
 
 interface NotificationStyle {
@@ -66,6 +69,11 @@ const STYLE_MAP: Record<string, NotificationStyle> = {
         icon: ShieldAlert,
         badgeClass: 'bg-rose-50 text-rose-600 border-rose-200',
         category: 'Sự cố an ninh',
+    },
+    INCIDENT_ALERT: {
+        icon: ShieldAlert,
+        badgeClass: 'bg-rose-50 text-rose-600 border-rose-200',
+        category: 'Cảnh báo vận hành',
     },
     ADMIN_DEVICE_OFFLINE: {
         icon: Cpu,
@@ -98,6 +106,11 @@ const STYLE_MAP: Record<string, NotificationStyle> = {
         category: 'Đánh giá',
     },
     ADMIN_OVERDUE_BOOKING: {
+        icon: AlertTriangle,
+        badgeClass: 'bg-amber-50 text-amber-600 border-amber-200',
+        category: 'Đơn quá hạn',
+    },
+    OVERDUE_ALERT: {
         icon: AlertTriangle,
         badgeClass: 'bg-amber-50 text-amber-600 border-amber-200',
         category: 'Đơn quá hạn',
@@ -142,120 +155,33 @@ function parseMenuTarget(deepLink: string | null | undefined, isAdmin: boolean):
 
 export default function AdminNotificationBell({ userRole, onSelectMenu }: AdminNotificationBellProps) {
     const isAdmin = userRole.trim().toLowerCase() === 'admin';
-    const [open, setOpen] = useState(false);
     const [filter, setFilter] = useState<'all' | 'unread' | 'urgent'>('all');
-    const [items, setItems] = useState<NotificationItem[]>([]);
-    const [unreadCount, setUnreadCount] = useState<number>(() => {
-        try {
-            return Number(sessionStorage.getItem('smartlocker_admin_unread_count') || '0') || 0;
-        } catch {
-            return 0;
-        }
+    const {
+        open,
+        items,
+        unreadCount,
+        loading,
+        refreshing,
+        containerRef,
+        closeDropdown,
+        handleToggleOpen,
+        handleManualRefresh,
+        markItemRead,
+        handleMarkAllRead,
+    } = useNotificationFeed({
+        channel: 'ops',
+        lang: 'VI',
+        storageKey: 'smartlocker_admin_unread_count',
+        initialLoading: true,
     });
-    const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
-    const containerRef = useRef<HTMLDivElement>(null);
-
-    const updateUnreadCount = useCallback((next: number | ((prev: number) => number)) => {
-        setUnreadCount(prev => {
-            const resolved = typeof next === 'function' ? next(prev) : next;
-            try {
-                sessionStorage.setItem('smartlocker_admin_unread_count', String(resolved));
-            } catch {
-                // Ignore storage errors
-            }
-            return resolved;
-        });
-    }, []);
-
-    const loadNotifications = useCallback(async (silent = false) => {
-        if (!silent) setLoading(true);
-        try {
-            const feed = await notificationService.getNotifications('VI');
-            setItems(feed.items);
-            updateUnreadCount(feed.unreadCount);
-        } catch {
-            // Keep previous feed on transient network errors
-        } finally {
-            if (!silent) setLoading(false);
-        }
-    }, [updateUnreadCount]);
-
-    useEffect(() => {
-        let cancelled = false;
-        const init = async () => {
-            try {
-                const feed = await notificationService.getNotifications('VI');
-                if (cancelled) return;
-                setItems(feed.items);
-                updateUnreadCount(feed.unreadCount);
-            } catch {
-                // Keep previous feed on transient network errors
-            } finally {
-                if (!cancelled) setLoading(false);
-            }
-        };
-        void init();
-        const timer = window.setInterval(() => void loadNotifications(true), 15000);
-        const onRefresh = () => void loadNotifications(true);
-        window.addEventListener('focus', onRefresh);
-        window.addEventListener('smartlocker:notifications-refresh', onRefresh);
-        return () => {
-            cancelled = true;
-            window.clearInterval(timer);
-            window.removeEventListener('focus', onRefresh);
-            window.removeEventListener('smartlocker:notifications-refresh', onRefresh);
-        };
-    }, [loadNotifications, updateUnreadCount]);
-
-    useEffect(() => {
-        if (!open) return;
-        const onClickOutside = (e: MouseEvent) => {
-            if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-                setOpen(false);
-            }
-        };
-        document.addEventListener('mousedown', onClickOutside);
-        return () => document.removeEventListener('mousedown', onClickOutside);
-    }, [open]);
-
-    const handleToggleOpen = () => {
-        const nextOpen = !open;
-        setOpen(nextOpen);
-        if (nextOpen) {
-            void loadNotifications(true);
-        }
-    };
-
-    const handleManualRefresh = async () => {
-        if (refreshing) return;
-        setRefreshing(true);
-        await loadNotifications(true);
-        setRefreshing(false);
-    };
 
     const handleItemClick = (item: NotificationItem) => {
-        if (!item.isRead) {
-            setItems(prev => prev.map(x => (x.id === item.id ? { ...x, isRead: true } : x)));
-            updateUnreadCount(c => Math.max(0, c - 1));
-            notificationService.markAsRead(item.id).catch(() => {});
-        }
-        setOpen(false);
+        markItemRead(item);
+        closeDropdown();
 
         const targetMenu = parseMenuTarget(item.deepLink, isAdmin);
         if (targetMenu) {
             onSelectMenu(targetMenu);
-        }
-    };
-
-    const handleMarkAllRead = async () => {
-        if (unreadCount === 0) return;
-        setItems(prev => prev.map(x => ({ ...x, isRead: true })));
-        updateUnreadCount(0);
-        try {
-            await notificationService.markAllAsRead();
-        } catch {
-            void loadNotifications(true);
         }
     };
 
@@ -270,7 +196,7 @@ export default function AdminNotificationBell({ userRole, onSelectMenu }: AdminN
         <div className="relative" ref={containerRef}>
             <button
                 type="button"
-                onClick={handleToggleOpen}
+                onClick={() => void handleToggleOpen()}
                 aria-label="Thông báo vận hành"
                 aria-expanded={open}
                 title="Thông báo vận hành"
