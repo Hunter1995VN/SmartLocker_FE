@@ -16,6 +16,7 @@ interface StationRatingSummaryProps {
   externalRefreshSignal?: number;
   selectedStationName?: string;
   onSelectStation?: (stationName: string | null) => void;
+  onStationsLoaded?: (stationNames: string[]) => void;
   onSummaryLoaded?: (summary: { average: number; total: number; stationCount: number }) => void;
   onRefreshingChange?: (refreshing: boolean) => void;
 }
@@ -33,6 +34,7 @@ export default function StationRatingSummary({
   externalRefreshSignal = 0,
   selectedStationName,
   onSelectStation,
+  onStationsLoaded,
   onSummaryLoaded,
   onRefreshingChange,
 }: StationRatingSummaryProps) {
@@ -42,12 +44,17 @@ export default function StationRatingSummary({
   const [loading, setLoading] = useState(false);
 
   const onSummaryLoadedRef = useRef(onSummaryLoaded);
+  const onStationsLoadedRef = useRef(onStationsLoaded);
   const onRefreshingChangeRef = useRef(onRefreshingChange);
   const prevRefreshSignalRef = useRef(externalRefreshSignal);
 
   useEffect(() => {
     onSummaryLoadedRef.current = onSummaryLoaded;
   }, [onSummaryLoaded]);
+
+  useEffect(() => {
+    onStationsLoadedRef.current = onStationsLoaded;
+  }, [onStationsLoaded]);
 
   useEffect(() => {
     onRefreshingChangeRef.current = onRefreshingChange;
@@ -99,8 +106,11 @@ export default function StationRatingSummary({
         total,
         stationCount: sorted.length,
       });
+      onStationsLoadedRef.current?.(
+        sorted.map((r) => r.stationName).filter((n): n is string => Boolean(n))
+      );
     }
-  }, [ratings, overall, total, sorted.length]);
+  }, [ratings, overall, total, sorted]);
 
   return (
     <section
