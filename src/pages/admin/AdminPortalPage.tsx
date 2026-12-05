@@ -14,10 +14,8 @@
  * - Tra cứu Nhật ký Truy vết An ninh toàn hệ thống Nhật ký kiểm tra (UC-A08)
  */
 import { Suspense, lazy, useState, useEffect, useCallback } from 'react';
-import { LogOut } from 'lucide-react';
 import type { AuthResponse } from '../../api/authService';
-import ThemeSwitcher from '../../components/ui/ThemeSwitcher';
-import LanguageSwitcher from '../../components/ui/LanguageSwitcher';
+import { PROFILE_UPDATED_EVENT } from '../ProfilePage';
 import { useT } from '../../i18n';
 import BrandLoader from '../../components/ui/BrandLoader';
 import adminDashboardService from '../../api/adminDashboardService';
@@ -27,9 +25,8 @@ import type {
     StationOccupancyItemDto,
     IncidentDto,
 } from '../../api/adminDashboardService';
-import AdminSidebar from '../../components/admin/AdminSidebar';
-import type { AdminMenuKey } from '../../components/admin/AdminSidebar';
-import AdminNotificationBell from '../../components/admin/AdminNotificationBell';
+import AdminHeader from '../../components/admin/AdminHeader';
+import type { AdminMenuKey } from '../../components/admin/AdminHeader';
 import DashboardHeader from '../../components/admin/DashboardHeader';
 import KpiSummaryRow from '../../components/admin/KpiSummaryRow';
 import LockerCompartmentAllocation from '../../components/admin/LockerCompartmentAllocation';
@@ -54,6 +51,7 @@ const FinancialRevenueReportView = lazy(() => import('../../components/admin/fin
 const ManualRefundManagementView = lazy(() => import('../../components/admin/refunds/ManualRefundManagementView'));
 const AdminRefundsManagementView = lazy(() => import('../../components/admin/refunds/AdminRefundsManagementView'));
 const AuditLogView = lazy(() => import('../../components/admin/audit/AuditLogView'));
+const AdminProfileView = lazy(() => import('../../components/admin/profile/AdminProfileView'));
 
 const ADMIN_MENU_STORAGE_KEY = 'smartlocker_admin_menu';
 const VALID_ADMIN_MENUS: ReadonlySet<AdminMenuKey> = new Set<AdminMenuKey>([
@@ -75,6 +73,7 @@ const VALID_ADMIN_MENUS: ReadonlySet<AdminMenuKey> = new Set<AdminMenuKey>([
     'refund-requests',
     'reports',
     'audit',
+    'profile',
 ]);
 
 function resolveInitialAdminMenu(userRole: string): AdminMenuKey {
@@ -104,7 +103,7 @@ interface AdminPortalPageProps {
 export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
     const t = useT();
     // 1. Authentication & Authorization State
-    const [user] = useState<AuthResponse | null>(() => {
+    const [user, setUser] = useState<AuthResponse | null>(() => {
         try {
             const saved = localStorage.getItem('smartlocker_user');
             return saved ? JSON.parse(saved) : null;
@@ -112,6 +111,19 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
             return null;
         }
     });
+
+    useEffect(() => {
+        const handleProfileUpdated = () => {
+            try {
+                const saved = localStorage.getItem('smartlocker_user');
+                if (saved) setUser(JSON.parse(saved));
+            } catch {
+                // Ignore parse error
+            }
+        };
+        window.addEventListener(PROFILE_UPDATED_EVENT, handleProfileUpdated);
+        return () => window.removeEventListener(PROFILE_UPDATED_EVENT, handleProfileUpdated);
+    }, []);
 
     const role = (user?.role || '').trim();
 
@@ -264,49 +276,19 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
     };
 
     return (
-        <div className="min-h-screen bg-slate-50 text-slate-900 flex font-sans select-none antialiased print:bg-white">
-            {/* Left Fixed Navigation Sidebar */}
-            <AdminSidebar
+        <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans select-none antialiased print:bg-white">
+            {/* Unified Top Admin Header (replaces left sidebar) */}
+            <AdminHeader
                 user={user}
                 openIncidentsCount={openIncidentsBadge ?? (stats?.openSecurityIncidents ?? 0)}
                 offlineDevicesCount={stats?.offlineIoTDevices ?? 0}
                 activeMenu={activeMenu}
                 onSelectMenu={setActiveMenu}
+                onLogout={onLogout}
             />
 
-            {/* Right Main Viewport */}
-            <div className="flex-1 flex flex-col min-w-0 min-h-screen relative">
-                {/* Admin / Staff Top Utility Header */}
-                <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 lg:px-7 py-2.5 flex items-center justify-between gap-3 print:hidden">
-                    <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200">
-                            {role.toLowerCase() === 'admin' ? t('QUẢN TRỊ') : t('NHÂN VIÊN')}
-                        </span>
-                        <span className="text-xs font-semibold text-slate-600 truncate">
-                            {t('Cổng Vận hành SmartLocker')}
-                        </span>
-                    </div>
-                    <div className="flex items-center gap-2.5 shrink-0">
-                        <AdminNotificationBell
-                            userRole={role}
-                            onSelectMenu={setActiveMenu}
-                        />
-                        <LanguageSwitcher />
-                        <ThemeSwitcher />
-                        <div className="h-5 w-px bg-slate-200/80 hidden sm:block" aria-hidden="true" />
-                        <button
-                            type="button"
-                            onClick={onLogout}
-                            title={t('Đăng xuất')}
-                            aria-label={t('Đăng xuất')}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200/90 bg-white text-slate-600 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 text-xs font-semibold transition cursor-pointer shrink-0"
-                        >
-                            <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                            <span className="hidden sm:inline">{t('Đăng xuất')}</span>
-                        </button>
-                    </div>
-                </header>
-
+            {/* Full-Width Main Viewport */}
+            <div className="flex-1 flex flex-col min-w-0 relative">
                 {toast && (
                     <div className={`fixed top-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-xl border text-sm font-semibold transition-all duration-200 ${
                         toast.type === 'error'
@@ -319,7 +301,9 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
                 <main className="p-4 sm:p-6 lg:p-7 space-y-5 max-w-7xl w-full mx-auto print:p-0 print:max-w-none">
                   <h1 className="sr-only">{t('Bảng điều khiển quản trị SmartLocker')}</h1>
                   <Suspense fallback={<BrandLoader className="min-h-[calc(100vh-11rem)]" />}>
-                    {activeMenu === 'abandoned' ? (
+                    {activeMenu === 'profile' ? (
+                        <AdminProfileView onShowToast={showToast} />
+                    ) : activeMenu === 'abandoned' ? (
                         <AbandonedPropertyView userRole={role} currentUser={user} />
                     ) : activeMenu === 'incidents' ? (
                         <IncidentsSupportHub
