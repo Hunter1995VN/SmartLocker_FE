@@ -129,7 +129,7 @@ export default function CriticalTriageCard({
                                                 ? 'bg-rose-100 text-rose-800'
                                                 : opt.key === 'MEDIUM'
                                                 ? 'bg-amber-100 text-amber-800'
-                                                : 'bg-slate-800 text-white'
+                                                : 'bg-primary-container text-white'
                                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                                     }`}
                                 >

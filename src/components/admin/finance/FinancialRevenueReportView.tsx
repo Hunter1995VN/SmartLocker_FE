@@ -538,7 +538,7 @@ export default function FinancialRevenueReportView({
                                 onClick={() => setGranularity(g.id)}
                                 className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${
                                     granularity === g.id
-                                        ? 'bg-slate-900 text-white border-slate-900'
+                                        ? 'bg-indigo-600 text-white border-indigo-600'
                                         : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                                 }`}
                             >
@@ -977,7 +977,7 @@ export default function FinancialRevenueReportView({
                                     onClick={() => setChartMode('REVENUE')}
                                     className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                                         chartMode === 'REVENUE'
-                                            ? 'bg-white text-indigo-700 shadow-xs'
+                                            ? 'bg-white dark:bg-slate-700/90 text-indigo-700 dark:text-white shadow-xs'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
@@ -988,7 +988,7 @@ export default function FinancialRevenueReportView({
                                     onClick={() => setChartMode('VOLUME')}
                                     className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                                         chartMode === 'VOLUME'
-                                            ? 'bg-white text-indigo-700 shadow-xs'
+                                            ? 'bg-white dark:bg-slate-700/90 text-indigo-700 dark:text-white shadow-xs'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
@@ -1315,7 +1315,7 @@ export default function FinancialRevenueReportView({
                                         );
                                     }
                                     return (
-                                        <span className="px-3 py-1 rounded-xl bg-slate-900 text-white text-xs font-semibold tabular-nums">
+                                        <span className="px-3 py-1 rounded-xl bg-slate-900 dark:bg-slate-800 border border-slate-700 text-white text-xs font-semibold tabular-nums">
                                             {activeH.hourLabel}: <strong>{activeH.totalAttemptCount}</strong> {t('lệnh')} ·{' '}
                                             <span className="text-emerald-400 font-bold">{activeH.paidCount} PAID</span> (
                                             {formatVnd(activeH.paidVolumeAmount)})

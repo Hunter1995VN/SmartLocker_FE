@@ -510,7 +510,7 @@ export default function OccupancyTurnoverAnalyticsView({
                                 onClick={() => setGranularity(g.id)}
                                 className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${
                                     granularity === g.id
-                                        ? 'bg-slate-900 text-white border-slate-900'
+                                        ? 'bg-teal-600 text-white border-teal-600'
                                         : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                                 }`}
                             >
@@ -905,7 +905,7 @@ export default function OccupancyTurnoverAnalyticsView({
                                     onClick={() => setChartMode('OCCUPANCY')}
                                     className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                                         chartMode === 'OCCUPANCY'
-                                            ? 'bg-white text-teal-700 shadow-xs'
+                                            ? 'bg-white dark:bg-slate-700/90 text-teal-700 dark:text-white shadow-xs'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
@@ -916,7 +916,7 @@ export default function OccupancyTurnoverAnalyticsView({
                                     onClick={() => setChartMode('TURNOVER')}
                                     className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                                         chartMode === 'TURNOVER'
-                                            ? 'bg-white text-blue-700 shadow-xs'
+                                            ? 'bg-white dark:bg-slate-700/90 text-blue-700 dark:text-white shadow-xs'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
@@ -1106,7 +1106,7 @@ export default function OccupancyTurnoverAnalyticsView({
                                         const activeH = hoveredHour !== null ? hourlyProfile.find((h) => h.hour === hoveredHour) : null;
                                         if (activeH) {
                                             return (
-                                                <span className="px-3 py-1 rounded-xl bg-slate-900 text-white text-xs font-semibold tabular-nums">
+                                                <span className="px-3 py-1 rounded-xl bg-slate-900 dark:bg-slate-800 border border-slate-700 text-white text-xs font-semibold tabular-nums">
                                                     {activeH.hourLabel}:{' '}
                                                     <strong className="text-teal-400">{activeH.estimatedOccupancyPercent.toFixed(1)}%</strong> · {t('Gửi:')}{' '}
                                                     {activeH.checkInCount} · {t('Lấy:')} {activeH.checkOutCount}

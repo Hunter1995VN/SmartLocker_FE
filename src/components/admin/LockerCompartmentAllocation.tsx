@@ -1,7 +1,7 @@
 /**
  * AD-FE-02: UC-A02 — Operations Dashboard
  * Biểu đồ Donut + thanh phân bổ ngăn tủ toàn mạng theo phong cách Clean UI.
- * Hỗ trợ di chuột nổi bật từng nhóm: Sẵn sàng, Đang sử dụng, Bảo trì / Tạm khóa.
+ * Hỗ trợ di chuột nổi bật từng nhóm: Sẵn sàng, Đang sử dụng, Bảo trì / Tạm khóa trên cả Light & Dark mode.
  */
 import { useState } from 'react';
 import { Layers, ArrowUpRight } from 'lucide-react';
@@ -40,10 +40,11 @@ export default function LockerCompartmentAllocation({
             desc: 'Có thể đặt ngay',
             count: availableLockers,
             pct: availablePct,
-            color: '#10b981',
+            color: 'var(--chart-emerald)',
             dotClass: 'bg-emerald-500',
             barClass: 'bg-emerald-500',
             pillClass: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
+            activeRing: 'border-emerald-400/60 ring-1 ring-emerald-500/30 bg-emerald-50/40',
         },
         {
             key: 'occupied',
@@ -51,10 +52,11 @@ export default function LockerCompartmentAllocation({
             desc: 'Đang lưu trữ đồ',
             count: occupiedLockers,
             pct: occupiedPct,
-            color: '#2563eb',
-            dotClass: 'bg-blue-600',
-            barClass: 'bg-blue-600',
+            color: 'var(--chart-blue)',
+            dotClass: 'bg-blue-500',
+            barClass: 'bg-blue-500',
             pillClass: 'bg-blue-50 text-blue-700 border-blue-200/80',
+            activeRing: 'border-blue-400/60 ring-1 ring-blue-500/30 bg-blue-50/40',
         },
         {
             key: 'maint',
@@ -62,10 +64,11 @@ export default function LockerCompartmentAllocation({
             desc: 'Tạm dừng phục vụ',
             count: maintenanceLockers,
             pct: maintPct,
-            color: '#f43f5e',
+            color: 'var(--chart-rose)',
             dotClass: 'bg-rose-500',
             barClass: 'bg-rose-500',
             pillClass: 'bg-rose-50 text-rose-700 border-rose-200/80',
+            activeRing: 'border-rose-400/60 ring-1 ring-rose-500/30 bg-rose-50/40',
         },
     ];
 
@@ -91,7 +94,7 @@ export default function LockerCompartmentAllocation({
     const activeSeg = hoveredKey ? segments.find((s) => s.key === hoveredKey) : null;
 
     return (
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between h-full select-none">
+        <div className="bg-surface-container-lowest border border-outline-soft rounded-2xl p-5 shadow-xs flex flex-col justify-between h-full select-none">
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                 <div className="flex items-center gap-2.5">
@@ -100,14 +103,14 @@ export default function LockerCompartmentAllocation({
                     </span>
                     <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                            <h2 className="text-sm font-bold text-slate-900 tracking-tight">
+                            <h2 className="text-sm font-bold text-on-surface tracking-tight">
                                 {t('Phân bổ ngăn tủ toàn mạng')}
                             </h2>
-                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-xs border border-slate-200/80 tabular-nums">
+                            <span className="px-2 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant font-bold text-xs border border-outline-soft tabular-nums">
                                 {totalLockers.toLocaleString(numLocale)} {t('ngăn')}
                             </span>
                         </div>
-                        <p className="text-xs text-slate-500 mt-0.5">
+                        <p className="text-xs text-on-surface-muted mt-0.5">
                             {t('Tỷ lệ sẵn sàng, đang sử dụng và bảo trì theo thời gian thực.')}
                         </p>
                     </div>
@@ -126,12 +129,12 @@ export default function LockerCompartmentAllocation({
             </div>
 
             {isLoading ? (
-                <div className="h-36 bg-slate-100 rounded-xl animate-pulse" />
+                <div className="h-36 bg-surface-container-low rounded-xl animate-pulse" />
             ) : totalLockers === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-500">{t('Chưa có dữ liệu ô tủ trong hệ thống.')}</div>
+                <div className="p-8 text-center text-xs text-on-surface-muted">{t('Chưa có dữ liệu ô tủ trong hệ thống.')}</div>
             ) : (
                 <div className="flex-1 flex flex-col justify-center">
-                    {/* Donut + Proportional Breakdown */}
+                    {/* Donut + Balanced 3-Column Breakdown */}
                     <div className="flex flex-col sm:flex-row items-center gap-5">
                         {/* Interactive Donut */}
                         <div className="relative w-32 h-32 shrink-0 flex items-center justify-center">
@@ -141,9 +144,7 @@ export default function LockerCompartmentAllocation({
                                     cy="55"
                                     r={radius}
                                     fill="transparent"
-                                    stroke="currentColor"
-                                    strokeOpacity={0.14}
-                                    className="text-slate-400"
+                                    stroke="var(--chart-grid)"
                                     strokeWidth="12"
                                 />
                                 {donutArcs.map((arc) => {
@@ -170,20 +171,20 @@ export default function LockerCompartmentAllocation({
                                 })}
                             </svg>
                             <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-2">
-                                <span className="text-lg font-extrabold text-slate-900 tabular-nums leading-none">
+                                <span className="text-lg font-extrabold text-on-surface tabular-nums leading-none">
                                     {activeSeg
                                         ? `${activeSeg.pct.toFixed(1)}%`
                                         : `${availablePct.toFixed(1)}%`}
                                 </span>
-                                <span className="text-[11px] font-semibold text-slate-500 mt-1 truncate max-w-[78px]">
+                                <span className="text-[11px] font-semibold text-on-surface-muted mt-1 truncate max-w-[78px]">
                                     {t(activeSeg ? activeSeg.label : 'Sẵn sàng')}
                                 </span>
                             </div>
                         </div>
 
-                        {/* Interactive Status Cards with Individual Meter Bars */}
+                        {/* Interactive Status Cards with Individual Meter Bars (always 3 uniform columns on sm+) */}
                         <div className="flex-1 w-full min-w-0">
-                            <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fit,minmax(135px,1fr))] gap-3 text-xs">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                                 {segments.map((seg) => {
                                     const isActive = hoveredKey === seg.key;
                                     const fillWidth = seg.count > 0 ? Math.max(4, seg.pct) : 0;
@@ -192,33 +193,33 @@ export default function LockerCompartmentAllocation({
                                             key={seg.key}
                                             onMouseEnter={() => setHoveredKey(seg.key)}
                                             onMouseLeave={() => setHoveredKey(null)}
-                                            className={`min-w-0 p-3.5 rounded-xl border transition-all cursor-default flex flex-col justify-between gap-2.5 ${
+                                            className={`min-w-0 p-3 rounded-xl border transition-all cursor-default flex flex-col justify-between gap-2.5 ${
                                                 isActive
-                                                    ? 'bg-slate-50 border-slate-300 shadow-xs -translate-y-0.5'
-                                                    : 'bg-slate-50/70 border-slate-200/80 hover:bg-slate-50'
+                                                    ? `${seg.activeRing} shadow-xs -translate-y-0.5`
+                                                    : 'bg-surface-container-low/70 border-outline-soft hover:bg-surface-container-low'
                                             }`}
                                         >
-                                            <div className="flex items-center gap-1.5 font-semibold text-slate-600 min-w-0">
+                                            <div className="flex items-center gap-1.5 font-semibold text-on-surface-variant min-w-0">
                                                 <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${seg.dotClass}`} />
-                                                <span className="whitespace-nowrap">{t(seg.label)}</span>
+                                                <span className="truncate">{t(seg.label)}</span>
                                             </div>
 
                                             <div>
-                                                <div className="flex flex-wrap items-center justify-between gap-1.5">
-                                                    <div className="flex items-baseline gap-1">
-                                                        <span className="text-xl font-extrabold text-slate-900 tabular-nums leading-none">
+                                                <div className="flex items-center justify-between gap-1">
+                                                    <div className="flex items-baseline gap-1 min-w-0">
+                                                        <span className="text-xl font-extrabold text-on-surface tabular-nums leading-none">
                                                             {seg.count.toLocaleString(numLocale)}
                                                         </span>
-                                                        <span className="text-[11px] text-slate-500">{t('ngăn')}</span>
+                                                        <span className="text-[11px] text-on-surface-muted shrink-0">{t('ngăn')}</span>
                                                     </div>
-                                                    <span className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold border tabular-nums shrink-0 ${seg.pillClass}`}>
-                                                        {seg.pct.toFixed(1)}%
+                                                    <span className={`px-1.5 py-0.5 rounded-full text-[10.5px] font-bold border tabular-nums shrink-0 ${seg.pillClass}`}>
+                                                        {seg.pct.toFixed(0)}%
                                                     </span>
                                                 </div>
-                                                <p className="text-[11px] text-slate-500 mt-1.5 truncate">{t(seg.desc)}</p>
+                                                <p className="text-[11px] text-on-surface-muted mt-1.5 truncate">{t(seg.desc)}</p>
                                             </div>
 
-                                            <div className="w-full h-1.5 rounded-full bg-slate-200/70 overflow-hidden">
+                                            <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
                                                 <div
                                                     style={{ width: `${fillWidth}%` }}
                                                     className={`h-full rounded-full ${seg.barClass} transition-all duration-500`}
