@@ -165,6 +165,7 @@ export default function OccupancyTurnoverAnalyticsView({
     const [activeTab, setActiveTab] = useState<OccupancyTabKey>('TRENDS_AND_HEATMAP');
     const [chartMode, setChartMode] = useState<TrendMetricMode>('OCCUPANCY');
     const [selectedPointIdx, setSelectedPointIdx] = useState<number | null>(null);
+    const [hoveredHour, setHoveredHour] = useState<number | null>(null);
     const [unitSearch, setUnitSearch] = useState<string>('');
     const [unitTierFilter, setUnitTierFilter] = useState<string>('ALL');
 
@@ -950,64 +951,120 @@ export default function OccupancyTurnoverAnalyticsView({
                             </div>
                         )}
 
-                        {/* Bars */}
+                        {/* Bars with Y-Axis Scale, Dashed Gridlines & Evenly Spaced X Labels */}
                         {timeSeries.length === 0 ? (
                             <div className="h-52 flex items-center justify-center text-xs text-slate-500">
                                 Không có dữ liệu chuỗi thời gian cho bộ lọc này.
                             </div>
                         ) : (
-                            <div className="pt-4 pb-2 overflow-x-auto">
-                                <div className="h-56 flex items-end gap-1.5 min-w-[640px] border-b border-slate-200 pb-2 px-1">
-                                    {timeSeries.map((pt, idx) => {
-                                        const isSelected =
-                                            (selectedPointIdx ?? timeSeries.length - 1) === idx;
-                                        const valPct =
-                                            chartMode === 'OCCUPANCY'
-                                                ? (pt.occupancyRatePercent / maxOccupancyInSeries) * 100
-                                                : (pt.totalCycles / maxCyclesInSeries) * 100;
-                                        const hasVal =
-                                            chartMode === 'OCCUPANCY'
-                                                ? pt.occupancyRatePercent > 0
-                                                : pt.totalCycles > 0;
+                            <div className="pt-2 pb-1 overflow-x-auto">
+                                <div className="min-w-[640px] flex gap-3">
+                                    {/* Y-Axis Scale */}
+                                    <div className="w-11 h-56 flex flex-col justify-between items-end text-[11px] font-mono text-slate-400 pb-1 shrink-0">
+                                        {[1, 0.75, 0.5, 0.25, 0].map((ratio) => {
+                                            const label =
+                                                chartMode === 'OCCUPANCY'
+                                                    ? `${Math.round(maxOccupancyInSeries * ratio)}%`
+                                                    : `${Math.round(maxCyclesInSeries * ratio)}`;
+                                            return <span key={ratio}>{label}</span>;
+                                        })}
+                                    </div>
 
-                                        const barColor =
-                                            chartMode === 'OCCUPANCY'
-                                                ? pt.occupancyRatePercent >= 80
-                                                    ? 'bg-rose-500'
-                                                    : pt.occupancyRatePercent >= 45
-                                                    ? 'bg-teal-600'
-                                                    : 'bg-teal-400'
-                                                : 'bg-blue-600';
+                                    <div className="flex-1 min-w-0">
+                                        <div className="relative h-56 border-b border-slate-200/90">
+                                            {/* Dashed Gridlines */}
+                                            <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">
+                                                {[0, 1, 2, 3, 4].map((line) => (
+                                                    <div
+                                                        key={line}
+                                                        className={`w-full border-t ${
+                                                            line === 4
+                                                                ? 'border-transparent'
+                                                                : 'border-dashed border-slate-200/80'
+                                                        }`}
+                                                    />
+                                                ))}
+                                            </div>
 
-                                        return (
-                                            <button
-                                                key={pt.periodKey}
-                                                type="button"
-                                                onMouseEnter={() => setSelectedPointIdx(idx)}
-                                                onClick={() => setSelectedPointIdx(idx)}
-                                                className={`flex-1 min-w-[20px] h-full flex flex-col justify-end items-center rounded-t-lg px-0.5 transition cursor-pointer ${
-                                                    isSelected ? 'bg-teal-50/70' : 'hover:bg-slate-50'
-                                                }`}
-                                                title={`${pt.label}: Lấp đầy ${pt.occupancyRatePercent.toFixed(1)}% · ${pt.totalCycles} lượt thuê`}
-                                            >
-                                                <div
-                                                    className={`w-full max-w-[26px] rounded-t-md transition-all ${
-                                                        hasVal ? barColor : 'bg-slate-200'
-                                                    }`}
-                                                    style={{
-                                                        height: `${hasVal ? Math.max(5, Math.min(100, valPct)) : 2}%`,
-                                                    }}
-                                                />
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                                <div className="flex items-center justify-between text-xs font-semibold text-slate-500 pt-2 min-w-[640px] px-1">
-                                    <span>{timeSeries[0]?.label}</span>
-                                    {timeSeries.length > 4 && (
-                                        <span>{timeSeries[Math.floor(timeSeries.length / 2)]?.label}</span>
-                                    )}
-                                    <span>{timeSeries[timeSeries.length - 1]?.label}</span>
+                                            {/* Bars */}
+                                            <div className="relative z-10 h-full flex items-end gap-1.5 px-1">
+                                                {timeSeries.map((pt, idx) => {
+                                                    const isSelected =
+                                                        (selectedPointIdx ?? timeSeries.length - 1) === idx;
+                                                    const valPct =
+                                                        chartMode === 'OCCUPANCY'
+                                                            ? (pt.occupancyRatePercent / maxOccupancyInSeries) * 100
+                                                            : (pt.totalCycles / maxCyclesInSeries) * 100;
+                                                    const hasVal =
+                                                        chartMode === 'OCCUPANCY'
+                                                            ? pt.occupancyRatePercent > 0
+                                                            : pt.totalCycles > 0;
+
+                                                    const barColor =
+                                                        chartMode === 'OCCUPANCY'
+                                                            ? pt.occupancyRatePercent >= 80
+                                                                ? 'bg-rose-500'
+                                                                : pt.occupancyRatePercent >= 45
+                                                                ? 'bg-teal-600'
+                                                                : 'bg-teal-400'
+                                                            : 'bg-blue-600';
+
+                                                    return (
+                                                        <button
+                                                            key={pt.periodKey}
+                                                            type="button"
+                                                            onMouseEnter={() => setSelectedPointIdx(idx)}
+                                                            onClick={() => setSelectedPointIdx(idx)}
+                                                            className={`flex-1 min-w-[18px] h-full flex flex-col justify-end items-center rounded-t-lg px-0.5 transition cursor-pointer ${
+                                                                isSelected ? 'bg-teal-50/70' : 'hover:bg-slate-50/80'
+                                                            }`}
+                                                        >
+                                                            <div
+                                                                className={`w-full max-w-[26px] rounded-t-lg transition-all duration-300 ${
+                                                                    hasVal ? barColor : 'bg-slate-200/80'
+                                                                } ${isSelected ? 'ring-2 ring-teal-500/40 shadow-xs' : ''}`}
+                                                                style={{
+                                                                    height: `${hasVal ? Math.max(5, Math.min(100, valPct)) : 2}%`,
+                                                                }}
+                                                            />
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+
+                                        {/* Evenly Spaced X-Axis Labels (never truncated) */}
+                                        <div className="flex items-center gap-1.5 pt-2 px-1">
+                                            {timeSeries.map((pt, idx) => {
+                                                const step = Math.max(1, Math.ceil(timeSeries.length / 7));
+                                                const isFirst = idx === 0;
+                                                const isLast = idx === timeSeries.length - 1;
+                                                const show = isFirst || isLast || (idx % step === 0 && timeSeries.length - 1 - idx >= Math.ceil(step / 2));
+                                                const isSelected = (selectedPointIdx ?? timeSeries.length - 1) === idx;
+                                                return (
+                                                    <div key={pt.periodKey} className="relative flex-1 min-w-[18px] h-4">
+                                                        {show && (
+                                                            <span
+                                                                className={`absolute top-0 whitespace-nowrap text-[11px] font-mono ${
+                                                                    isFirst
+                                                                        ? 'left-0'
+                                                                        : isLast
+                                                                        ? 'right-0'
+                                                                        : 'left-1/2 -translate-x-1/2'
+                                                                } ${
+                                                                    isSelected
+                                                                        ? 'font-bold text-teal-600'
+                                                                        : 'font-medium text-slate-400'
+                                                                }`}
+                                                            >
+                                                                {pt.label}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         )}
@@ -1020,62 +1077,113 @@ export default function OccupancyTurnoverAnalyticsView({
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <div>
                                     <h3 className="text-sm font-extrabold text-slate-900">
-                                        Phân Bố Mật Độ Lấp Đầy & Nhịp Gửi/Nhận Đồ Theo 24 Khung Giờ (UTC+7)
+                                        Phân bố mật độ lấp đầy theo 24 khung giờ (UTC+7)
                                     </h3>
                                     <p className="text-xs text-slate-500 mt-0.5">
-                                        Xác định khung giờ chạm ngưỡng quá tải (&ge;80%) và nhịp Check-in / Check-out tại Kiosk.
+                                        Di chuột vào từng giờ để xem tỷ lệ lấp đầy, số lượt gửi vào và lấy ra tại Kiosk.
                                     </p>
                                 </div>
-                                <div className="flex items-center gap-2 text-xs font-bold">
-                                    <span className="flex items-center gap-1 text-rose-600">
-                                        <span className="w-2 h-2 rounded-xs bg-rose-500" /> &ge;80% Quá tải
-                                    </span>
-                                    <span className="flex items-center gap-1 text-teal-700">
-                                        <span className="w-2 h-2 rounded-xs bg-teal-600" /> 45-79% Tối ưu
-                                    </span>
+                                <div className="flex items-center gap-2.5 text-xs font-semibold flex-wrap">
+                                    {(() => {
+                                        const activeH = hoveredHour !== null ? hourlyProfile.find((h) => h.hour === hoveredHour) : null;
+                                        if (activeH) {
+                                            return (
+                                                <span className="px-3 py-1 rounded-xl bg-slate-900 text-white text-xs font-semibold tabular-nums">
+                                                    {activeH.hourLabel}:{' '}
+                                                    <strong className="text-teal-400">{activeH.estimatedOccupancyPercent.toFixed(1)}%</strong> · Gửi:{' '}
+                                                    {activeH.checkInCount} · Lấy: {activeH.checkOutCount}
+                                                </span>
+                                            );
+                                        }
+                                        return (
+                                            <>
+                                                <span className="flex items-center gap-1 text-rose-600">
+                                                    <span className="w-2.5 h-2.5 rounded-xs bg-rose-500" /> &ge;80% Quá tải
+                                                </span>
+                                                <span className="flex items-center gap-1 text-teal-700">
+                                                    <span className="w-2.5 h-2.5 rounded-xs bg-teal-600" /> 45–79% Tối ưu
+                                                </span>
+                                                <span className="flex items-center gap-1 text-sky-600">
+                                                    <span className="w-2.5 h-2.5 rounded-xs bg-sky-500" /> &lt;45% Thấp
+                                                </span>
+                                            </>
+                                        );
+                                    })()}
                                 </div>
                             </div>
 
                             <div className="overflow-x-auto">
-                                <div className="grid grid-cols-24 gap-1.5 min-w-[620px] h-44 items-end pt-4 pb-2 border-b border-slate-100">
-                                    {hourlyProfile.map((h) => {
-                                        const pct =
-                                            h.estimatedOccupancyPercent > 0
-                                                ? Math.max(
-                                                      8,
-                                                      (h.estimatedOccupancyPercent / maxHourlyOcc) * 100
-                                                  )
-                                                : 3;
-                                        const colorCls =
-                                            h.estimatedOccupancyPercent >= 80
-                                                ? 'bg-rose-500'
-                                                : h.estimatedOccupancyPercent >= 45
-                                                ? 'bg-teal-600'
-                                                : h.estimatedOccupancyPercent > 0
-                                                ? 'bg-sky-500'
-                                                : 'bg-slate-100';
-
-                                        return (
-                                            <div
-                                                key={h.hour}
-                                                className="h-full flex flex-col justify-end items-center gap-1 group"
-                                                title={`${h.hourLabel}: Lấp đầy TB ${h.estimatedOccupancyPercent.toFixed(1)}% (${h.avgActiveLockers.toFixed(1)} ô) · Gửi vào: ${h.checkInCount} · Lấy ra: ${h.checkOutCount}`}
-                                            >
-                                                <span className="text-xs font-bold text-slate-500 opacity-0 group-hover:opacity-100 transition">
-                                                    {Math.round(h.estimatedOccupancyPercent)}%
-                                                </span>
-                                                <div className="w-full h-full flex items-end justify-center">
-                                                    <div
-                                                        className={`w-full max-w-[18px] rounded-t-md transition-all ${colorCls}`}
-                                                        style={{ height: `${Math.min(100, pct)}%` }}
-                                                    />
-                                                </div>
-                                                <span className="text-xs font-semibold text-slate-500">
-                                                    {String(h.hour).padStart(2, '0')}h
-                                                </span>
+                                <div className="min-w-[600px] flex gap-3">
+                                    <div className="w-9 h-40 flex flex-col justify-between items-end text-[11px] font-mono text-slate-400 shrink-0">
+                                        <span>{Math.round(maxHourlyOcc)}%</span>
+                                        <span>{Math.round(maxHourlyOcc / 2)}%</span>
+                                        <span>0%</span>
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <div className="relative h-40 border-b border-slate-200/90">
+                                            <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">
+                                                <div className="w-full border-t border-dashed border-slate-200/80" />
+                                                <div className="w-full border-t border-dashed border-slate-200/80" />
+                                                <div className="w-full border-t border-transparent" />
                                             </div>
-                                        );
-                                    })}
+                                            <div
+                                                className="relative z-10 grid gap-1 h-full items-end px-0.5"
+                                                style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}
+                                            >
+                                                {hourlyProfile.map((h) => {
+                                                    const pct =
+                                                        h.estimatedOccupancyPercent > 0
+                                                            ? Math.max(
+                                                                  8,
+                                                                  (h.estimatedOccupancyPercent / maxHourlyOcc) * 100
+                                                              )
+                                                            : 3;
+                                                    const colorCls =
+                                                        h.estimatedOccupancyPercent >= 80
+                                                            ? 'bg-rose-500'
+                                                            : h.estimatedOccupancyPercent >= 45
+                                                            ? 'bg-teal-600'
+                                                            : h.estimatedOccupancyPercent > 0
+                                                            ? 'bg-sky-500'
+                                                            : 'bg-slate-200/70';
+                                                    const isHovered = hoveredHour === h.hour;
+
+                                                    return (
+                                                        <div
+                                                            key={h.hour}
+                                                            onMouseEnter={() => setHoveredHour(h.hour)}
+                                                            onMouseLeave={() => setHoveredHour(null)}
+                                                            className="h-full flex items-end justify-center cursor-pointer px-0.5"
+                                                        >
+                                                            <div
+                                                                className={`w-full max-w-[18px] rounded-t-md transition-all duration-200 ${colorCls} ${
+                                                                    isHovered ? 'ring-2 ring-teal-500/40 brightness-110' : ''
+                                                                }`}
+                                                                style={{ height: `${Math.min(100, pct)}%` }}
+                                                            />
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                        <div
+                                            className="grid gap-1 pt-2 px-0.5"
+                                            style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}
+                                        >
+                                            {hourlyProfile.map((h) => (
+                                                <span
+                                                    key={h.hour}
+                                                    className={`text-center text-[11px] font-mono ${
+                                                        hoveredHour === h.hour
+                                                            ? 'font-bold text-teal-600'
+                                                            : 'text-slate-400'
+                                                    }`}
+                                                >
+                                                    {h.hour % 2 === 0 ? `${String(h.hour).padStart(2, '0')}h` : ''}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
