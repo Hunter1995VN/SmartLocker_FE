@@ -10,7 +10,6 @@ import {
     Gauge,
     Layers,
     LayoutDashboard,
-    Lock,
     LogOut,
     Menu,
     MessageSquareText,
@@ -140,9 +139,7 @@ export default function AdminHeader({
                         className="flex items-center gap-2.5 transition-transform active:scale-[0.98] cursor-pointer shrink-0"
                         title={t('Về trang tổng quan')}
                     >
-                        <div className="w-9 h-9 rounded-xl bg-primary-container flex items-center justify-center shadow-sm">
-                            <Lock className="w-[18px] h-[18px] text-white" />
-                        </div>
+                        <img src="/logo-mark.svg" alt="SmartLocker" className="w-9 h-9 rounded-xl object-cover shadow-sm" />
                         <div className="flex items-center gap-1.5">
                             <span className="font-bold text-base sm:text-lg tracking-tight text-on-surface">
                                 Smart<span className="text-primary-container">Locker</span>
