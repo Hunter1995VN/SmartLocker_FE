@@ -69,26 +69,25 @@ export default function AdminSidebar({
     const isStaff = role.toLowerCase() === 'staff';
 
     return (
-        <aside className="w-64 bg-white border-r border-slate-200/90 flex flex-col justify-between shrink-0 select-none min-h-screen print:hidden">
+        <aside className="w-64 sticky top-0 h-screen bg-white border-r border-slate-200/90 flex flex-col shrink-0 select-none print:hidden">
             {/* Top Logo & App Title */}
-            <div>
-                <div className="p-5 border-b border-slate-100 flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
-                        <Lock className="w-5 h-5" />
-                    </div>
-                    <div>
-                        <div className="flex items-center gap-1.5">
-                            <span className="text-base font-extrabold text-slate-900 tracking-tight">SmartLocker</span>
-                            <span className="text-xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200/60">
-                                SLMS
-                            </span>
-                        </div>
-                        <p className="text-xs text-slate-500">{t('Điều hành trạm')}</p>
-                    </div>
+            <div className="p-5 border-b border-slate-100 flex items-center gap-3 shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+                    <Lock className="w-5 h-5" />
                 </div>
+                <div>
+                    <div className="flex items-center gap-1.5">
+                        <span className="text-base font-extrabold text-slate-900 tracking-tight">SmartLocker</span>
+                        <span className="text-xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200/60">
+                            SLMS
+                        </span>
+                    </div>
+                    <p className="text-xs text-slate-500">{t('Điều hành trạm')}</p>
+                </div>
+            </div>
 
-                {/* Nav Menu Groups */}
-                <nav className="p-3 space-y-5 text-xs">
+            {/* Nav Menu Groups */}
+            <nav className="flex-1 overflow-y-auto p-3 space-y-5 text-xs">
                     {/* Group: OVERVIEW */}
                     <div>
                         <p className="px-3 text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
@@ -432,10 +431,9 @@ export default function AdminSidebar({
                         </div>
                     </div>
                 </nav>
-            </div>
 
             {/* Bottom Profile & Logout Footer */}
-            <div className="p-3 border-t border-slate-100 bg-slate-50/60">
+            <div className="p-3 border-t border-slate-100 bg-slate-50/60 shrink-0">
                 <div className="p-2.5 rounded-xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0 border border-blue-200">
