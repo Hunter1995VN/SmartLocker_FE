@@ -1109,7 +1109,7 @@ export default function InternalRbacManagementView({
                         onClick={() => setActiveTab('INTERNAL_ACCOUNTS')}
                         className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer inline-flex items-center gap-2 ${
                             activeTab === 'INTERNAL_ACCOUNTS'
-                                ? 'bg-slate-900 text-white shadow-xs'
+                                ? 'bg-slate-900 dark:bg-blue-600 text-white shadow-xs'
                                 : 'text-slate-600 hover:bg-slate-100'
                         }`}
                     >

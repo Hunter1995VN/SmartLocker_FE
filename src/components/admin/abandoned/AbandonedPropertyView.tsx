@@ -865,7 +865,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                     onClick={() => setSelectedRecordId(r.id)}
                                     className={`px-3 py-1 rounded-xl font-mono text-xs font-bold transition shrink-0 cursor-pointer flex items-center gap-1.5 border ${
                                         activeRecord?.id === r.id
-                                            ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                                            ? 'bg-slate-900 dark:bg-blue-600 text-white border-slate-900 dark:border-blue-500 shadow-xs'
                                             : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                                     }`}
                                 >
