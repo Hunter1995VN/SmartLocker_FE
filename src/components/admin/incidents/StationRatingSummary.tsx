@@ -14,6 +14,8 @@ interface Rating {
 interface StationRatingSummaryProps {
   embedded?: boolean;
   externalRefreshSignal?: number;
+  selectedStationName?: string;
+  onSelectStation?: (stationName: string | null) => void;
   onSummaryLoaded?: (summary: { average: number; total: number; stationCount: number }) => void;
   onRefreshingChange?: (refreshing: boolean) => void;
 }
@@ -29,6 +31,8 @@ const tone = (avg: number) =>
 export default function StationRatingSummary({
   embedded = false,
   externalRefreshSignal = 0,
+  selectedStationName,
+  onSelectStation,
   onSummaryLoaded,
   onRefreshingChange,
 }: StationRatingSummaryProps) {
@@ -114,6 +118,7 @@ export default function StationRatingSummary({
             </h2>
             <p className="text-xs text-on-surface-muted">
               {t('Điểm sao khách chấm sau khi lấy đồ. Trạm điểm thấp xếp trước để ưu tiên kiểm tra.')}
+              {onSelectStation ? ` ${t('Bấm vào trạm để lọc đánh giá bên dưới')}.` : ''}
             </p>
           </div>
         </div>
@@ -163,33 +168,58 @@ export default function StationRatingSummary({
       {!!sorted.length && (
         <>
           <ul className="divide-y divide-outline-soft">
-            {pgRatings.pageItems.map((item) => (
-              <li key={item.stationId} className="py-3 flex items-center gap-3">
-                <span className="flex-1 min-w-0 text-xs font-semibold text-on-surface truncate">
-                  {item.stationName || item.stationId}
-                </span>
-                <span
-                  className="hidden sm:block w-32 h-2 rounded-full bg-surface-container-low dark:bg-slate-800 overflow-hidden"
-                  aria-hidden="true"
-                >
+            {pgRatings.pageItems.map((item) => {
+              const displayName = item.stationName || item.stationId;
+              const isSelected = Boolean(onSelectStation && selectedStationName && selectedStationName === item.stationName);
+              const rowContent = (
+                <>
+                  <span className="flex-1 min-w-0 text-xs font-semibold text-on-surface truncate text-left">
+                    {displayName}
+                  </span>
                   <span
-                    className="block h-full rounded-full bg-amber-400"
-                    style={{ width: `${Math.min(100, Math.max(0, (item.average / 5) * 100))}%` }}
-                  />
-                </span>
-                <span
-                  className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-xs font-bold tabular-nums ${tone(
-                    item.average
-                  )}`}
-                >
-                  <Star className="w-3 h-3 fill-current" />
-                  {item.average.toFixed(1)}
-                </span>
-                <span className="shrink-0 w-16 text-right text-xs text-on-surface-muted tabular-nums">
-                  {t('{count} lượt', { count: item.count })}
-                </span>
-              </li>
-            ))}
+                    className="hidden sm:block w-32 h-2 rounded-full bg-surface-container-low dark:bg-slate-800 overflow-hidden"
+                    aria-hidden="true"
+                  >
+                    <span
+                      className="block h-full rounded-full bg-amber-400"
+                      style={{ width: `${Math.min(100, Math.max(0, (item.average / 5) * 100))}%` }}
+                    />
+                  </span>
+                  <span
+                    className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-xs font-bold tabular-nums ${tone(
+                      item.average
+                    )}`}
+                  >
+                    <Star className="w-3 h-3 fill-current" />
+                    {item.average.toFixed(1)}
+                  </span>
+                  <span className="shrink-0 w-16 text-right text-xs text-on-surface-muted tabular-nums">
+                    {t('{count} lượt', { count: item.count })}
+                  </span>
+                </>
+              );
+
+              return (
+                <li key={item.stationId} className="py-1.5">
+                  {onSelectStation && item.stationName ? (
+                    <button
+                      type="button"
+                      onClick={() => onSelectStation(isSelected ? null : item.stationName!)}
+                      aria-pressed={isSelected}
+                      className={`w-full px-2.5 py-2 rounded-xl flex items-center gap-3 transition cursor-pointer ${
+                        isSelected
+                          ? 'bg-blue-50/80 ring-1 ring-blue-200'
+                          : 'hover:bg-surface-container-low/70'
+                      }`}
+                    >
+                      {rowContent}
+                    </button>
+                  ) : (
+                    <div className="px-1 py-1.5 flex items-center gap-3">{rowContent}</div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
           <Pagination
             page={pgRatings.page}

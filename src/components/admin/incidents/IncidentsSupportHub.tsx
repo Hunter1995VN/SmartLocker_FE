@@ -1,11 +1,10 @@
 import { useCallback, useState } from 'react';
-import { PackageSearch, Plus, RefreshCw, ShieldAlert, Star } from 'lucide-react';
+import { PackageSearch, Plus, RefreshCw, ShieldAlert } from 'lucide-react';
 import EmergencyIncidentListView from './EmergencyIncidentListView';
 import LostItemQueue from './LostItemQueue';
-import StationRatingSummary from './StationRatingSummary';
 import { useT } from '../../../i18n';
 
-type SupportTab = 'incidents' | 'lost-items' | 'ratings';
+type SupportTab = 'incidents' | 'lost-items';
 
 interface IncidentsSupportHubProps {
     userRole: string;
@@ -25,23 +24,16 @@ export default function IncidentsSupportHub({
     const [activeTab, setActiveTab] = useState<SupportTab>('incidents');
     const [openIncidentsCount, setOpenIncidentsCount] = useState<number | null>(null);
     const [openLostItemsCount, setOpenLostItemsCount] = useState<number | null>(null);
-    const [ratingsSummary, setRatingsSummary] = useState<{
-        average: number;
-        total: number;
-        stationCount: number;
-    } | null>(null);
 
     const [incidentsReloadKey, setIncidentsReloadKey] = useState(0);
     const [isCreateIncidentOpen, setIsCreateIncidentOpen] = useState(false);
     const [refreshSignals, setRefreshSignals] = useState<Record<SupportTab, number>>({
         incidents: 0,
         'lost-items': 0,
-        ratings: 0,
     });
     const [refreshingMap, setRefreshingMap] = useState<Record<SupportTab, boolean>>({
         incidents: false,
         'lost-items': false,
-        ratings: false,
     });
 
     const handleIncidentsOpenCount = useCallback(
@@ -81,7 +73,7 @@ export default function IncidentsSupportHub({
                                 {t('Sự cố & Hỗ trợ vận hành')}
                             </h1>
                             <p className="text-xs text-on-surface-muted mt-0.5">
-                                {t('Xử lý sự cố tủ khẩn cấp, mở khóa từ xa có ghi vết an ninh, kiểm tra đồ thất lạc và theo dõi chất lượng trạm.')}
+                                {t('Xử lý sự cố tủ khẩn cấp, mở khóa từ xa có ghi vết an ninh và kiểm tra đồ thất lạc.')}
                             </p>
                         </div>
                     </div>
@@ -171,28 +163,6 @@ export default function IncidentsSupportHub({
                             </span>
                         )}
                     </button>
-
-                    <button
-                        id="support-tab-ratings"
-                        type="button"
-                        role="tab"
-                        aria-selected={activeTab === 'ratings'}
-                        aria-controls="support-panel-ratings"
-                        onClick={() => setActiveTab('ratings')}
-                        className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
-                            activeTab === 'ratings'
-                                ? 'bg-surface-container-lowest dark:bg-slate-700 text-primary dark:text-white shadow-xs ring-1 ring-outline-soft/80 dark:ring-slate-600'
-                                : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-lowest/60 dark:hover:bg-slate-700/50'
-                        }`}
-                    >
-                        <Star className="w-3.5 h-3.5 shrink-0 text-amber-500" aria-hidden="true" />
-                        <span>{t('Đánh giá trạm')}</span>
-                        {ratingsSummary && ratingsSummary.total > 0 && (
-                            <span className="px-1.5 py-0.5 rounded-full text-xs font-bold tabular-nums bg-amber-50 text-amber-700 border border-amber-200/80">
-                                {ratingsSummary.average.toFixed(1)} ★
-                            </span>
-                        )}
-                    </button>
                 </div>
             </div>
 
@@ -234,21 +204,6 @@ export default function IncidentsSupportHub({
                         setIncidentsReloadKey((k) => k + 1);
                         onIncidentsChanged?.();
                     }}
-                />
-            </div>
-
-            <div
-                id="support-panel-ratings"
-                role="tabpanel"
-                aria-labelledby="support-tab-ratings"
-                hidden={activeTab !== 'ratings'}
-                className={activeTab === 'ratings' ? 'block' : 'hidden'}
-            >
-                <StationRatingSummary
-                    embedded
-                    externalRefreshSignal={refreshSignals.ratings}
-                    onRefreshingChange={(r) => setTabRefreshing('ratings', r)}
-                    onSummaryLoaded={setRatingsSummary}
                 />
             </div>
         </div>
