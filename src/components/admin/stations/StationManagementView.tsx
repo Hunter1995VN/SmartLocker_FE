@@ -18,7 +18,11 @@ import AddStationModal from './AddStationModal';
 import DeleteStationModal from './DeleteStationModal';
 import BatchPricingModal from './BatchPricingModal';
 
-export default function StationManagementView() {
+interface StationManagementViewProps {
+    initialTab?: 'info' | 'lockers' | 'pricing' | 'hardware';
+}
+
+export default function StationManagementView({ initialTab = 'info' }: StationManagementViewProps) {
     const t = useT();
     // 1. Data States
     const [stations, setStations] = useState<StationAdminDetailDto[]>([]);
@@ -245,6 +249,7 @@ export default function StationManagementView() {
                     <StationDetailPanel
                         station={selectedStation}
                         isLoading={isLoading}
+                        initialTab={initialTab}
                         onUpdateStation={handleUpdateStation}
                         onDeleteRequest={() => setIsDeleteModalOpen(true)}
                         onRefreshStation={() => void fetchStations(selectedStation?.id)}
