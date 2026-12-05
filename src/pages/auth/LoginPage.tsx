@@ -100,7 +100,7 @@ export default function LoginPage({ onNavigate, onLoginSuccess }: LoginPageProps
                 <div className="relative z-10 flex flex-col justify-between p-12 xl:p-16 w-full">
                     {/* Logo */}
                     <div className="flex items-center gap-3">
-                        <img src="/logo.png" alt="SmartLocker" className="w-11 h-11 rounded-2xl object-cover shadow-lg ring-1 ring-white/25" />
+                        <img src="/logo-mark.svg" alt="SmartLocker" className="w-11 h-11 rounded-2xl object-cover shadow-lg ring-1 ring-white/25" />
                         <div>
                             <span className="text-lg font-extrabold text-white tracking-tight">SmartLocker</span>
                             <p className="text-xs text-white/60 uppercase tracking-widest">{t('Tủ hành lý thông minh')}</p>
@@ -200,7 +200,7 @@ export default function LoginPage({ onNavigate, onLoginSuccess }: LoginPageProps
                     <div className="w-full max-w-[400px]">
                         {/* Mobile Brand Header (shown when left aside is hidden) */}
                         <div className="flex items-center gap-2.5 mb-6 lg:hidden">
-                            <img src="/logo.png" alt="SmartLocker" className="w-9 h-9 rounded-xl object-cover shadow-sm" />
+                            <img src="/logo-mark.svg" alt="SmartLocker" className="w-9 h-9 rounded-xl object-cover shadow-sm" />
                             <div>
                                 <span className="text-base font-extrabold text-gray-900 dark:text-white tracking-tight">SmartLocker</span>
                                 <p className="text-[11px] text-gray-500 dark:text-slate-400">{t('Tủ hành lý thông minh')}</p>
