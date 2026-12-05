@@ -44,7 +44,7 @@ const RealtimeLockerGridView = lazy(() => import('../../components/admin/lockers
 const IoTDeviceFleetManagementView = lazy(() => import('../../components/admin/devices/IoTDeviceFleetManagementView'));
 const OccupancyTurnoverAnalyticsView = lazy(() => import('../../components/admin/analytics/OccupancyTurnoverAnalyticsView'));
 const AbandonedPropertyView = lazy(() => import('../../components/admin/abandoned/AbandonedPropertyView'));
-const ManualConfirmQueue = lazy(() => import('../../components/admin/incidents/ManualConfirmQueue'));
+const LostItemQueue = lazy(() => import('../../components/admin/incidents/LostItemQueue'));
 const StationRatingSummary = lazy(() => import('../../components/admin/incidents/StationRatingSummary'));
 const ReviewManagementView = lazy(() => import('../../components/admin/reviews/ReviewManagementView'));
 const EmergencyIncidentListView = lazy(() => import('../../components/admin/incidents/EmergencyIncidentListView'));
@@ -98,6 +98,7 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
     const [selectedDays, setSelectedDays] = useState<number>(30);
     const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
     const [activeMenu, setActiveMenu] = useState<AdminMenuKey>('dashboard');
+    const [incidentsRefreshKey, setIncidentsRefreshKey] = useState(0);
     const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
     const showToast = useCallback((message: string, type: 'success' | 'error' = 'success') => {
@@ -248,7 +249,27 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
                     {activeMenu === 'abandoned' ? (
                         <AbandonedPropertyView userRole={role} currentUser={user} />
                     ) : activeMenu === 'incidents' ? (
-                        <><ManualConfirmQueue/><div className="mb-6"><StationRatingSummary/></div><EmergencyIncidentListView userRole={role} onOpenCountChange={(count) => setOpenIncidentsBadge(count)} onIncidentsChanged={() => { void fetchStats(); }} /></>
+                        <>
+                            <div className="mb-6">
+                                <LostItemQueue
+                                    onChanged={() => {
+                                        setIncidentsRefreshKey((k) => k + 1);
+                                        void fetchStats();
+                                    }}
+                                />
+                            </div>
+                            <div className="mb-6">
+                                <StationRatingSummary />
+                            </div>
+                            <EmergencyIncidentListView
+                                key={incidentsRefreshKey}
+                                userRole={role}
+                                onOpenCountChange={(count) => setOpenIncidentsBadge(count)}
+                                onIncidentsChanged={() => {
+                                    void fetchStats();
+                                }}
+                            />
+                        </>
                     ) : activeMenu === 'reviews' && role.toLowerCase() === 'admin' ? (
                         <ReviewManagementView />
                     ) : activeMenu === 'lockers' ? (
