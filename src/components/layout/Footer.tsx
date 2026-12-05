@@ -59,7 +59,7 @@ const Footer = () => {
             <div className="lg:col-span-2 space-y-5">
               {/* Logo */}
               <div className="flex items-center gap-2.5">
-                <img src="/logo.png" alt="SmartLocker" className="w-10 h-10 rounded-xl object-cover shadow-elevation-1" />
+                <img src="/logo-mark.svg" alt="SmartLocker" className="w-10 h-10 rounded-xl object-cover shadow-elevation-1" />
                 <span className="text-xl font-bold text-on-surface">SmartLocker</span>
               </div>
 

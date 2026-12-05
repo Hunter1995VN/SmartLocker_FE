@@ -139,7 +139,7 @@ export default function AdminLoginPage({ onLoginSuccess, onNavigateHome }: Admin
             {/* Top Navigation Bar */}
             <header className="relative z-10 w-full px-6 py-4 flex items-center justify-between border-b border-slate-800/80 bg-slate-950/60 backdrop-blur-md">
                 <div className="flex items-center gap-3">
-                    <img src="/logo.png" alt="SmartLocker" className="w-10 h-10 rounded-xl object-cover shadow-lg shadow-blue-900/30 ring-1 ring-white/15" />
+                    <img src="/logo-mark.svg" alt="SmartLocker" className="w-10 h-10 rounded-xl object-cover shadow-lg shadow-blue-900/30 ring-1 ring-white/15" />
                     <div>
                         <div className="flex items-center gap-2">
                             <span className="text-base font-extrabold text-white tracking-tight">SmartLocker</span>

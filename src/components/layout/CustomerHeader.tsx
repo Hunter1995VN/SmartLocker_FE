@@ -92,7 +92,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                             className="flex items-center gap-2.5 transition-transform active:scale-[0.98] cursor-pointer"
                             title={t('Về trang tổng quan')}
                         >
-                            <img src="/logo.png" alt="SmartLocker" className="w-9 h-9 rounded-xl object-cover shadow-sm" />
+                            <img src="/logo-mark.svg" alt="SmartLocker" className="w-9 h-9 rounded-xl object-cover shadow-sm" />
                             <span className="font-bold text-lg tracking-tight text-on-surface">
                                 Smart<span className="text-primary-container">Locker</span>
                             </span>
