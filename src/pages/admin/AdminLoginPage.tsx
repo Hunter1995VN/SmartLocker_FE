@@ -109,16 +109,19 @@ export default function AdminLoginPage({ onLoginSuccess, onNavigateHome }: Admin
                 // Thông báo login thành công và điều hướng
                 onLoginSuccess?.(matchedRole);
             } else {
-                setErrorMessage(response.message || t('Email hoặc mật khẩu không chính xác.'));
+                const msg = response.message?.trim();
+                setErrorMessage(msg ? t(msg) : t('Email hoặc mật khẩu không chính xác.'));
             }
         } catch (err: unknown) {
             const axiosErr = err as { response?: { status?: number; data?: { message?: string } } };
+            const apiMsg = axiosErr.response?.data?.message?.trim();
             if (axiosErr.response?.status === 401 || axiosErr.response?.status === 400) {
-                setErrorMessage(axiosErr.response?.data?.message || t('Email hoặc mật khẩu không chính xác.'));
+                setErrorMessage(apiMsg ? t(apiMsg) : t('Email hoặc mật khẩu không chính xác.'));
             } else {
                 setErrorMessage(
-                    axiosErr.response?.data?.message ||
-                        t('Không thể kết nối tới máy chủ. Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.')
+                    apiMsg
+                        ? t(apiMsg)
+                        : t('Không thể kết nối tới máy chủ. Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.')
                 );
             }
         } finally {
@@ -143,7 +146,7 @@ export default function AdminLoginPage({ onLoginSuccess, onNavigateHome }: Admin
                         <div className="flex items-center gap-2">
                             <span className="text-base font-extrabold text-white tracking-tight">SmartLocker</span>
                             <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                                Admin Portal
+                                {t('Cổng Quản trị')}
                             </span>
                         </div>
                         <p className="text-xs text-slate-500">{t('Hệ thống quản trị & vận hành trạm tủ')}</p>
@@ -315,14 +318,14 @@ export default function AdminLoginPage({ onLoginSuccess, onNavigateHome }: Admin
                                 <div className="p-2.5 rounded-xl bg-slate-950/40 border border-slate-800/60 flex items-start gap-2">
                                     <Shield className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" />
                                     <div>
-                                        <p className="font-semibold text-slate-200">Admin</p>
+                                        <p className="font-semibold text-slate-200">{t('Quản trị viên')}</p>
                                         <p className="text-xs text-slate-500">{t('Quản trị viên toàn hệ thống')}</p>
                                     </div>
                                 </div>
                                 <div className="p-2.5 rounded-xl bg-slate-950/40 border border-slate-800/60 flex items-start gap-2">
                                     <Wrench className="w-3.5 h-3.5 text-teal-400 shrink-0 mt-0.5" />
                                     <div>
-                                        <p className="font-semibold text-slate-200">Staff</p>
+                                        <p className="font-semibold text-slate-200">{t('Nhân viên')}</p>
                                         <p className="text-xs text-slate-500">{t('Nhân viên kỹ thuật & trạm')}</p>
                                     </div>
                                 </div>
