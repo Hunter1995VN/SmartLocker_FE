@@ -1,7 +1,6 @@
 /**
  * AD-FE-02: Operations Dashboard
  * Thanh điều hướng Sidebar chuẩn theo thiết kế SmartLocker Operations Portal.
- * Hiển thị avatar, tên người dùng, role badge (ADMIN/STAFF), và nút Đăng xuất.
  */
 import {
     Receipt,
@@ -42,7 +41,8 @@ export type AdminMenuKey =
     | 'refunds'
     | 'refund-requests'
     | 'reports'
-    | 'audit';
+    | 'audit'
+    | 'profile';
 
 interface AdminSidebarProps {
     user: AuthResponse | null;
@@ -62,7 +62,6 @@ export default function AdminSidebar({
     const t = useT();
     const role = (user?.role || '').trim();
     const isAdmin = role.toLowerCase() === 'admin';
-    const isStaff = role.toLowerCase() === 'staff';
 
     return (
         <aside className="w-64 sticky top-0 h-screen bg-white border-r border-slate-200/90 flex flex-col shrink-0 select-none print:hidden">
@@ -425,31 +424,6 @@ export default function AdminSidebar({
                         </div>
                     </div>
                 </nav>
-
-            {/* Bottom Profile Footer */}
-            <div className="p-3 border-t border-slate-100 bg-slate-50/60 shrink-0">
-                <div className="p-2.5 rounded-xl bg-white border border-slate-200/80 shadow-xs flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0 border border-blue-200">
-                        {user?.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}
-                    </div>
-                    <div className="min-w-0 text-left">
-                        <p className="text-xs font-bold text-slate-800 truncate" title={user?.fullName || t('Người dùng Quản trị')}>
-                            {user?.fullName || t('Người dùng Quản trị')}
-                        </p>
-                        <span
-                            className={`inline-block text-xs font-extrabold uppercase px-1.5 py-0.5 rounded ${
-                                isAdmin
-                                    ? 'bg-purple-100 text-purple-700'
-                                    : isStaff
-                                    ? 'bg-teal-100 text-teal-700'
-                                    : 'bg-slate-100 text-slate-700'
-                            }`}
-                        >
-                            {isAdmin ? t('Quản trị') : isStaff ? t('Nhân viên') : (role || t('Nhân viên'))}
-                        </span>
-                    </div>
-                </div>
-            </div>
         </aside>
     );
 }

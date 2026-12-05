@@ -46,6 +46,17 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         return () => { alive = false; };
     }, [lang, dict]);
 
+    // Trong môi trường dev (Vite HMR), tự cập nhật lại dict khi file en.ts được chỉnh sửa.
+    useEffect(() => {
+        if (import.meta.hot) {
+            import.meta.hot.accept('./en', (mod) => {
+                if (mod && 'EN' in mod) {
+                    setDict(mod.EN as Record<string, string>);
+                }
+            });
+        }
+    }, []);
+
     const setLang = useCallback((next: Lang) => {
         setLangState(next);
         try { localStorage.setItem(STORAGE_KEY, next); } catch { /* không lưu được thì chỉ đổi cho phiên này */ }
