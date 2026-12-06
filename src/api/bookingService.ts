@@ -195,6 +195,7 @@ export interface BookingListItemDto {
   isOverdue: boolean;
   overdueSince?: string;
   overdueHours?: number;
+  gracePeriodMinutes?: number;
   overdueFeePerHour?: number;
   createdAt: string;
   currentOverdueFee?: number;
