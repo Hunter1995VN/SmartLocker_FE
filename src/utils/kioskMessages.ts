@@ -408,6 +408,27 @@ const messages = {
     "연락처",
     "联系电话"
   ],
+  "email": [
+    "Email nhận mã PIN & thông báo tủ",
+    "Email for PIN & locker alerts",
+    "PIN・通知受信用メール",
+    "PIN 및 알림 수신 이메일",
+    "接收PIN与柜门通知的邮箱"
+  ],
+  "emailHint": [
+    "Mã PIN 8 số mở tủ và trạng thái gửi/trả tủ sẽ được gửi về Gmail này.",
+    "Your 8-digit pickup PIN and locker status updates will be sent to this email.",
+    "8桁のPINとロッカー状態通知がこのメールに送信されます。",
+    "8자리 PIN과 보관함 상태 알림이 이 이메일로 발송됩니다.",
+    "8位取件PIN和柜门状态通知将发送至此邮箱。"
+  ],
+  "invalidEmail": [
+    "Vui lòng nhập địa chỉ email hợp lệ (VD: tenban@gmail.com).",
+    "Please enter a valid email address (e.g. name@gmail.com).",
+    "有効なメールアドレスを入力してください。",
+    "유효한 이메일 주소를 입력해 주세요.",
+    "请输入有效的电子邮箱地址。"
+  ],
   "create": [
     "Tạo đơn và xem tiền thuê",
     "Create booking and see price",
@@ -423,11 +444,11 @@ const messages = {
     "付款已确认"
   ],
   "savePin": [
-    "Lưu mã PIN để lấy đồ. Mã không được gửi qua SMS.",
-    "Save your PIN for pickup. It is not sent by SMS.",
-    "受取用PINを保存してください。SMS送信はありません。",
-    "찾을 때 쓸 PIN을 저장하세요. SMS로 전송되지 않습니다.",
-    "请保存取件PIN，不会通过短信发送。"
+    "Lưu mã PIN để lấy đồ (hệ thống cũng đã gửi mã về email của bạn).",
+    "Save your PIN for pickup (also sent to your email).",
+    "受取用PINを保存してください（メールにも送信済み）。",
+    "찾을 때 쓸 PIN을 저장하세요 (이메일로도 발송되었습니다).",
+    "请保存取件PIN（已同步发送至您的邮箱）。"
   ],
   "ready": [
     "Đã lưu mã · Mở tủ gửi đồ",
