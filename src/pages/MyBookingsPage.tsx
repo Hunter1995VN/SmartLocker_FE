@@ -348,11 +348,15 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                 </div>
                 <div className="space-y-1">
                   <p className="text-xs text-amber-950 dark:text-amber-200 font-extrabold">
-                    {alert.title} · Đơn #{b.bookingCode}
+                    {alert.title} · {t('Đơn #{code}', { code: b.bookingCode })}
                   </p>
                   <p className="text-xs text-amber-900 dark:text-amber-300 leading-relaxed">{alert.message}</p>
                   <p className="text-[11px] text-amber-800 dark:text-amber-300/90 font-semibold">
-                    Gia hạn +{alert.recommendedHours}h chỉ {formatCurrency(alert.extensionFee)}đ · Tránh phí quá hạn {formatCurrency(alert.effectiveOverdueFee)}đ/h
+                    {t('Gia hạn +{hours}h chỉ {fee}đ · Tránh phí quá hạn {overdueFee}đ/h', {
+                      hours: alert.recommendedHours,
+                      fee: formatCurrency(alert.extensionFee),
+                      overdueFee: formatCurrency(alert.effectiveOverdueFee),
+                    })}
                   </p>
                 </div>
               </div>
@@ -362,7 +366,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                   className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold rounded-xl transition-colors shadow-xs cursor-pointer active:scale-95 inline-flex items-center gap-1.5"
                 >
                   <Zap className="w-3.5 h-3.5" />
-                  <span>Gia hạn +{alert.recommendedHours}h ngay (PayOS)</span>
+                  <span>{t('Gia hạn +{hours}h ngay (PayOS)', { hours: alert.recommendedHours })}</span>
                 </button>
                 <a
                   href={buildGoogleMapsDirectionsUrl({
@@ -379,7 +383,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                   className="px-3 py-2 bg-white hover:bg-amber-100/70 border border-amber-300 text-amber-950 text-xs font-bold rounded-xl transition-colors inline-flex items-center gap-1"
                 >
                   <Navigation className="w-3.5 h-3.5" />
-                  <span>Chỉ đường</span>
+                  <span>{t('Chỉ đường')}</span>
                 </a>
               </div>
             </div>
@@ -533,7 +537,11 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-100 text-[11px] font-semibold text-blue-800 mt-1">
                                 <Navigation className="w-3 h-3 text-blue-600 shrink-0" />
                                 <span>
-                                  Cách bạn {formatDistance(distKm)} · 🛵 ~{eta.drivingMinutes}p / 🚶 ~{eta.walkingMinutes}p
+                                  {t('Cách bạn {dist} · 🛵 ~{drive}p / 🚶 ~{walk}p', {
+                                    dist: formatDistance(distKm),
+                                    drive: eta.drivingMinutes,
+                                    walk: eta.walkingMinutes,
+                                  })}
                                 </span>
                               </div>
                             );

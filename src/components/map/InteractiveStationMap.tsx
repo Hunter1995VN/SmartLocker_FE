@@ -255,7 +255,7 @@ export default function InteractiveStationMap({
             <div style="display:flex;flex-direction:column;align-items:center;cursor:grab;">
                 <div style="background:#dc2626;color:#ffffff;padding:3px 9px;border-radius:9999px;font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:800;white-space:nowrap;border:2px solid #ffffff;box-shadow:0 4px 12px rgba(220,38,38,0.45);display:flex;align-items:center;gap:4px;">
                     <span>📍</span>
-                    <span>Vị trí của bạn</span>
+                    <span>${t('Vị trí của bạn')}</span>
                 </div>
                 <div style="width:16px;height:16px;border-radius:9999px;background:#dc2626;border:3px solid #ffffff;box-shadow:0 0 0 5px rgba(220,38,38,0.28);margin-top:2px;"></div>
             </div>

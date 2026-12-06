@@ -963,7 +963,7 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
           if (!bookingId) return;
           const refreshRes = await getBookingById(bookingId);
           if (refreshRes.success && refreshRes.data) setBooking(refreshRes.data);
-          setExtendSuccessToast('Gia hạn thời gian lưu trữ thành công!');
+          setExtendSuccessToast(t('Gia hạn thời gian lưu trữ thành công!'));
           setTimeout(() => {
             setExtendSuccessToast(null);
           }, 4000);

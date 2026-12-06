@@ -485,10 +485,10 @@ export const ExtendBookingModal: React.FC<ExtendBookingModalProps> = ({
             <div className="py-10 text-center space-y-3">
               <Loader2 className="w-10 h-10 text-blue-600 animate-spin mx-auto" />
               <p className="text-sm font-bold text-slate-900">
-                Đang khởi tạo mã VietQR PayOS (+{selectedHours} giờ)...
+                {t('Đang khởi tạo mã VietQR PayOS (+{hours} giờ)...', { hours: selectedHours })}
               </p>
               <p className="text-xs text-slate-500">
-                Gia hạn 1 chạm từ cảnh báo thông minh để tránh phí phạt quá hạn.
+                {t('Gia hạn 1 chạm từ cảnh báo thông minh để tránh phí phạt quá hạn.')}
               </p>
             </div>
           ) : (

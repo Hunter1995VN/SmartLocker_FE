@@ -195,7 +195,7 @@ export const SmartKioskNavigationCard: React.FC<SmartKioskNavigationCardProps> =
           <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-primary">
               <MapPin className="w-3.5 h-3.5 shrink-0" />
-              <span>Điều hướng đến Kiosk</span>
+              <span>{t('Điều hướng đến Kiosk')}</span>
             </div>
             <h3 className="font-bold text-[#0b1c30] text-base leading-snug">{stationName}</h3>
             <p className="text-xs text-[#434655] leading-relaxed">{stationAddress}</p>
@@ -373,7 +373,7 @@ export const SmartKioskNavigationCard: React.FC<SmartKioskNavigationCardProps> =
                     {smartAlert.title}
                   </span>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-200/80 dark:bg-amber-500/20 text-amber-900 dark:text-amber-200 text-[10px] font-bold">
-                    <Clock className="w-3 h-3" /> Còn {smartAlert.remainingMinutes}p · ETA ~{smartAlert.etaMinutes}p
+                    <Clock className="w-3 h-3" /> {t('Còn {rem}p · ETA ~{eta}p', { rem: smartAlert.remainingMinutes, eta: smartAlert.etaMinutes })}
                   </span>
                 </div>
                 <p className="text-xs text-amber-900 dark:text-amber-300 leading-relaxed">{smartAlert.message}</p>
@@ -450,7 +450,7 @@ export const SmartKioskNavigationCard: React.FC<SmartKioskNavigationCardProps> =
                 <button
                   type="button"
                   onClick={() => setShowFloatingPush(false)}
-                  aria-label="Đóng thông báo"
+                  aria-label={t('Đóng thông báo')}
                   className="text-slate-400 hover:text-white cursor-pointer"
                 >
                   <X className="w-4 h-4" />
@@ -474,7 +474,7 @@ export const SmartKioskNavigationCard: React.FC<SmartKioskNavigationCardProps> =
               >
                 <Zap className="w-3.5 h-3.5" />
                 <span>
-                  Thanh toán gia hạn PayOS (+{smartAlert.recommendedHours}h · {formatCurrency(smartAlert.extensionFee)}đ)
+                  {t('Thanh toán gia hạn PayOS (+{hours}h · {fee}đ)', { hours: smartAlert.recommendedHours, fee: formatCurrency(smartAlert.extensionFee) })}
                 </span>
               </button>
             )}
@@ -485,7 +485,7 @@ export const SmartKioskNavigationCard: React.FC<SmartKioskNavigationCardProps> =
               className="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1 transition-colors"
             >
               <Navigation className="w-3.5 h-3.5" />
-              <span>Chỉ đường</span>
+              <span>{t('Chỉ đường')}</span>
             </a>
           </div>
         </div>
