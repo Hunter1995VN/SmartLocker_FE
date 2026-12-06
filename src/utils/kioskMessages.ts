@@ -554,6 +554,12 @@ const messages = {
   supportCase1: ['Tên trạm và mã đơn (dạng BK…) hoặc số điện thoại đặt tủ.', 'Station name, booking code (BK…), or phone number used.', 'ステーション名、予約番号（BK…）、または登録電話番号。', '보관소 이름、예약 번호(BK…) 또는 등록된 전화번호.', '站点名称、订单编号（BK…）或下单手机号。'],
   supportCase2: ['Trường hợp cửa không mở / kẹt chốt: nhân viên có thể mở khóa khẩn cấp từ xa.', 'Door jammed / won’t open: staff can trigger remote emergency unlock.', '扉が開かない場合：スタッフが遠隔で緊急解錠できます。', '문이 열리지 않는 경우: 직원이 원격으로 긴급 잠금 해제를 진행합니다.', '若柜门卡住无法打开：工作人员可远程紧急开锁。'],
   supportCase3: ['Trường hợp quên mã PIN / mất vé: giữ màn hình và gọi hotline để xác minh.', 'Forgot PIN / lost ticket: stay at the kiosk and call the hotline.', 'PIN忘れ・チケット紛失時：キオスク前で窓口へお電話ください。', 'PIN 분실 시: 키오스크 앞에서 고객센터로 연락해 주세요.', '忘记PIN或遗失票据：请在自助机前拨打热线核实。'],
+  doorOpenBlocked: ['Cửa ngăn cỡ {size} đang mở — vui lòng đóng chặt cửa tủ để đặt.', 'Compartment size {size} door is open — please close it firmly to book.', 'サイズ{size}の扉が開いています。しっかり閉めてからご予約ください。', '{size} 크기 보관함 문이 열려 있습니다. 문을 닫고 예약해 주세요.', '{size}号柜门处于打开状态，请关紧柜门后再预订。'],
+  deviceOfflineBlocked: ['Thiết bị điều khiển ngăn cỡ {size} đang ngoại tuyến.', 'Controller for size {size} is currently offline.', 'サイズ{size}の制御装置がオフラインです。', '{size} 크기 제어 장치가 오프라인 상태입니다.', '{size}号柜控制设备当前离线。'],
+  sizeBookedOut: ['Ngăn cỡ {size} đã kín chỗ trong khung giờ này (có thể đang được giữ chỗ hoặc đặt trước).', 'Size {size} is currently full or reserved for this time window.', 'サイズ{size}はこの時間帯の空きがありません（予約済みまたは確保中）。', '{size} 크기는 현재 시간대에 모두 예약되었거나 사용 중입니다.', '{size}号柜当前时段已被预订或占用。'],
+  paymentCountdown: ['Giữ chỗ thanh toán còn: {time}', 'Payment hold expires in: {time}', 'お支払い保持期限：{time}', '결제 유지 남은 시간: {time}', '付款保留剩余时间：{time}'],
+  checkPaymentNow: ['Tôi đã thanh toán · Kiểm tra ngay', 'I have paid · Check now', '支払い済み・今すぐ確認', '결제 완료 · 지금 확인', '我已付款 · 立即查询'],
+  walkInPinReminder: ['Hãy chụp ảnh hoặc ghi lại mã PIN trước khi bấm mở tủ.', 'Take a photo or save your PIN before opening the locker.', 'ロッカーを開ける前にPINの写真を撮影または控えてください。', '보관함을 열기 전에 PIN을 사진으로 찍거나 메모해 주세요.', '打开柜门前请先拍照或记下您的取件PIN。'],
 } as const;
 
 export const kioskLocales: Record<KioskLanguage, string> = { VI: 'vi-VN', EN: 'en-US', JA: 'ja-JP', KO: 'ko-KR', ZH: 'zh-CN' };
