@@ -4487,4 +4487,13 @@ export const EN: Record<string, string> = {
   "Đã nhận kết quả": "Result received",
   "Không thể chạy Self-Test.": "Could not run the self-test.",
   "Chưa nhận được kết quả Self-Test đã xác nhận từ thiết bị.": "No confirmed self-test result received from the device.",
+  "Tìm tên trạm hoặc địa chỉ": "Search by station name or address",
+  "Khu vực": "Area",
+  "Cỡ tủ còn trống": "Available locker size",
+  "Bán kính": "Search radius",
+  "Cần vị trí của bạn để lọc theo bán kính.": "Set your location to filter by distance.",
+  "Danh sách trạm": "Stations",
+  "Xem trên bản đồ": "Show on map",
+  "Khoảng {n} phút": "About {n} min",
+  "Xem {n} trạm": "View {n} stations",
 };

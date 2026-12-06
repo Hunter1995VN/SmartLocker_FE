@@ -6,8 +6,6 @@ import {
   Clock,
   MapPin,
   QrCode,
-  Plug,
-  Snowflake,
   Info,
   ArrowRight,
   ShieldCheck,
@@ -19,9 +17,7 @@ import {
   Star,
   CheckCircle,
   Timer,
-  Lock,
   BadgeCheck,
-  Sparkles,
   Ticket,
   X
 } from 'lucide-react';
@@ -520,12 +516,6 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                   <div className="flex items-center bg-slate-100 text-slate-600 text-xs px-3 py-1.5 rounded-full border border-slate-200">
                     <QrCode className="w-3.5 h-3.5 mr-1.5 text-indigo-600" /> QR Access
                   </div>
-                  <div className="flex items-center bg-slate-100 text-slate-600 text-xs px-3 py-1.5 rounded-full border border-slate-200">
-                    <Plug className="w-3.5 h-3.5 mr-1.5 text-amber-600" /> Power Sockets
-                  </div>
-                  <div className="flex items-center bg-slate-100 text-slate-600 text-xs px-3 py-1.5 rounded-full border border-slate-200">
-                    <Snowflake className="w-3.5 h-3.5 mr-1.5 text-cyan-600" /> Air-Conditioned
-                  </div>
                 </div>
               </div>
             </div>
@@ -581,7 +571,6 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                   <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-bold mr-3 border border-blue-200">1</div>
                   <div>
                     <h2 className="text-xl font-bold text-slate-900">{t('Thời điểm gửi')}</h2>
-                    <p className="text-sm text-slate-500 mt-0.5">{t('Bạn muốn gửi hành lý lúc nào?')}</p>
                   </div>
                 </div>
               </div>
@@ -597,7 +586,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <Sparkles className="w-4 h-4 text-amber-500" />
+                  <Star className="w-4 h-4 text-amber-500" />
                   <span>{t('Gửi ngay (bắt đầu ngay)')}</span>
                 </button>
                 <button
@@ -626,12 +615,9 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                       <p className="text-base font-extrabold text-slate-900">
                         {t('Bắt đầu ngay bây giờ')} <span className="text-slate-500 font-normal text-sm">({formatTimeStr(startDateObj)} {t('Hôm nay')})</span>
                       </p>
-                      <p className="text-sm text-slate-500 mt-0.5">{t('Chỉ cần chọn thời lượng thuê bên dưới để tiếp tục')}</p>
+                      {/* <p className="text-sm text-slate-500 mt-0.5">{t('Chỉ cần chọn thời lượng thuê bên dưới để tiếp tục')}</p> */}
                     </div>
                   </div>
-                  <span className="hidden sm:inline-block text-xs font-bold text-emerald-700 bg-white px-3 py-1 rounded-full border border-emerald-200 shadow-xs">
-                    ⚡ {t('Sẵn sàng gửi đồ')}
-                  </span>
                 </div>
               ) : (
                 /* SCHEDULE Mode Inputs */
@@ -1028,31 +1014,6 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
               </div>
             </section>
 
-            <section className="bg-white p-6 rounded-2xl border border-slate-200">
-              <h2 className="text-xl font-bold">{t('Các ngăn tủ tại trạm')}</h2>
-              <p className="text-sm text-slate-500 my-3">{t('Chọn kích thước S, M hoặc L. Hệ thống gán ngăn đúng kích thước khi check-in, sau khi kiểm tra vé và thiết bị.')}</p>
-              <div className="grid gap-3 sm:grid-cols-3">
-                {(stationDetail?.lockers ?? []).map(locker => {
-                  const statusLabel = locker.businessStatus === 'AVAILABLE' ? t('Sẵn sàng') : locker.businessStatus === 'OCCUPIED' ? t('Đang có đồ') : locker.businessStatus === 'RESERVED' ? t('Đã đặt') : locker.businessStatus === 'MAINTENANCE' ? t('Bảo trì') : locker.businessStatus;
-                  const healthLabel = locker.healthStatus === 'HEALTHY' ? t('Tốt') : locker.healthStatus === 'FAULTY' ? t('Lỗi') : locker.healthStatus;
-                  const doorLabel = locker.doorState === 'CLOSED' ? t('Đóng') : locker.doorState === 'OPEN' ? t('Mở') : locker.doorState;
-                  const connLabel = locker.connectivityStatus === 'ONLINE' ? t('Trực tuyến') : locker.connectivityStatus === 'OFFLINE' ? t('Mất kết nối') : locker.connectivityStatus;
-                  return (
-                    <div key={locker.lockerId} className="rounded-xl border border-slate-200 p-4 bg-slate-50/40">
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <strong className="text-slate-900">{locker.lockerCode} · {locker.size}</strong>
-                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${locker.businessStatus === 'AVAILABLE' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}`}>
-                          {statusLabel}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-600">{t('Tình trạng:')} {healthLabel}</p>
-                      <p className="text-xs text-slate-600 mt-0.5">{t('Cửa:')} {doorLabel} · {connLabel}</p>
-                    </div>
-                  );
-                })}
-              </div>
-              {!stationDetail?.lockers?.length && <p>{t('Trạm chưa có ngăn tủ được kết nối.')}</p>}
-            </section>
           </div>
 
           {/* Right Column (4/12) - Sticky Summary Card */}
@@ -1341,11 +1302,6 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                       <>{t('Tiếp tục thanh toán')} <ArrowRight className="w-5 h-5 ml-2" /></>
                      )}
                   </button>
-
-                  <div className="flex items-center justify-center text-xs text-slate-500 mt-4 space-x-4">
-                    <span className="flex items-center"><Lock className="w-3.5 h-3.5 mr-1 text-slate-500" /> {t('Thanh toán bảo mật')}</span>
-                    <span className="flex items-center"><BadgeCheck className="w-3.5 h-3.5 mr-1 text-blue-600" /> {t('Đối tác đã xác minh')}</span>
-                  </div>
                 </div>
               </div>
 
