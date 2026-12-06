@@ -584,9 +584,12 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                                             <Box className="w-3.5 h-3.5 text-slate-400" />
                                             <span>{t('Ngăn:')} <strong>{detailModal.lockerCode || t('Chưa gán')}</strong> (Size {detailModal.size})</span>
                                         </div>
-                                        {detailModal.accessCode && (
-                                            <div className="flex items-center gap-2 text-blue-700 font-mono font-bold">
-                                                <KeyRound className="w-3.5 h-3.5" /> PIN: {detailModal.accessCode}
+                                        {detailModal.accessCode && !detailModal.accessCode.startsWith('v2:') && (
+                                            <div className="flex items-center gap-2 text-blue-700 font-mono font-bold break-all">
+                                                <KeyRound className="w-3.5 h-3.5 shrink-0" /> PIN:{' '}
+                                                {detailModal.accessCode.length === 8
+                                                    ? `${detailModal.accessCode.slice(0, 4)} ${detailModal.accessCode.slice(4)}`
+                                                    : detailModal.accessCode}
                                             </div>
                                         )}
                                     </div>

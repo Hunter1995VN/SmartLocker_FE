@@ -4467,4 +4467,15 @@ export const EN: Record<string, string> = {
   "Quên đồ trong tủ? Tại kiosk chọn \"Mở tạm\", nhập PIN hoặc quét QR để lấy / bỏ thêm đồ. Đơn vẫn tiếp tục, không tính thêm tiền.": "Forgot something in the locker? At the kiosk choose \"Open temporarily\" and enter your PIN or scan the QR to take or add items. Your booking continues at no extra cost.",
   "Đơn hiện không thể mở tạm (đã dùng hết lượt hoặc đã hết giờ). Chọn \"Lấy đồ\" tại kiosk để kết thúc đơn.": "This booking can no longer be opened temporarily (no opens left or time is up). Choose \"Pick up\" at the kiosk to finish the booking.",
   "Đã mở tạm lúc: {times}": "Opened temporarily at: {times}",
+  // Thanh toán quá hạn & callback PayOS
+  "Chính sách lưu trữ: Miễn phí {grace} phút ân hạn sau giờ kết thúc. Sau thời gian ân hạn, phí quá hạn là {rate} VND/giờ (làm tròn lên theo giờ).": "Storage policy: {grace}-minute free grace period after end time. Afterward, overdue fee is {rate} VND/hour (rounded up hourly).",
+  "Theo quy định: Sau {grace} phút ân hạn miễn phí, phí quá hạn là {rate} VND/giờ (làm tròn lên theo giờ).": "Policy: After the {grace}-minute free grace period, an overdue fee of {rate} VND/hour applies (rounded up hourly).",
+  "Thời gian quá hạn tính phí:": "Billable overdue duration:",
+  "Giao dịch thanh toán đã được hủy": "Payment cancelled",
+  "Phụ phí quá hạn chưa được thanh toán. Bạn có thể thanh toán lại bất cứ lúc nào trong mục Đơn đặt chỗ của tôi.": "Overdue surcharge remains unpaid. You can retry payment anytime in My Bookings.",
+  "Bạn đã hủy phiên thanh toán trên cổng PayOS.": "You cancelled the payment session on PayOS.",
+  "Thanh toán phụ phí quá hạn thành công!": "Overdue surcharge paid successfully!",
+  "Gia hạn thời gian thuê tủ thành công!": "Locker rental extended successfully!",
+  "Hệ thống đã mở 15 phút ân hạn để bạn đến trạm quét QR hoặc nhập PIN nhận lại hành lý.": "A 15-minute grace window is now active for you to scan your QR or enter your PIN at the station to pick up your luggage.",
+  "Giao dịch của bạn đã được xác nhận tự động trên hệ thống SmartLocker.": "Your payment has been automatically verified on SmartLocker.",
 };
