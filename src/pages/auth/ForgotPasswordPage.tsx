@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Lock, ChevronLeft, ArrowRight, AlertCircle, Mail, Eye, EyeOff, Check, RefreshCw, KeyRound, Sparkles, Copy } from 'lucide-react';
 import ThemeSwitcher from '../../components/ui/ThemeSwitcher';
 import { generateStrongPassword } from '../../utils/passwordGenerator';
+import { useT } from '../../i18n';
 
 type ViewMode = 'login' | 'register' | 'verify-otp' | 'forgot-password';
 
@@ -15,6 +16,7 @@ interface ForgotPasswordPageProps {
  * - Bước 2: Nhập OTP + đặt mật khẩu mới
  */
 export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPageProps) {
+    const t = useT();
     const [step, setStep] = useState<'email' | 'reset'>('email');
     const [email, setEmail] = useState('');
     const [code, setCode] = useState(['', '', '', '', '', '']);
@@ -29,7 +31,7 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
     const handleSendOtp = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!email.includes('@')) {
-            setError('Email không hợp lệ');
+            setError(t('Email không hợp lệ'));
             return;
         }
         setIsLoading(true);
@@ -38,13 +40,13 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
             const { default: authService } = await import('../../api/authService');
             const response = await authService.forgotPassword({ email });
             if (response.success) {
-                setSuccess('Mã OTP đã được gửi tới email của bạn');
+                setSuccess(t('Mã OTP đã được gửi tới email của bạn'));
                 setStep('reset');
             } else {
-                setError(response.message || 'Không thể gửi OTP');
+                setError(response.message ? t(response.message) : t('Không thể gửi OTP'));
             }
         } catch {
-            setError('Không thể kết nối tới máy chủ');
+            setError(t('Không thể kết nối tới máy chủ'));
         } finally {
             setIsLoading(false);
         }
@@ -53,11 +55,11 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
     const handleReset = async (e: React.FormEvent) => {
         e.preventDefault();
         if (newPassword.length < 8) {
-            setError('Mật khẩu mới phải có ít nhất 8 ký tự');
+            setError(t('Mật khẩu mới phải có ít nhất 8 ký tự'));
             return;
         }
         if (newPassword !== confirmPassword) {
-            setError('Mật khẩu xác nhận không khớp');
+            setError(t('Mật khẩu xác nhận không khớp'));
             return;
         }
         setIsLoading(true);
@@ -75,14 +77,15 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
             if (response.success && response.data) {
                 tokenStore.set(response.data.accessToken, response.data.refreshToken);
                 localStorage.setItem('smartlocker_user', JSON.stringify(response.data));
-                alert('✅ Đặt lại mật khẩu thành công! Đang chuyển về trang chủ...');
+                alert(t('✅ Đặt lại mật khẩu thành công! Đang chuyển về trang chủ...'));
                 window.location.href = '/';
             } else {
-                setError(response.message || 'Không thể đặt lại mật khẩu');
+                setError(response.message ? t(response.message) : t('Không thể đặt lại mật khẩu'));
             }
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string } } };
-            setError(axiosErr.response?.data?.message || 'Không thể kết nối tới máy chủ');
+            const apiMsg = axiosErr.response?.data?.message;
+            setError(apiMsg ? t(apiMsg) : t('Không thể kết nối tới máy chủ'));
         } finally {
             setIsLoading(false);
         }
@@ -122,7 +125,7 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                         </div>
                         <div>
                             <span className="text-lg font-extrabold text-white tracking-tight">SmartLocker</span>
-                            <p className="text-xs text-white/60 uppercase tracking-widest">Tủ hành lý thông minh</p>
+                            <p className="text-xs text-white/60 uppercase tracking-widest">{t('Tủ hành lý thông minh')}</p>
                         </div>
                     </div>
 
@@ -132,30 +135,30 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-6" style={{background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.2)'}}>
                             <KeyRound className="w-3.5 h-3.5 text-yellow-300" />
                             <span className="text-xs text-white/90 font-semibold">
-                                {step === 'email' ? 'Bước 1 / 2 — Xác thực email' : 'Bước 2 / 2 — Đặt mật khẩu mới'}
+                                {step === 'email' ? t('Bước 1 / 2 — Xác thực email') : t('Bước 2 / 2 — Đặt mật khẩu mới')}
                             </span>
                         </div>
 
                         <h1 className="text-4xl xl:text-5xl font-extrabold text-white leading-[1.1] tracking-tight mb-5">
                             {step === 'email' ? (
-                                <>Quên<br /><span style={{color: '#93c5fd'}}>mật khẩu?</span></>
+                                <>{t('Quên')}<br /><span style={{color: '#93c5fd'}}>{t('mật khẩu?')}</span></>
                             ) : (
-                                <>Đặt lại<br /><span style={{color: '#93c5fd'}}>mật khẩu</span></>
+                                <>{t('Đặt lại')}<br /><span style={{color: '#93c5fd'}}>{t('mật khẩu')}</span></>
                             )}
                         </h1>
 
                         <p className="text-base text-white/70 leading-relaxed max-w-sm">
                             {step === 'email'
-                                ? 'Nhập email đã đăng ký. Chúng tôi sẽ gửi mã OTP 6 chữ số để xác thực danh tính.'
-                                : 'Nhập mã OTP từ email và đặt mật khẩu mới. Mã có hiệu lực trong 5 phút.'}
+                                ? t('Nhập email đã đăng ký. Chúng tôi sẽ gửi mã OTP 6 chữ số để xác thực danh tính.')
+                                : t('Nhập mã OTP từ email và đặt mật khẩu mới. Mã có hiệu lực trong 5 phút.')}
                         </p>
 
                         {/* Steps visual */}
                         <div className="mt-10 space-y-3">
                             {[
-                                { num: '1', label: 'Nhập email đã đăng ký', done: step === 'reset' || step === 'email' },
-                                { num: '2', label: 'Nhập mã OTP từ email', done: step === 'reset' },
-                                { num: '3', label: 'Đặt mật khẩu mới an toàn', done: false },
+                                { num: '1', label: t('Nhập email đã đăng ký'), done: step === 'reset' || step === 'email' },
+                                { num: '2', label: t('Nhập mã OTP từ email'), done: step === 'reset' },
+                                { num: '3', label: t('Đặt mật khẩu mới an toàn'), done: false },
                             ].map(({ num, label, done }, i) => (
                                 <div
                                     key={i}
@@ -185,7 +188,7 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                         <div className="flex items-start gap-2.5">
                             <Lock className="w-4 h-4 text-blue-300 shrink-0 mt-0.5" />
                             <p className="text-white/70 text-sm leading-relaxed">
-                                Mã OTP được mã hóa và chỉ có hiệu lực một lần. Không ai từ SmartLocker sẽ hỏi mã OTP của bạn.
+                                {t('Mã OTP được mã hóa và chỉ có hiệu lực một lần. Không ai từ SmartLocker sẽ hỏi mã OTP của bạn.')}
                             </p>
                         </div>
                     </div>
@@ -201,7 +204,7 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                         className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-blue-600 transition-colors group"
                     >
                         <ChevronLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-                        {step === 'reset' ? 'Quay lại bước trước' : 'Quay lại đăng nhập'}
+                        {step === 'reset' ? t('Quay lại bước trước') : t('Quay lại đăng nhập')}
                     </button>
                     <div className="flex items-center gap-3">
                         <ThemeSwitcher />
@@ -225,12 +228,12 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                             </div>
                             <div>
                                 <h2 className="text-2xl font-extrabold text-gray-900 tracking-tight leading-tight">
-                                    {step === 'email' ? 'Khôi phục mật khẩu' : 'Đặt lại mật khẩu'}
+                                    {step === 'email' ? t('Khôi phục mật khẩu') : t('Đặt lại mật khẩu')}
                                 </h2>
                                 <p className="text-sm text-gray-500 mt-1">
                                     {step === 'email'
-                                        ? 'Nhập email để nhận mã OTP xác thực'
-                                        : `Mã OTP gửi đến ${email}`}
+                                        ? t('Nhập email để nhận mã OTP xác thực')
+                                        : t('Mã OTP gửi đến {email}', { email })}
                                 </p>
                             </div>
                         </div>
@@ -254,7 +257,7 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                             <form onSubmit={handleSendOtp} className="space-y-4">
                                 <div>
                                     <label htmlFor="fp-email" className="block text-sm font-semibold text-gray-700 mb-1.5">
-                                        Email đã đăng ký
+                                        {t('Email đã đăng ký')}
                                     </label>
                                     <div className="relative">
                                         <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
@@ -287,15 +290,15 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                                                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                                                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 00-8 8h4z"></path>
                                             </svg>
-                                            Đang gửi OTP...
+                                            {t('Đang gửi OTP...')}
                                         </>
                                     ) : (
-                                        <>Gửi mã OTP <ArrowRight className="w-4 h-4" /></>
+                                        <>{t('Gửi mã OTP')} <ArrowRight className="w-4 h-4" /></>
                                     )}
                                 </button>
 
                                 <p className="text-sm text-center text-gray-500">
-                                    Kiểm tra cả hộp thư Spam nếu không thấy email.
+                                    {t('Kiểm tra cả hộp thư Spam nếu không thấy email.')}
                                 </p>
                             </form>
                         )}
@@ -306,8 +309,8 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                                 {/* OTP Input */}
                                 <div>
                                     <label className="block text-sm font-semibold text-gray-700 mb-3">
-                                        Mã OTP{' '}
-                                        <span className="text-xs text-gray-500 font-normal">(6 chữ số từ email)</span>
+                                        {t('Mã OTP')}{' '}
+                                        <span className="text-xs text-gray-500 font-normal">{t('(6 chữ số từ email)')}</span>
                                     </label>
                                     <div className="grid grid-cols-6 gap-2">
                                         {code.map((digit, i) => (
@@ -330,14 +333,14 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                                         ))}
                                     </div>
                                     <div className="flex items-center justify-between mt-2">
-                                        <p className="text-sm text-gray-500">Mã có hiệu lực trong 5 phút</p>
+                                        <p className="text-sm text-gray-500">{t('Mã có hiệu lực trong 5 phút')}</p>
                                         <button
                                             type="button"
                                             onClick={() => { setCode(['', '', '', '', '', '']); setError(''); }}
                                             className="text-xs text-blue-600 font-semibold hover:text-blue-700 flex items-center gap-1 transition-colors"
                                         >
                                             <RefreshCw className="w-3 h-3" />
-                                            Xóa mã
+                                            {t('Xóa mã')}
                                         </button>
                                     </div>
                                 </div>
@@ -348,7 +351,7 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                                 {/* New Password */}
                                 <div>
                                     <label htmlFor="fp-new-pwd" className="block text-sm font-semibold text-gray-700 mb-1.5">
-                                        Mật khẩu mới
+                                        {t('Mật khẩu mới')}
                                     </label>
                                     <div className="relative">
                                         <input
@@ -356,7 +359,7 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                                             type={showPassword ? 'text' : 'password'}
                                             value={newPassword}
                                             onChange={e => setNewPassword(e.target.value)}
-                                            placeholder="Ít nhất 8 ký tự"
+                                            placeholder={t('Ít nhất 8 ký tự')}
                                             disabled={isLoading}
                                             className="w-full h-12 px-4 pr-12 rounded-xl border-2 border-gray-100 bg-gray-50 text-gray-900 text-sm placeholder:text-gray-500 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50 outline-none transition-all disabled:opacity-50"
                                         />
@@ -373,7 +376,7 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                                 {/* Confirm Password */}
                                 <div>
                                     <label htmlFor="fp-confirm-pwd" className="block text-sm font-semibold text-gray-700 mb-1.5">
-                                        Xác nhận mật khẩu mới
+                                        {t('Xác nhận mật khẩu mới')}
                                     </label>
                                     <div className="relative">
                                         <input
@@ -381,7 +384,7 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                                             type={showPassword ? 'text' : 'password'}
                                             value={confirmPassword}
                                             onChange={e => setConfirmPassword(e.target.value)}
-                                            placeholder="Nhập lại mật khẩu mới"
+                                            placeholder={t('Nhập lại mật khẩu mới')}
                                             disabled={isLoading}
                                             className={`w-full h-12 px-4 pr-10 rounded-xl border-2 text-sm outline-none transition-all disabled:opacity-50 ${
                                                 confirmPassword && newPassword !== confirmPassword
@@ -416,7 +419,7 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
                                     >
                                         <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-                                        Gợi ý mật khẩu mạnh
+                                        {t('Gợi ý mật khẩu mạnh')}
                                     </button>
                                     {newPassword && (
                                         <button
@@ -436,12 +439,12 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                                             {copiedPassword ? (
                                                 <>
                                                     <Check className="w-3.5 h-3.5 text-emerald-600" />
-                                                    <span className="text-emerald-700">Đã sao chép</span>
+                                                    <span className="text-emerald-700">{t('Đã sao chép')}</span>
                                                 </>
                                             ) : (
                                                 <>
                                                     <Copy className="w-3.5 h-3.5 text-gray-500" />
-                                                    <span>Sao chép mật khẩu</span>
+                                                    <span>{t('Sao chép mật khẩu')}</span>
                                                 </>
                                             )}
                                         </button>
@@ -468,10 +471,10 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                                                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                                                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 00-8 8h4z"></path>
                                             </svg>
-                                            Đang xử lý...
+                                            {t('Đang xử lý...')}
                                         </>
                                     ) : (
-                                        <>Đặt lại mật khẩu <ArrowRight className="w-4 h-4" /></>
+                                        <>{t('Đặt lại mật khẩu')} <ArrowRight className="w-4 h-4" /></>
                                     )}
                                 </button>
                             </form>

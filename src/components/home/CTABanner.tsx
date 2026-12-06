@@ -77,7 +77,7 @@ const CTABanner = ({ onNavigate }: CTABannerProps) => {
                   href="#how-it-works"
                   className="px-6 py-4 rounded-xl border-2 border-white/40 hover:bg-white/10 text-white text-base font-semibold text-center transition-all"
                 >
-                  {t('Xem video hướng dẫn 60s')}
+                  {t('Xem hướng dẫn 3 bước')}
                 </a>
               </div>
             </div>

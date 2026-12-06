@@ -406,20 +406,28 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
                         ? 'bg-blue-50 text-blue-800 border-blue-300'
                         : 'bg-slate-100 text-slate-800 border-slate-300'
                 }`}>
-                  <span className="relative flex h-2 w-2">
-                    <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                      status === 'CONFIRMED' ? 'bg-amber-500' : 'bg-emerald-500'
-                    }`}></span>
-                    <span className={`relative inline-flex rounded-full h-2 w-2 ${
-                      status === 'CONFIRMED' ? 'bg-amber-600' : 'bg-emerald-600'
-                    }`}></span>
-                  </span>
+                  {!['COMPLETED', 'COMPLETED_MANUAL', 'CANCELLED', 'EXPIRED', 'REFUNDED', 'ABANDONED'].includes(status) && (
+                    <span className="relative flex h-2 w-2">
+                      <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                        status === 'CONFIRMED' ? 'bg-amber-500' : 'bg-emerald-500'
+                      }`}></span>
+                      <span className={`relative inline-flex rounded-full h-2 w-2 ${
+                        status === 'CONFIRMED' ? 'bg-amber-600' : 'bg-emerald-600'
+                      }`}></span>
+                    </span>
+                  )}
                   <span>
                     {status === 'CONFIRMED'
                       ? t('ĐANG GIỮ CHỖ (30M HOLD)')
                       : status === 'STORED'
                         ? t('ĐANG GỬI ĐỒ (STORED)')
-                        : status.replace('_', ' ')}
+                        : ['COMPLETED', 'COMPLETED_MANUAL'].includes(status)
+                          ? t('ĐÃ HOÀN TẤT')
+                          : status === 'CANCELLED'
+                            ? t('ĐÃ HỦY')
+                            : status === 'REFUNDED'
+                              ? t('ĐÃ HOÀN TIỀN')
+                              : status.replace('_', ' ')}
                   </span>
                 </div>
                 {/* Booking Reference ID Badge */}
@@ -460,10 +468,93 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
         {/* Station rating: shown first once the booking is completed (renders nothing otherwise) */}
         {booking && <StationReviewPanel bookingId={booking.id} status={booking.status} stationName={stationName} />}
 
-        {/* TWO-COLUMN WORKSPACE: LEFT MAIN PASS & RIGHT TELEMETRY/MAP */}
+        {/* TWO-COLUMN WORKSPACE: LEFT MAIN PASS (or Completed Summary) & RIGHT TELEMETRY/MAP */}
+        {(() => {
+          const isTerminal = ['COMPLETED', 'COMPLETED_MANUAL', 'CANCELLED', 'EXPIRED', 'REFUNDED', 'ABANDONED'].includes(status);
+          const isCompleted = ['COMPLETED', 'COMPLETED_MANUAL'].includes(status);
+          return (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* HERO DIGITAL KEY CARD (Centerpiece Focus) - 7 Cols Desktop */}
+          {/* LEFT COLUMN - 7 Cols Desktop */}
           <div className="lg:col-span-7 space-y-6">
+            {isTerminal ? (
+              <div className="bg-white rounded-2xl border border-outline-variant/40 shadow-sm p-6 sm:p-8 relative overflow-hidden space-y-6">
+                <div className={`absolute top-0 inset-x-0 h-1.5 ${isCompleted ? 'bg-emerald-500' : 'bg-slate-400'}`}></div>
+
+                <div className="flex items-start justify-between gap-3 border-b border-outline-variant/20 pb-5">
+                  <div className="flex items-start gap-3.5">
+                    <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                      isCompleted
+                        ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30'
+                        : 'bg-slate-100 text-slate-600 border border-slate-200'
+                    }`}>
+                      <ShieldCheck className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-bold text-on-surface">
+                        {isCompleted ? t('Đơn hàng đã hoàn tất') : t('Đơn hàng đã kết thúc')}
+                      </h2>
+                      <p className="text-sm text-on-surface-variant mt-1">
+                        {isCompleted
+                          ? t('Bạn đã nhận lại hành lý và đóng cửa tủ an toàn. Mã QR và PIN mở tủ trước đó đã hết hiệu lực.')
+                          : t('Đơn đặt tủ này không còn hoạt động. Vé QR và mã PIN đã được vô hiệu hóa.')}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Summary Timeline */}
+                <div className={`rounded-2xl p-5 border space-y-3 ${
+                  isCompleted
+                    ? 'bg-emerald-50/60 dark:bg-emerald-950/30 border-emerald-200/80 dark:border-emerald-500/25'
+                    : 'bg-surface-container-low border-outline-soft'
+                }`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-on-surface">
+                      {isCompleted ? t('Lượt thuê tủ đã hoàn tất') : status.replace('_', ' ')}
+                    </span>
+                    <span className="text-xs font-mono font-bold text-secondary">#{orderId}</span>
+                  </div>
+                  <div className="w-full bg-slate-200/80 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
+                    <div
+                      className={`h-2 rounded-full ${isCompleted ? 'bg-emerald-500' : 'bg-slate-400'}`}
+                      style={{ width: '100%' }}
+                    ></div>
+                  </div>
+                  <div className="flex justify-between text-xs text-secondary font-medium">
+                    <span>{startedText}</span>
+                    <span>{expiresText}</span>
+                  </div>
+                </div>
+
+                {/* Actions for Terminal Booking */}
+                <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('my-bookings')}
+                    className="flex-1 h-11 px-4 rounded-xl bg-primary-container hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
+                  >
+                    <span>{t('Về lịch sử đơn đặt')}</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('find-station', { stationId: booking?.stationId })}
+                    className="flex-1 h-11 px-4 rounded-xl bg-surface-container-lowest hover:bg-surface-container-low border border-outline-variant text-xs font-bold text-on-surface flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <PlusCircle className="w-4 h-4 text-primary" />
+                    <span>{t('Đặt tủ mới')}</span>
+                  </button>
+                  <a
+                    href="#support"
+                    onClick={(e) => { e.preventDefault(); openSupport(); }}
+                    className="h-11 px-4 rounded-xl bg-surface-container-lowest hover:bg-surface-container-low border border-outline-variant text-xs text-on-surface font-medium flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <Headphones className="w-4 h-4 text-secondary" />
+                    <span>{t('Hỗ trợ: 1900 1234')}</span>
+                  </a>
+                </div>
+              </div>
+            ) : (
             <div className="bg-white rounded-2xl border border-outline-variant/40 shadow-sm p-6 sm:p-8 relative overflow-hidden">
               {/* Top Accent Light Bar */}
  <div className="absolute top-0 inset-x-0 h-1.5 bg-primary-container"></div>
@@ -749,10 +840,12 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
                 </a>
               </div>
             </div>
+            )}
           </div>
 
-          {/* SECONDARY COLUMN: SMART NAVIGATION & BOOKING DETAILS (5 Cols Desktop) */}
+          {/* SECONDARY COLUMN: SMART NAVIGATION (active only) & BOOKING DETAILS (5 Cols Desktop) */}
           <div className="lg:col-span-5 space-y-6">
+            {!isTerminal && (
             <SmartKioskNavigationCard
               bookingId={booking.id}
               bookingCode={booking.bookingCode}
@@ -771,6 +864,7 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
               onQuickExtend={(hours, autoPay) => handleOpenExtendModal(hours, autoPay)}
               onOpenMap={() => onNavigate('find-station', { stationId: booking?.stationId })}
             />
+            )}
 
             {/* Locker Compartment Schematic Matrix */}
             <div className="bg-white rounded-2xl border border-outline-variant/40 shadow-sm p-5 space-y-4">
@@ -806,7 +900,7 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
 
             {/* Baggage & Security Ledger Details */}
             <div className="bg-white rounded-2xl border border-outline-variant/40 shadow-sm p-5 space-y-3">
-              <h3 className="text-base font-bold text-on-surface">Storage &amp; Security Audit</h3>
+              <h3 className="text-base font-bold text-on-surface">{t('Chi tiết lưu trữ & bảo mật')}</h3>
               <div className="divide-y divide-outline-variant/20 text-xs">
                 <div className="py-2.5 flex justify-between">
                   <span className="text-on-surface-variant">{t('Thời điểm gửi đồ')}</span>
@@ -829,6 +923,8 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
             </div>
           </div>
         </div>
+          );
+        })()}
 
         {/* ỦY QUYỀN NHẬN ĐỒ & BÁO QUÊN ĐỒ */}
         {booking && <PickupDelegationPanel key={booking.id} bookingId={booking.id} status={booking.status} />}
@@ -867,7 +963,7 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
           if (!bookingId) return;
           const refreshRes = await getBookingById(bookingId);
           if (refreshRes.success && refreshRes.data) setBooking(refreshRes.data);
-          setExtendSuccessToast('Gia hạn thời gian lưu trữ thành công!');
+          setExtendSuccessToast(t('Gia hạn thời gian lưu trữ thành công!'));
           setTimeout(() => {
             setExtendSuccessToast(null);
           }, 4000);

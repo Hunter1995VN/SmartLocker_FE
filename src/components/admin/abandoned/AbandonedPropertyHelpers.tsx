@@ -3,6 +3,7 @@
  * Status badge, disposal action label, overdue display helpers and itemDescription parser.
  */
 import { DISPOSAL_ACTIONS } from '../../../api/abandonedPropertyService';
+import { useT } from '../../../i18n';
 
 // ─── Status metadata ──────────────────────────────────────────────────────────
 
@@ -49,13 +50,14 @@ export function getStatusMeta(status: string): {
 }
 
 export function StatusBadge({ status }: { status: string }) {
+    const t = useT();
     const { label, cls, dot } = getStatusMeta(status);
     return (
         <span
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-bold uppercase tracking-wide ${cls}`}
         >
             <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
-            {label}
+            {t(label)}
         </span>
     );
 }
@@ -70,11 +72,18 @@ export function disposalLabel(action?: string | null): string {
 
 // ─── Overdue display ──────────────────────────────────────────────────────────
 
-export function overdueDisplay(hours: number): string {
-    if (hours < 24) return `${hours} giờ`;
+export function overdueDisplay(
+    hours: number,
+    t?: (vi: string, vars?: Record<string, string | number>) => string,
+): string {
+    const tr = t ?? ((s: string, vars?: Record<string, string | number>) =>
+        vars ? s.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m)) : s);
+    if (hours < 24) return tr('{hours} giờ', { hours });
     const days = Math.floor(hours / 24);
     const rem = hours % 24;
-    return rem > 0 ? `${days} ngày ${rem}h (${hours}h)` : `${days} ngày (${hours}h)`;
+    return rem > 0
+        ? tr('{days} ngày {rem}h ({hours}h)', { days, rem, hours })
+        : tr('{days} ngày ({hours}h)', { days, hours });
 }
 
 // ─── Parser for itemDescription ───────────────────────────────────────────────

@@ -6,6 +6,7 @@
 import { useState, useMemo } from 'react';
 import { Search, X, MapPin, ChevronLeft, ChevronRight, Layers } from 'lucide-react';
 import type { StationAdminDetailDto } from '../../../api/adminStationService';
+import { useLanguage, useT } from '../../../i18n';
 
 interface StationListColumnProps {
     stations: StationAdminDetailDto[];
@@ -24,6 +25,9 @@ export default function StationListColumn({
     searchTerm,
     onSearchChange,
 }: StationListColumnProps) {
+    const t = useT();
+    const { lang } = useLanguage();
+    const locale = lang === 'EN' ? 'en-US' : 'vi-VN';
     const [selectedCity, setSelectedCity] = useState<string>('all');
     const [currentPage, setCurrentPage] = useState<number>(1);
     const PAGE_SIZE = 9;
@@ -108,9 +112,9 @@ export default function StationListColumn({
                     </div>
                     <div>
                         <h2 className="text-sm font-bold text-slate-900 tracking-tight">
-                            Station Network ({filteredStations.length})
+                            {t('Mạng lưới trạm ({n})', { n: filteredStations.length })}
                         </h2>
-                        <p className="text-xs text-slate-500">Danh sách các trạm vận hành</p>
+                        <p className="text-xs text-slate-500">{t('Danh sách các trạm vận hành')}</p>
                     </div>
                 </div>
             </div>
@@ -121,7 +125,7 @@ export default function StationListColumn({
                     <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                         type="text"
-                        placeholder="Tìm theo tên trạm, địa chỉ, ID..."
+                        placeholder={t('Tìm theo tên trạm, địa chỉ, ID...')}
                         value={searchTerm}
                         onChange={(e) => {
                             onSearchChange(e.target.value);
@@ -154,7 +158,7 @@ export default function StationListColumn({
                                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                     >
-                        Tất cả ({stations.length})
+                        {t('Tất cả ({n})', { n: stations.length })}
                     </button>
                     <button
                         type="button"
@@ -165,7 +169,7 @@ export default function StationListColumn({
                                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                     >
-                        Đà Nẵng ({cityCounts.daNang})
+                        {t('Đà Nẵng ({n})', { n: cityCounts.daNang })}
                     </button>
                     <button
                         type="button"
@@ -176,7 +180,7 @@ export default function StationListColumn({
                                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                     >
-                        TP.HCM ({cityCounts.hcm})
+                        {t('TP.HCM ({n})', { n: cityCounts.hcm })}
                     </button>
                     <button
                         type="button"
@@ -187,7 +191,7 @@ export default function StationListColumn({
                                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                     >
-                        Hà Nội ({cityCounts.haNoi})
+                        {t('Hà Nội ({n})', { n: cityCounts.haNoi })}
                     </button>
                 </div>
             </div>
@@ -207,8 +211,8 @@ export default function StationListColumn({
                 ) : paginatedStations.length === 0 ? (
                     <div className="py-12 text-center text-slate-500">
                         <Layers className="w-8 h-8 mx-auto text-slate-300 mb-2 stroke-[1.5]" />
-                        <p className="text-xs font-semibold text-slate-600">Không tìm thấy trạm tủ nào</p>
-                        <p className="text-xs text-slate-500 mt-0.5">Thử đổi từ khóa hoặc bộ lọc</p>
+                        <p className="text-xs font-semibold text-slate-600">{t('Không tìm thấy trạm tủ nào')}</p>
+                        <p className="text-xs text-slate-500 mt-0.5">{t('Thử đổi từ khóa hoặc bộ lọc')}</p>
                     </div>
                 ) : (
                     paginatedStations.map((station, idx) => {
@@ -243,7 +247,7 @@ export default function StationListColumn({
                                             : 'bg-amber-50 text-amber-700 border border-amber-200'
                                     }`}>
                                         <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-                                        {isOnline ? 'ACTIVE / ONLINE' : station.status}
+                                        {isOnline ? t('HOẠT ĐỘNG / ONLINE') : station.status}
                                     </span>
                                 </div>
 
@@ -261,14 +265,14 @@ export default function StationListColumn({
                                 {/* Bottom Info: Bays Breakdown & Pricing Model */}
                                 <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
                                     <span className="font-semibold text-slate-700">
-                                        <b className="text-blue-600">{totalBays}</b> bays{' '}
+                                        <b className="text-blue-600">{totalBays}</b> {t('ô')}{' '}
                                         <span className="text-slate-500 font-normal">
                                             (S:{station.totalS} · M:{station.totalM} · L:{station.totalL})
                                         </span>
                                     </span>
 
                                     <span className="text-xs font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
-                                        {station.priceS ? `${(station.priceS).toLocaleString()}đ/h` : 'STANDARD'}
+                                        {station.priceS ? `${(station.priceS).toLocaleString(locale)}đ/h` : t('TIÊU CHUẨN')}
                                     </span>
                                 </div>
                             </div>
@@ -280,8 +284,11 @@ export default function StationListColumn({
             {/* Pagination Footer */}
             <div className="p-3 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-xs text-slate-500">
                 <span className="text-xs">
-                    Hiển thị {filteredStations.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1} -{' '}
-                    {Math.min(currentPage * PAGE_SIZE, filteredStations.length)} / {filteredStations.length} trạm
+                    {t('Hiển thị {from} - {to} / {total} trạm', {
+                        from: filteredStations.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1,
+                        to: Math.min(currentPage * PAGE_SIZE, filteredStations.length),
+                        total: filteredStations.length,
+                    })}
                 </span>
                 <div className="flex items-center gap-1.5">
                     <button

@@ -71,17 +71,17 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
                     localStorage.setItem('smartlocker_user', JSON.stringify(result.data));
                     onLoginSuccess?.();
                 } else {
-                    setError(result.message || t('Đăng ký Google thất bại'));
+                    setError(result.message ? t(result.message) : t('Đăng ký Google thất bại'));
                 }
             } catch (err: unknown) {
                 const { getApiErrorMessage } = await import('../../api/client');
-                setError(getApiErrorMessage(err, t('Không thể đăng nhập bằng Google')));
+                setError(t(getApiErrorMessage(err, 'Không thể đăng nhập bằng Google')));
             } finally {
                 setIsLoading(false);
             }
         },
-        onError: (err) => setError(describeGoogleOAuthError(err)),
-        onNonOAuthError: (err) => setError(describeGoogleNonOAuthError(err)),
+        onError: (err) => setError(t(describeGoogleOAuthError(err))),
+        onNonOAuthError: (err) => setError(t(describeGoogleNonOAuthError(err))),
     });
 
     // Real-time password strength check
@@ -129,12 +129,12 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
             if (response.success && response.data) {
                 onNavigate('verify-otp', { email });
             } else {
-                setError(response.message || t('Đăng ký thất bại. Vui lòng thử lại.'));
+                setError(response.message ? t(response.message) : t('Đăng ký thất bại. Vui lòng thử lại.'));
             }
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string; code?: string } } };
-            const msg = axiosErr.response?.data?.message || t('Không thể kết nối tới máy chủ');
-            setError(msg);
+            const msg = axiosErr.response?.data?.message;
+            setError(msg ? t(msg) : t('Không thể kết nối tới máy chủ'));
         } finally {
             setIsLoading(false);
         }
@@ -150,9 +150,7 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
                 <div className="relative z-10 flex flex-col justify-between p-10 xl:p-14 w-full">
                     {/* Logo */}
                     <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-2xl flex items-center justify-center" style={{background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.25)'}}>
-                            <Lock className="w-5 h-5 text-white" />
-                        </div>
+                        <img src="/logo-mark.svg" alt="SmartLocker" className="w-11 h-11 rounded-2xl object-cover shadow-lg ring-1 ring-white/25" />
                         <div>
                             <span className="text-lg font-extrabold text-white tracking-tight">SmartLocker</span>
                             <p className="text-xs text-white/60 uppercase tracking-widest">{t('Tủ hành lý thông minh')}</p>

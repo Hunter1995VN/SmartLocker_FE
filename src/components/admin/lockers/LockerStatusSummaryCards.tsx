@@ -7,6 +7,7 @@
  * ⚫ DISABLED (Khóa an toàn)
  */
 import { CheckCircle2, Lock, Wrench, ShieldOff } from 'lucide-react';
+import { useT } from '../../../i18n';
 import type { LockerBusinessStatus } from './lockerStatusConstants';
 
 interface LockerStatusSummaryCardsProps {
@@ -30,6 +31,7 @@ export default function LockerStatusSummaryCards({
     onSelectFilter,
     isLoading,
 }: LockerStatusSummaryCardsProps) {
+    const t = useT();
     const calcPct = (cnt: number) => (total > 0 ? ((cnt / total) * 100).toFixed(1) : '0.0');
 
     const cards: {
@@ -45,7 +47,7 @@ export default function LockerStatusSummaryCards({
     }[] = [
         {
             key: 'AVAILABLE',
-            title: 'AVAILABLE (SẴN SÀNG)',
+            title: t('AVAILABLE (SẴN SÀNG)'),
             count: availableCount,
             pct: calcPct(availableCount),
             dotBg: 'bg-emerald-500',
@@ -56,7 +58,7 @@ export default function LockerStatusSummaryCards({
         },
         {
             key: 'OCCUPIED',
-            title: 'OCCUPIED (ĐANG DÙNG)',
+            title: t('OCCUPIED (ĐANG DÙNG)'),
             count: occupiedCount,
             pct: calcPct(occupiedCount),
             dotBg: 'bg-rose-500',
@@ -67,7 +69,7 @@ export default function LockerStatusSummaryCards({
         },
         {
             key: 'MAINTENANCE',
-            title: 'MAINTENANCE (BẢO TRÌ)',
+            title: t('MAINTENANCE (BẢO TRÌ)'),
             count: maintenanceCount,
             pct: calcPct(maintenanceCount),
             dotBg: 'bg-amber-500',
@@ -78,7 +80,7 @@ export default function LockerStatusSummaryCards({
         },
         {
             key: 'DISABLED',
-            title: 'DISABLED (KHÓA AN TOÀN)',
+            title: t('DISABLED (KHÓA AN TOÀN)'),
             count: disabledCount,
             pct: calcPct(disabledCount),
             dotBg: 'bg-slate-500',

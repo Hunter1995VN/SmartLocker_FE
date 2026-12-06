@@ -86,7 +86,7 @@ const Security = () => {
             {/* Card 3: (col-span-5) - VietQR */}
             <div className="lg:col-span-5 bg-white rounded-2xl p-6 border border-outline-variant/40 shadow-elevation-1 hover-lift flex flex-col justify-between">
               <div>
-                <div className="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-4">
+                <div className="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4">
                   <CreditCard className="w-6 h-6" />
                 </div>
                 <h3 className="text-xl font-bold text-on-surface mb-2.5 leading-tight">
@@ -109,15 +109,15 @@ const Security = () => {
             </div>
 
             {/* Card 4: Large (col-span-7) - Refund */}
-            <div className="lg:col-span-7 bg-gradient-to-br from-emerald-50 via-teal-50/60 to-white rounded-2xl p-6 md:p-7 border border-emerald-200/70 shadow-elevation-1 flex flex-col justify-between relative overflow-hidden">
-              <div className="absolute -top-12 -right-12 w-56 h-56 bg-emerald-200/35 rounded-full blur-3xl pointer-events-none"></div>
+            <div className="lg:col-span-7 bg-gradient-to-br from-emerald-50 via-teal-50/60 to-white dark:from-emerald-950/45 dark:via-teal-950/25 dark:to-slate-900/90 rounded-2xl p-6 md:p-7 border border-emerald-200/70 dark:border-emerald-500/25 shadow-elevation-1 flex flex-col justify-between relative overflow-hidden">
+              <div className="absolute -top-12 -right-12 w-56 h-56 bg-emerald-200/35 dark:bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
               
               <div className="relative z-10">
                 <div className="flex items-center justify-between gap-3 mb-4">
                   <div className="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-elevation-1">
                     <RefreshCw className="w-6 h-6" />
                   </div>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-emerald-200 text-emerald-700 text-xs font-bold shadow-xs">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold shadow-xs">
                     <ShieldCheck className="w-3.5 h-3.5" />
                     {t('Hoàn tiền minh bạch')}
                   </span>
@@ -132,17 +132,17 @@ const Security = () => {
 
                 {/* 3 Refund Tiers */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4">
-                  <div className="rounded-xl bg-white/90 border border-emerald-200/70 p-3 shadow-xs">
-                    <span className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider block">{t('Trước 2 giờ')}</span>
-                    <div className="text-lg font-extrabold text-emerald-600 mt-0.5">{t('Hoàn 100%')}</div>
+                  <div className="rounded-xl bg-white/90 dark:bg-slate-900/75 border border-emerald-200/70 dark:border-emerald-500/20 p-3 shadow-xs">
+                    <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider block">{t('Trước 2 giờ')}</span>
+                    <div className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">{t('Hoàn 100%')}</div>
                     <p className="text-xs text-secondary mt-0.5 leading-relaxed">{t('Hủy miễn phí hoàn toàn trước giờ hẹn.')}</p>
                   </div>
-                  <div className="rounded-xl bg-white/90 border border-emerald-200/70 p-3 shadow-xs">
-                    <span className="text-[11px] font-bold text-amber-700 uppercase tracking-wider block">{t('30 phút – 2 giờ')}</span>
-                    <div className="text-lg font-extrabold text-amber-600 mt-0.5">{t('Hoàn 50%')}</div>
+                  <div className="rounded-xl bg-white/90 dark:bg-slate-900/75 border border-emerald-200/70 dark:border-amber-500/20 p-3 shadow-xs">
+                    <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider block">{t('30 phút – 2 giờ')}</span>
+                    <div className="text-lg font-extrabold text-amber-600 dark:text-amber-400 mt-0.5">{t('Hoàn 50%')}</div>
                     <p className="text-xs text-secondary mt-0.5 leading-relaxed">{t('Hỗ trợ hoàn một nửa khi đổi kế hoạch sát giờ.')}</p>
                   </div>
-                  <div className="rounded-xl bg-white/90 border border-emerald-200/70 p-3 shadow-xs">
+                  <div className="rounded-xl bg-white/90 dark:bg-slate-900/75 border border-emerald-200/70 dark:border-blue-500/20 p-3 shadow-xs">
                     <span className="text-[11px] font-bold text-primary uppercase tracking-wider block">VietQR / PayOS</span>
                     <div className="text-lg font-extrabold text-on-surface mt-0.5">{t('0đ phí ẩn')}</div>
                     <p className="text-xs text-secondary mt-0.5 leading-relaxed">{t('Hoàn về đúng tài khoản đã thanh toán.')}</p>
@@ -150,8 +150,8 @@ const Security = () => {
                 </div>
               </div>
 
-              <div className="relative z-10 pt-4 border-t border-emerald-200/60 flex items-center justify-between gap-3 flex-wrap">
-                <div className="flex items-center gap-2 text-sm font-bold text-emerald-700">
+              <div className="relative z-10 pt-4 border-t border-emerald-200/60 dark:border-emerald-500/20 flex items-center justify-between gap-3 flex-wrap">
+                <div className="flex items-center gap-2 text-sm font-bold text-emerald-700 dark:text-emerald-300">
                   <ShieldCheck className="w-4 h-4 shrink-0" />
                   <span>{t('Cam kết minh bạch tài chính tuyệt đối')}</span>
                 </div>

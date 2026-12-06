@@ -65,7 +65,7 @@ const HowItWorks = () => {
                   {/* Step Card */}
                   <div className={`rounded-2xl p-5 md:p-6 border transition-all h-full flex flex-col ${
                     step.highlighted 
-                      ? 'bg-primary-container/5 border-2 border-primary-container/40 shadow-elevation-2' 
+                      ? 'bg-primary-container/5 dark:bg-blue-950/35 border-2 border-primary-container/40 dark:border-blue-500/40 shadow-elevation-2' 
                       : 'bg-white border border-outline-variant/40 shadow-elevation-1 hover-lift'
                   }`}>
                     {/* Step Number Circle */}
@@ -77,7 +77,7 @@ const HowItWorks = () => {
                       }`}>
                         <step.icon className="w-7 h-7" />
                         {step.highlighted && (
-                          <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-400 text-amber-900 text-[10px] font-bold flex items-center justify-center border-2 border-white shadow-elevation-1">
+                          <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-400 text-amber-900 text-[10px] font-bold flex items-center justify-center border-2 border-white dark:border-slate-900 shadow-elevation-1">
                             ★
                           </span>
                         )}

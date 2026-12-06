@@ -21,6 +21,7 @@ import type {
     ExceptionRefundCategory,
 } from '../../../api/adminManualRefundService';
 import ModalOverlay from '../../ui/ModalOverlay';
+import { useT } from '../../../i18n';
 
 interface CreateManualRefundModalProps {
     isOpen: boolean;
@@ -84,6 +85,7 @@ export default function CreateManualRefundModal({
     preselectedCandidate,
     isAdmin,
 }: CreateManualRefundModalProps) {
+    const t = useT();
     const [searchKw, setSearchKw] = useState('');
     const [selectedPaymentId, setSelectedPaymentId] = useState<string>('');
     const [category, setCategory] = useState<ExceptionRefundCategory>('HARDWARE_LOCK_JAM');
@@ -182,27 +184,27 @@ export default function CreateManualRefundModal({
         setError(null);
 
         if (!selectedCandidate) {
-            setError('Vui lòng chọn 1 giao dịch đã thu tiền (PAID) cần lập lệnh hoàn tiền.');
+            setError(t('Vui lòng chọn 1 giao dịch đã thu tiền (PAID) cần lập lệnh hoàn tiền.'));
             return;
         }
         if (selectedCandidate.maxRefundableRemaining <= 0) {
-            setError('Giao dịch này đã hết hạn mức được phép hoàn tiền.');
+            setError(t('Giao dịch này đã hết hạn mức được phép hoàn tiền.'));
             return;
         }
         if (requestedAmount < 1000 || requestedAmount > selectedCandidate.maxRefundableRemaining) {
             setError(
-                `Số tiền đề xuất hoàn phải từ 1.000đ đến tối đa ${formatVnd(
-                    selectedCandidate.maxRefundableRemaining
-                )}.`
+                t('Số tiền đề xuất hoàn phải từ 1.000đ đến tối đa {max}.', {
+                    max: formatVnd(selectedCandidate.maxRefundableRemaining),
+                })
             );
             return;
         }
         if (reasonSummary.trim().length < 8) {
-            setError('Vui lòng nhập lý do ngoại lệ chi tiết (tối thiểu 8 ký tự) để phục vụ hậu kiểm Audit.');
+            setError(t('Vui lòng nhập lý do ngoại lệ chi tiết (tối thiểu 8 ký tự) để phục vụ hậu kiểm Audit.'));
             return;
         }
         if (refundMethod === 'BANK_NAPAS247' && !bankAccountNumber.trim()) {
-            setError('Vui lòng nhập Số tài khoản ngân hàng nhận hoàn tiền của khách hàng.');
+            setError(t('Vui lòng nhập Số tài khoản ngân hàng nhận hoàn tiền của khách hàng.'));
             return;
         }
 
@@ -230,7 +232,7 @@ export default function CreateManualRefundModal({
             setError(
                 axiosErr.response?.data?.message ||
                     axiosErr.message ||
-                    'Không thể tạo lệnh đề xuất hoàn tiền.'
+                    t('Không thể tạo lệnh đề xuất hoàn tiền.')
             );
         } finally {
             setSubmitting(false);
@@ -248,11 +250,10 @@ export default function CreateManualRefundModal({
                         </div>
                         <div>
                             <h3 className="text-base font-extrabold tracking-tight">
-                                Lập Lệnh Đề Xuất Hoàn Tiền Thủ Công (Ngoại Lệ)
+                                {t('Lập Lệnh Đề Xuất Hoàn Tiền Thủ Công (Ngoại Lệ)')}
                             </h3>
                             <p className="text-xs text-purple-100">
-                                Kiểm soát chống hoàn lố so với thực thu PayOS · Lưu vết 2 cấp Staff đề xuất → Admin phê
-                                duyệt
+                                {t('Kiểm soát chống hoàn lố so với thực thu PayOS · Lưu vết 2 cấp Staff đề xuất → Admin phê duyệt')}
                             </p>
                         </div>
                     </div>
@@ -278,7 +279,7 @@ export default function CreateManualRefundModal({
                     <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2.5">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <label className="font-extrabold text-slate-800">
-                                1. Chọn giao dịch gốc đã thanh toán (PAID) <span className="text-rose-500">*</span>
+                                {t('1. Chọn giao dịch gốc đã thanh toán (PAID)')} <span className="text-rose-500">*</span>
                             </label>
                             <div className="relative w-full sm:w-64">
                                 <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -286,7 +287,7 @@ export default function CreateManualRefundModal({
                                     type="text"
                                     value={searchKw}
                                     onChange={(e) => setSearchKw(e.target.value)}
-                                    placeholder="Lọc mã BK-..., OrderCode, tên khách..."
+                                    placeholder={t('Lọc mã BK-..., OrderCode, tên khách...')}
                                     className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:border-purple-500 focus:outline-none"
                                 />
                             </div>
@@ -301,13 +302,15 @@ export default function CreateManualRefundModal({
                             className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white font-bold text-slate-800 focus:border-purple-600 focus:outline-none"
                         >
                             {eligibleList.length === 0 ? (
-                                <option value="">-- Không tìm thấy giao dịch PAID phù hợp --</option>
+                                <option value="">{t('-- Không tìm thấy giao dịch PAID phù hợp --')}</option>
                             ) : (
                                 eligibleList.map((c) => (
                                     <option key={c.paymentId} value={c.paymentId}>
-                                        [{c.bookingCode}] Order #{c.orderCode} ({c.paymentKind}) — {c.customerName} —
-                                        Đã thu {formatVnd(c.paidAmount)} (Còn hoàn được:{' '}
-                                        {formatVnd(c.maxRefundableRemaining)})
+                                        [{c.bookingCode}] Order #{c.orderCode} ({c.paymentKind}) — {c.customerName} —{' '}
+                                        {t('Đã thu {paid} (Còn hoàn được: {remaining})', {
+                                            paid: formatVnd(c.paidAmount),
+                                            remaining: formatVnd(c.maxRefundableRemaining),
+                                        })}
                                     </option>
                                 ))
                             )}
@@ -316,13 +319,13 @@ export default function CreateManualRefundModal({
                         {selectedCandidate && (
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                                 <div className="p-2.5 rounded-xl bg-white border border-slate-200">
-                                    <p className="text-xs text-slate-500 uppercase font-bold">Thực thu gốc</p>
+                                    <p className="text-xs text-slate-500 uppercase font-bold">{t('Thực thu gốc')}</p>
                                     <p className="text-sm font-extrabold text-slate-900">
                                         {formatVnd(selectedCandidate.paidAmount)}
                                     </p>
                                 </div>
                                 <div className="p-2.5 rounded-xl bg-white border border-slate-200">
-                                    <p className="text-xs text-slate-500 uppercase font-bold">Đã hoàn / Chờ duyệt</p>
+                                    <p className="text-xs text-slate-500 uppercase font-bold">{t('Đã hoàn / Chờ duyệt')}</p>
                                     <p className="text-sm font-extrabold text-amber-600">
                                         {formatVnd(
                                             selectedCandidate.alreadyRefundedAmount +
@@ -332,17 +335,19 @@ export default function CreateManualRefundModal({
                                 </div>
                                 <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
                                     <p className="text-xs text-emerald-700 uppercase font-bold">
-                                        Trần hoàn tối đa còn
+                                        {t('Trần hoàn tối đa còn')}
                                     </p>
                                     <p className="text-sm font-extrabold text-emerald-700">
                                         {formatVnd(selectedCandidate.maxRefundableRemaining)}
                                     </p>
                                 </div>
                                 <div className="p-2.5 rounded-xl bg-white border border-slate-200">
-                                    <p className="text-xs text-slate-500 uppercase font-bold">Trạng thái đơn</p>
+                                    <p className="text-xs text-slate-500 uppercase font-bold">{t('Trạng thái đơn')}</p>
                                     <p className="text-xs font-extrabold text-blue-700 truncate">
                                         {selectedCandidate.bookingStatus}{' '}
-                                        {selectedCandidate.lockerCode ? `· Ô ${selectedCandidate.lockerCode}` : ''}
+                                        {selectedCandidate.lockerCode
+                                            ? t('· Ô {code}', { code: selectedCandidate.lockerCode })
+                                            : ''}
                                     </p>
                                 </div>
                             </div>
@@ -352,7 +357,7 @@ export default function CreateManualRefundModal({
                     {/* Bước 2: Exception Category */}
                     <div>
                         <label className="block font-extrabold text-slate-800 mb-1.5">
-                            2. Phân loại Trường hợp Ngoại lệ <span className="text-rose-500">*</span>
+                            {t('2. Phân loại Trường hợp Ngoại lệ')} <span className="text-rose-500">*</span>
                         </label>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {EXCEPTION_CATEGORIES.map((cat) => {
@@ -372,9 +377,9 @@ export default function CreateManualRefundModal({
                                         }`}
                                     >
                                         <p className={`font-bold ${active ? 'text-purple-800' : 'text-slate-800'}`}>
-                                            {cat.label}
+                                            {t(cat.label)}
                                         </p>
-                                        <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">{cat.desc}</p>
+                                        <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">{t(cat.desc)}</p>
                                     </button>
                                 );
                             })}
@@ -386,7 +391,7 @@ export default function CreateManualRefundModal({
                         <div>
                             <div className="flex items-center justify-between mb-1">
                                 <label className="font-bold text-slate-700">
-                                    Số tiền đề xuất hoàn (VND) <span className="text-rose-500">*</span>
+                                    {t('Số tiền đề xuất hoàn (VND)')} <span className="text-rose-500">*</span>
                                 </label>
                                 <div className="flex gap-1">
                                     {[
@@ -420,13 +425,13 @@ export default function CreateManualRefundModal({
                         <div>
                             <label className="block font-bold text-slate-700 mb-1 flex items-center gap-1.5">
                                 <Wrench className="w-3.5 h-3.5 text-slate-500" />
-                                <span>Mã biên bản sự cố IoT liên quan (nếu có)</span>
+                                <span>{t('Mã biên bản sự cố IoT liên quan (nếu có)')}</span>
                             </label>
                             <input
                                 type="text"
                                 value={relatedIncidentCode}
                                 onChange={(e) => setRelatedIncidentCode(e.target.value.toUpperCase())}
-                                placeholder="VD: INC-20261029-104"
+                                placeholder={t('VD: INC-20261029-104')}
                                 className="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono font-bold text-slate-800 uppercase focus:border-purple-600 focus:outline-none"
                             />
                         </div>
@@ -436,26 +441,26 @@ export default function CreateManualRefundModal({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>
                             <label className="block font-bold text-slate-700 mb-1">
-                                Tóm tắt lý do hoàn tiền ngoại lệ <span className="text-rose-500">*</span>
+                                {t('Tóm tắt lý do hoàn tiền ngoại lệ')} <span className="text-rose-500">*</span>
                             </label>
                             <textarea
                                 rows={2}
                                 value={reasonSummary}
                                 onChange={(e) => setReasonSummary(e.target.value)}
-                                placeholder="VD: Khách đã quét VietQR thành công nhưng chốt điện từ ngăn M02 bị kẹt cơ học, không thể gửi đồ..."
+                                placeholder={t('VD: Khách đã quét VietQR thành công nhưng chốt điện từ ngăn M02 bị kẹt cơ học, không thể gửi đồ...')}
                                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-800 focus:border-purple-600 focus:outline-none"
                                 required
                             />
                         </div>
                         <div>
                             <label className="block font-bold text-slate-700 mb-1">
-                                Ghi chú bằng chứng xác minh / Log MQTT / Ảnh
+                                {t('Ghi chú bằng chứng xác minh / Log MQTT / Ảnh')}
                             </label>
                             <textarea
                                 rows={2}
                                 value={evidenceNote}
                                 onChange={(e) => setEvidenceNote(e.target.value)}
-                                placeholder="VD: Đã kiểm tra camera trạm lúc 14:25 & log cảm biến Reed Switch báo DOOR_STUCK..."
+                                placeholder={t('VD: Đã kiểm tra camera trạm lúc 14:25 & log cảm biến Reed Switch báo DOOR_STUCK...')}
                                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-700 focus:border-purple-600 focus:outline-none"
                             />
                         </div>
@@ -466,22 +471,22 @@ export default function CreateManualRefundModal({
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="font-extrabold text-slate-800 flex items-center gap-1.5">
                                 <Landmark className="w-4 h-4 text-blue-600" />
-                                <span>3. Kênh Hoàn tiền & Tài khoản Thụ hưởng của Khách hàng</span>
+                                <span>{t('3. Kênh Hoàn tiền & Tài khoản Thụ hưởng của Khách hàng')}</span>
                             </span>
                             <select
                                 value={refundMethod}
                                 onChange={(e) => setRefundMethod(e.target.value)}
                                 className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white font-bold text-slate-700"
                             >
-                                <option value="BANK_NAPAS247">Chuyển khoản nhanh Napas247</option>
-                                <option value="PAYOS_REVERSAL">Hoàn trả qua đối soát PayOS</option>
+                                <option value="BANK_NAPAS247">{t('Chuyển khoản nhanh Napas247')}</option>
+                                <option value="PAYOS_REVERSAL">{t('Hoàn trả qua đối soát PayOS')}</option>
                             </select>
                         </div>
 
                         {refundMethod === 'BANK_NAPAS247' && (
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 <div>
-                                    <label className="block font-bold text-slate-700 mb-1">Ngân hàng nhận</label>
+                                    <label className="block font-bold text-slate-700 mb-1">{t('Ngân hàng nhận')}</label>
                                     <select
                                         value={bankName}
                                         onChange={(e) => setBankName(e.target.value)}
@@ -496,18 +501,18 @@ export default function CreateManualRefundModal({
                                 </div>
                                 <div>
                                     <label className="block font-bold text-slate-700 mb-1">
-                                        Số tài khoản <span className="text-rose-500">*</span>
+                                        {t('Số tài khoản')} <span className="text-rose-500">*</span>
                                     </label>
                                     <input
                                         type="text"
                                         value={bankAccountNumber}
                                         onChange={(e) => setBankAccountNumber(e.target.value)}
-                                        placeholder="VD: 1029384756"
+                                        placeholder={t('VD: 1029384756')}
                                         className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono font-bold text-slate-800"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block font-bold text-slate-700 mb-1">Tên chủ tài khoản</label>
+                                    <label className="block font-bold text-slate-700 mb-1">{t('Tên chủ tài khoản')}</label>
                                     <input
                                         type="text"
                                         value={bankAccountHolder}
@@ -531,10 +536,10 @@ export default function CreateManualRefundModal({
                             />
                             <div>
                                 <p className="font-bold text-slate-800">
-                                    Đồng thời Hủy đơn & Xử lý trạng thái Ngăn tủ khi duyệt
+                                    {t('Đồng thời Hủy đơn & Xử lý trạng thái Ngăn tủ khi duyệt')}
                                 </p>
                                 <p className="text-xs text-slate-500">
-                                    Tự động chuyển ngăn lỗi sang MAINTENANCE (nếu kẹt khóa) hoặc mở lại AVAILABLE
+                                    {t('Tự động chuyển ngăn lỗi sang MAINTENANCE (nếu kẹt khóa) hoặc mở lại AVAILABLE')}
                                 </p>
                             </div>
                         </label>
@@ -549,10 +554,10 @@ export default function CreateManualRefundModal({
                             <div>
                                 <p className="font-bold text-slate-800 flex items-center gap-1">
                                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                                    Miễn trừ dư nợ quá hạn phát sinh do sự cố kỹ thuật
+                                    {t('Miễn trừ dư nợ quá hạn phát sinh do sự cố kỹ thuật')}
                                 </p>
                                 <p className="text-xs text-slate-500">
-                                    Xóa nợ quá hạn bị tính oan khi khách không mở được tủ đúng hạn
+                                    {t('Xóa nợ quá hạn bị tính oan khi khách không mở được tủ đúng hạn')}
                                 </p>
                             </div>
                         </label>
@@ -569,7 +574,7 @@ export default function CreateManualRefundModal({
                                 />
                                 <span className="font-extrabold text-amber-900 flex items-center gap-1.5">
                                     <Zap className="w-3.5 h-3.5 text-amber-600" />
-                                    Quyền Admin: Phê duyệt & Ghi sổ Đã Giải ngân Ngay lập tức
+                                    {t('Quyền Admin: Phê duyệt & Ghi sổ Đã Giải ngân Ngay lập tức')}
                                 </span>
                             </label>
                             {autoApproveAndDisburseNow && (
@@ -577,7 +582,7 @@ export default function CreateManualRefundModal({
                                     type="text"
                                     value={gatewayTransferRef}
                                     onChange={(e) => setGatewayTransferRef(e.target.value.toUpperCase())}
-                                    placeholder="Nhập mã bút toán chuyển khoản NH (VD: FT2630299123 — để trống hệ thống tự sinh mã nội bộ)"
+                                    placeholder={t('Nhập mã bút toán chuyển khoản NH (VD: FT2630299123 — để trống hệ thống tự sinh mã nội bộ)')}
                                     className="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white font-mono font-bold text-slate-800"
                                 />
                             )}
@@ -591,7 +596,7 @@ export default function CreateManualRefundModal({
                             onClick={onClose}
                             className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 transition cursor-pointer"
                         >
-                            Hủy bỏ
+                            {t('Hủy bỏ')}
                         </button>
                         <button
                             type="submit"
@@ -601,8 +606,8 @@ export default function CreateManualRefundModal({
                             {submitting && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                             <span>
                                 {isAdmin && autoApproveAndDisburseNow
-                                    ? 'Phê duyệt & Hạch toán Hoàn tiền Ngay'
-                                    : 'Gửi Lệnh Chờ Admin Phê Duyệt'}
+                                    ? t('Phê duyệt & Hạch toán Hoàn tiền Ngay')
+                                    : t('Gửi Lệnh Chờ Admin Phê Duyệt')}
                             </span>
                         </button>
                     </div>

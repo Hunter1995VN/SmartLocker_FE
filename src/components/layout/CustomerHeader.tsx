@@ -2,7 +2,7 @@ import { openSupport } from '../../utils/contact';
 import { resolveAssetUrl } from '../../api/client';
 import React, { useState, useRef, useEffect } from 'react';
 import {
-    Lock, LayoutDashboard, Compass, Clock, Headphones,
+    LayoutDashboard, Compass, Clock, Headphones,
     ChevronDown, LogOut, Bell, User, DollarSign
 } from 'lucide-react';
 import NotificationPreferencesModal from '../customer/NotificationPreferencesModal';
@@ -83,7 +83,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
 
     return (
         <>
-            <header className="h-16 bg-white border-b border-surface-container sticky top-0 z-40 shrink-0 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+            <header className="h-16 bg-white border-b border-surface-container sticky top-0 z-50 shrink-0 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
                 <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between">
                     {/* 1. Brand Logo & Primary Nav */}
                     <div className="flex items-center gap-6 lg:gap-8">
@@ -92,9 +92,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                             className="flex items-center gap-2.5 transition-transform active:scale-[0.98] cursor-pointer"
                             title={t('Về trang tổng quan')}
                         >
-                            <div className="w-9 h-9 rounded-xl bg-primary-container flex items-center justify-center shadow-sm">
-                                <Lock className="w-[18px] h-[18px] text-white" />
-                            </div>
+                            <img src="/logo-mark.svg" alt="SmartLocker" className="w-9 h-9 rounded-xl object-cover shadow-sm" />
                             <span className="font-bold text-lg tracking-tight text-on-surface">
                                 Smart<span className="text-primary-container">Locker</span>
                             </span>

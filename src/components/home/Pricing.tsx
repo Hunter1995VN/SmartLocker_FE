@@ -1,5 +1,7 @@
+import { useEffect, useMemo, useState } from 'react';
 import { Check, Star, Ruler, Shield, Battery, ShieldCheck, Award } from 'lucide-react';
 import { SELECT_SIZE_EVENT } from './Hero';
+import { getStations } from '../../api/stationService';
 import { useT } from '../../i18n';
 
 /**
@@ -8,7 +10,40 @@ import { useT } from '../../i18n';
  */
 const Pricing = () => {
     const t = useT();
-  const sizes = [
+  const [livePrices, setLivePrices] = useState<{ S: number; M: number; L: number; varies: boolean }>({
+    S: 10000,
+    M: 20000,
+    L: 30000,
+    varies: false,
+  });
+
+  useEffect(() => {
+    let alive = true;
+    getStations()
+      .then((list) => {
+        if (!alive) return;
+        const active = list.filter((s) => s.status === 'ACTIVE');
+        const pickMin = (vals: (number | undefined)[], fallback: number) => {
+          const valid = vals.filter((v): v is number => typeof v === 'number' && v > 0);
+          return valid.length ? Math.min(...valid) : fallback;
+        };
+        const sVals = active.map((s) => s.priceS).filter((v): v is number => typeof v === 'number' && v > 0);
+        const mVals = active.map((s) => s.priceM).filter((v): v is number => typeof v === 'number' && v > 0);
+        const lVals = active.map((s) => s.priceL).filter((v): v is number => typeof v === 'number' && v > 0);
+        const varies =
+          new Set(sVals).size > 1 || new Set(mVals).size > 1 || new Set(lVals).size > 1;
+        setLivePrices({
+          S: pickMin(sVals, 10000),
+          M: pickMin(mVals, 20000),
+          L: pickMin(lVals, 30000),
+          varies,
+        });
+      })
+      .catch(() => { /* giữ giá mặc định khi mất kết nối */ });
+    return () => { alive = false; };
+  }, []);
+
+  const sizes = useMemo(() => [
     {
       code: 'S',
       name: 'Size S',
@@ -17,8 +52,8 @@ const Pricing = () => {
       codeName: 'S-BAY',
       description: t('Phù hợp balo laptop, túi xách du lịch, túi đồ mua sắm'),
       dimensions: '45 × 45 × 65 cm',
-      price: 10000,
-      priceDay: 70000,
+      price: livePrices.S,
+      priceDay: livePrices.S * 7,
       capacity: t('1 balo lớn + 1 túi xách phụ kiện'),
       features: [
         t('Bảo hiểm hành lý theo từng đơn'),
@@ -36,8 +71,8 @@ const Pricing = () => {
       codeName: 'M-BAY',
       description: t('Vali xách tay máy bay 20 inch, balo phượt cỡ lớn'),
       dimensions: '65 × 45 × 65 cm',
-      price: 20000,
-      priceDay: 140000,
+      price: livePrices.M,
+      priceDay: livePrices.M * 7,
       capacity: t('1 vali xách tay 20" + áo khoác, quà lưu niệm'),
       features: [
         t('Cổng sạc pin dự phòng tích hợp trong tủ'),
@@ -56,8 +91,8 @@ const Pricing = () => {
       codeName: 'L-BAY',
       description: t('Vali ký gửi 28-32 inch hoặc nhóm bạn gửi chung 2-3 kiện'),
       dimensions: '95 × 55 × 65 cm',
-      price: 30000,
-      priceDay: 210000,
+      price: livePrices.L,
+      priceDay: livePrices.L * 7,
       capacity: t('1 vali lớn 28" + 1 balo kéo hoặc 2 vali cỡ vừa'),
       features: [
         t('Bảo hiểm hành lý theo từng đơn'),
@@ -67,7 +102,7 @@ const Pricing = () => {
       popular: false,
       color: 'indigo',
     },
-  ];
+  ], [livePrices, t]);
 
   const guarantees = [
     { icon: ShieldCheck, text: t('Khóa điện tử Solenoid chịu lực cao') },
@@ -135,7 +170,10 @@ const Pricing = () => {
 
                   {/* Price */}
                   <div className={`my-4 py-4 border-y ${size.popular ? 'border-primary/20 bg-primary-container/5 -mx-5 md:-mx-6 px-5 md:px-6' : 'border-outline-variant/30'}`}>
-                    <div className="flex items-baseline gap-1">
+                    <div className="flex items-baseline gap-1.5">
+                      {livePrices.varies && (
+                        <span className="text-xs font-semibold text-secondary">{t('Từ')}</span>
+                      )}
                       <span className={`text-3xl font-bold ${size.popular ? 'text-primary' : 'text-on-surface'}`}>
                         {size.price.toLocaleString()}{t('đ')}
                       </span>
@@ -145,7 +183,7 @@ const Pricing = () => {
                       {t('hoặc gói trọn ngày')} <strong className="text-on-surface">{size.priceDay.toLocaleString()}{t('đ')}</strong>/24h
                     </p>
                     <div className="mt-2 flex items-center gap-1.5 text-xs">
-                      <span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-md font-semibold">{t('Tiết kiệm 30%')}</span>
+                      <span className="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 rounded-md font-semibold">{t('Tiết kiệm 30%')}</span>
                       <span className="text-secondary">{t('khi đặt trọn ngày')}</span>
                     </div>
                   </div>
@@ -182,7 +220,7 @@ const Pricing = () => {
                       {size.features.map((feature, index) => (
                         <li key={index} className="flex items-start gap-2 text-xs sm:text-sm text-on-surface">
                           <span className={`shrink-0 mt-0.5 w-4 h-4 rounded-full flex items-center justify-center ${
-                            size.popular ? 'bg-primary-container text-white' : 'bg-emerald-100 text-emerald-600'
+                            size.popular ? 'bg-primary-container text-white' : 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
                           }`}>
                             <Check className="w-2.5 h-2.5" strokeWidth={3} />
                           </span>

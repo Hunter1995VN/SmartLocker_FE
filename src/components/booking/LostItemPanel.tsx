@@ -120,10 +120,8 @@ export default function LostItemPanel({
     } catch (error) {
       if (activeBase.current === requestedBase) {
         setIsSuccessMsg(false);
-        setMessage(
-          (error as { response?: { data?: { message?: string } } }).response?.data?.message ||
-            t('Không lưu được yêu cầu. Vui lòng thử lại.')
-        );
+        const apiMsg = (error as { response?: { data?: { message?: string } } }).response?.data?.message;
+        setMessage(apiMsg ? t(apiMsg) : t('Không lưu được yêu cầu. Vui lòng thử lại.'));
       }
     } finally {
       if (activeBase.current === requestedBase) setBusy(false);
@@ -146,7 +144,7 @@ export default function LostItemPanel({
               {t('Tìm đồ thất lạc')}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Hỗ trợ tìm kiếm vật dụng bỏ quên tại ngăn tủ trong vòng 7 ngày sau khi trả tủ.
+              {t('Hỗ trợ tìm kiếm vật dụng bỏ quên tại ngăn tủ trong vòng 7 ngày sau khi trả tủ.')}
             </p>
           </div>
         </div>
@@ -265,20 +263,20 @@ export default function LostItemPanel({
                   required
                   rows={5}
                   maxLength={2000}
-                  placeholder="Ví dụ: Tôi bỏ quên 1 tai nghe AirPods Pro vỏ trắng hoặc ví da màu đen ở góc trong cùng của tủ..."
+                  placeholder={t('Ví dụ: Tôi bỏ quên 1 tai nghe AirPods Pro vỏ trắng hoặc ví da màu đen ở góc trong cùng của tủ...')}
                   className="w-full flex-1 rounded-2xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:outline-none p-3.5 text-sm text-slate-800 placeholder:text-slate-400 transition resize-none"
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
                 />
                 <div className="mt-1.5 text-right text-[11px] text-slate-400">
-                  {description.length} / 2000 ký tự
+                  {description.length} / 2000 {t('ký tự')}
                 </div>
               </div>
 
               {/* Photo Upload Column */}
               <div className="lg:col-span-5 flex flex-col">
                 <label className="text-xs font-bold text-slate-700 uppercase tracking-wide mb-2 block">
-                  {t('Ảnh minh họa JPEG (tối đa 500 KB)')}
+                  {t('Ảnh minh họa JPG / PNG (tối đa 500 KB)')}
                 </label>
 
                 {!photo ? (
@@ -291,14 +289,14 @@ export default function LostItemPanel({
                       )}
                     </div>
                     <span className="text-xs font-semibold text-slate-700">
-                      {readingPhoto ? 'Đang xử lý ảnh...' : 'Nhấn để chọn ảnh minh họa'}
+                      {readingPhoto ? t('Đang xử lý ảnh...') : t('Nhấn để chọn ảnh minh họa')}
                     </span>
                     <span className="text-[11px] text-slate-400 mt-1">
-                      Chỉ hỗ trợ ảnh .JPG / .JPEG (≤ 500 KB)
+                      {t('Hỗ trợ ảnh .JPG, .JPEG, .PNG (≤ 500 KB)')}
                     </span>
                     <input
                       type="file"
-                      accept="image/jpeg"
+                      accept="image/jpeg,image/png"
                       disabled={busy}
                       className="hidden"
                       onChange={(event) => {
@@ -308,9 +306,9 @@ export default function LostItemPanel({
                         setPhotoError('');
                         setReadingPhoto(false);
                         if (!file) return;
-                        if (file.type !== 'image/jpeg' || file.size > 500000) {
+                        if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 500000) {
                           setPhotoError(
-                            t('Chọn JPEG tối đa 500 KB, hoặc bỏ chọn ảnh để tiếp tục.')
+                            t('Chọn ảnh JPG hoặc PNG tối đa 500 KB, hoặc bỏ chọn ảnh để tiếp tục.')
                           );
                           return;
                         }
@@ -343,7 +341,7 @@ export default function LostItemPanel({
                     />
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-2.5 flex items-center justify-between text-white text-xs">
                       <span className="flex items-center gap-1 font-medium">
-                        <ImageIcon className="w-3.5 h-3.5" /> Ảnh đính kèm
+                        <ImageIcon className="w-3.5 h-3.5" /> {t('Ảnh đính kèm')}
                       </span>
                       <button
                         type="button"
@@ -353,7 +351,7 @@ export default function LostItemPanel({
                         }}
                         className="px-2 py-1 rounded-lg bg-white/20 hover:bg-rose-600 text-white text-[11px] font-semibold backdrop-blur-sm transition flex items-center gap-1 cursor-pointer"
                       >
-                        <X className="w-3 h-3" /> Xóa
+                        <X className="w-3 h-3" /> {t('Xóa')}
                       </button>
                     </div>
                   </div>
@@ -389,7 +387,7 @@ export default function LostItemPanel({
         {data?.lostReports && data.lostReports.length > 0 && (
           <div className="space-y-3 pt-2 border-t border-slate-100">
             <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Lịch sử yêu cầu đã gửi ({data.lostReports.length})
+              {t('Lịch sử yêu cầu đã gửi ({count})', { count: data.lostReports.length })}
             </h3>
             <div className="space-y-3">
               {data.lostReports.map((report) => {
@@ -409,7 +407,7 @@ export default function LostItemPanel({
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${statusInfo.cls}`}
                       >
-                        {statusInfo.label}
+                        {t(statusInfo.label)}
                       </span>
                     </div>
 

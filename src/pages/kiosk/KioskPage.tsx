@@ -9,6 +9,7 @@ import SensorPhotoConfirmation from '../../components/kiosk/SensorPhotoConfirmat
 import KioskLockerStatus from '../../components/kiosk/KioskLockerStatus';
 import ProhibitedItemsNotice from '../../components/kiosk/ProhibitedItemsNotice';
 import { sounds } from '../../utils/soundEffects';
+import { CONTACT } from '../../utils/contact';
 import { QRCodeSVG } from 'qrcode.react';
 import type { CreateBookingResponse } from '../../api/bookingService';
 import { kioskText, kioskLocales } from '../../utils/kioskMessages';
@@ -106,6 +107,7 @@ export default function KioskPage() {
   const INACTIVITY_TIMEOUT_SEC = 75;
   const lastActivityRef = useRef<number>(Date.now());
   const [inactivitySecondsLeft, setInactivitySecondsLeft] = useState<number>(INACTIVITY_TIMEOUT_SEC);
+  const [walkInSessionActive, setWalkInSessionActive] = useState<boolean>(false);
 
   // Real-time clock
   const [currentTime, setCurrentTime] = useState<string>('');
@@ -290,10 +292,10 @@ export default function KioskPage() {
     setStep('IDLE');
   };
 
-  // Inactivity auto-reset for public kiosk screens (IDLE / SAFETY_CONSENT / AUTH / OVERDUE / WALK_IN)
+  // Inactivity auto-reset for public kiosk screens (paused while a Walk-in QR/PIN session is live)
   useEffect(() => {
     const resetSteps: KioskStep[] = ['IDLE', 'SAFETY_CONSENT', 'AUTH', 'OVERDUE', 'WALK_IN'];
-    if (!resetSteps.includes(step)) {
+    if (!resetSteps.includes(step) || (step === 'WALK_IN' && walkInSessionActive)) {
       setInactivitySecondsLeft(INACTIVITY_TIMEOUT_SEC);
       return;
     }
@@ -322,7 +324,7 @@ export default function KioskPage() {
       window.removeEventListener('keydown', markActive);
       window.clearInterval(timer);
     };
-  }, [step]);
+  }, [step, walkInSessionActive]);
 
   // Return to Welcome (Language Select) after completing transaction
   const handleReturnToWelcome = () => {
@@ -335,6 +337,7 @@ export default function KioskPage() {
     activeLockerIdRef.current = '';
     activeLockerCodeRef.current = '';
     setWalkInPin('');
+    setWalkInSessionActive(false);
     setOfflineNotice('');
     setDepositConsentAccepted(false);
     setLang('VI');
@@ -687,7 +690,7 @@ export default function KioskPage() {
           2. MAIN VIEWPORT WORKSPACE (STRICTLY FITS 100VH WITHOUT SCROLLBAR)
          ========================================================================= */}
       <main className="flex-1 min-h-0 flex flex-col items-center justify-center p-3 md:p-5 max-w-6xl mx-auto w-full z-10 overflow-hidden">
-                {step === 'WALK_IN' && <div className="w-full max-h-full overflow-y-auto"><WalkInBooking lang={lang} stationId={stationId} onCancel={handleReturnToWelcome} onReady={async pin => { setWalkInPin(pin); setDepositConsentAccepted(true); await handleProcessCredential('ACCESS_CODE', pin, true); }}/></div>}
+                {step === 'WALK_IN' && <div className="w-full max-h-full overflow-y-auto"><WalkInBooking lang={lang} stationId={stationId} onCancel={handleReturnToWelcome} onSessionActiveChange={setWalkInSessionActive} onReady={async pin => { setWalkInPin(pin); setWalkInSessionActive(false); setDepositConsentAccepted(true); await handleProcessCredential('ACCESS_CODE', pin, true); }}/></div>}
         {walkInPin && step === 'LOCKER_ACTIVE' && <section className="rounded-xl bg-blue-50 p-3 text-center text-slate-900"><p>{x('savePin')}</p><strong className="text-2xl font-mono">{walkInPin.slice(0,4)} {walkInPin.slice(4)}</strong></section>}
 
 
@@ -1218,42 +1221,140 @@ export default function KioskPage() {
         onClose={() => setShowSensorModal(false)} onSubmitted={() => { setShowSensorModal(false); setStep('REVIEW_PENDING'); }}/>}
 
       {/* Attendant Help Modal */}
-      {showHelpModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div className="bg-[#141b27] border border-slate-700 rounded-2xl p-6 max-w-sm w-full text-center space-y-3 text-white">
-            <span className="text-sm font-bold text-sky-400 uppercase">
-              {x('help')}
-            </span>
-            <div className="p-3 bg-slate-900 rounded-xl text-left text-xs space-y-1.5 text-slate-300">
-              {stationStatus?.contactPhone && <div>{x('hotline')}: <strong className="text-sky-400 font-mono">{stationStatus.contactPhone}</strong></div>}
-              <div>{t.stationLabel}: <strong className="text-white">{stationStatus?.stationName || x('stationUnavailable')}</strong></div>
-              <div className="text-xs text-slate-500">{x('supportHint')}</div>
-            </div>
-            <button
-              onClick={() => setShowHelpModal(false)}
-              className="w-full py-2.5 bg-sky-600 rounded-lg text-xs font-bold text-white uppercase"
+      {showHelpModal && (() => {
+        const stationPhone = stationStatus?.contactPhone?.trim();
+        const displayHotline = stationPhone || CONTACT.hotlineLabel;
+        const stationAddress = stationStatus?.stationAddress || allStations.find(s => s.id === stationId)?.address;
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={x('help')}
+            onClick={() => setShowHelpModal(false)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`rounded-2xl border p-6 max-w-md w-full text-left space-y-4 shadow-2xl ${
+                outdoorMode
+                  ? 'bg-white border-slate-200 text-slate-900'
+                  : 'bg-[#141b27] border-slate-700 text-white'
+              }`}
             >
-              {t.close}
-            </button>
+              <div className="flex items-center justify-between border-b pb-3 border-slate-200/20">
+                <div>
+                  <span className={`text-xs font-extrabold uppercase tracking-wider ${outdoorMode ? 'text-sky-700' : 'text-sky-400'}`}>
+                    {x('support')}
+                  </span>
+                  <h3 className="text-lg font-extrabold mt-0.5">{x('help')}</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowHelpModal(false)}
+                  aria-label={t.close}
+                  className={`w-9 h-9 rounded-xl font-bold flex items-center justify-center transition-colors cursor-pointer ${
+                    outdoorMode ? 'bg-slate-100 hover:bg-slate-200 text-slate-700' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
+                  }`}
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* Hotline Highlight Card */}
+              <div className={`p-4 rounded-xl border space-y-1.5 ${
+                outdoorMode
+                  ? 'bg-sky-50 border-sky-200 text-slate-900'
+                  : 'bg-sky-950/50 border-sky-700/60 text-white'
+              }`}>
+                <div className={`text-xs font-bold uppercase tracking-wider ${outdoorMode ? 'text-sky-700' : 'text-sky-300'}`}>
+                  {stationPhone ? x('stationHotline') : x('supportCenter')}
+                </div>
+                <div className={`text-2xl font-extrabold font-mono tracking-wider ${outdoorMode ? 'text-sky-700' : 'text-sky-300'}`}>
+                  {displayHotline}
+                </div>
+                <div className={`text-xs flex flex-wrap gap-x-4 gap-y-1 pt-1 ${outdoorMode ? 'text-slate-600' : 'text-slate-300'}`}>
+                  <span>{x('supportHoursLabel')}: <strong>{x('supportHoursValue')}</strong></span>
+                  {CONTACT.email && <span>{x('supportEmailLabel')}: <strong className="font-mono">{CONTACT.email}</strong></span>}
+                </div>
+              </div>
+
+              {/* Station & Active Session Context */}
+              <div className={`p-3.5 rounded-xl border text-xs space-y-2 ${
+                outdoorMode
+                  ? 'bg-slate-50 border-slate-200 text-slate-700'
+                  : 'bg-slate-900/90 border-slate-800 text-slate-200'
+              }`}>
+                <div className="flex justify-between gap-3">
+                  <span className={outdoorMode ? 'text-slate-500' : 'text-slate-400'}>{t.stationLabel}:</span>
+                  <strong className="text-right">{stationStatus?.stationName || allStations.find(s => s.id === stationId)?.name || x('stationUnavailable')}</strong>
+                </div>
+                {stationAddress && (
+                  <div className="flex justify-between gap-3">
+                    <span className={`shrink-0 ${outdoorMode ? 'text-slate-500' : 'text-slate-400'}`}>{x('stationAddressLabel')}:</span>
+                    <span className="text-right font-medium">{stationAddress}</span>
+                  </div>
+                )}
+                {activeBookingCode && (
+                  <div className="flex justify-between gap-3 pt-1.5 border-t border-slate-300/20">
+                    <span className={outdoorMode ? 'text-slate-500' : 'text-slate-400'}>{x('activeBookingLabel')}:</span>
+                    <strong className={`font-mono ${outdoorMode ? 'text-sky-700' : 'text-sky-300'}`}>{activeBookingCode}</strong>
+                  </div>
+                )}
+                {activeLockerCode && (
+                  <div className="flex justify-between gap-3">
+                    <span className={outdoorMode ? 'text-slate-500' : 'text-slate-400'}>{x('activeLockerLabel')}:</span>
+                    <strong className={`font-mono ${outdoorMode ? 'text-emerald-700' : 'text-emerald-300'}`}>{activeLockerCode}</strong>
+                  </div>
+                )}
+              </div>
+
+              {/* Quick Troubleshooting Tips */}
+              <div className={`p-3.5 rounded-xl border text-xs space-y-1.5 ${
+                outdoorMode
+                  ? 'bg-amber-50/80 border-amber-200 text-amber-950'
+                  : 'bg-amber-950/30 border-amber-700/40 text-amber-100'
+              }`}>
+                <p className="font-bold">{x('supportCasesTitle')}</p>
+                <ul className="list-disc pl-4 space-y-1 opacity-90">
+                  <li>{x('supportCase1')}</li>
+                  <li>{x('supportCase2')}</li>
+                  <li>{x('supportCase3')}</li>
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowHelpModal(false)}
+                className="w-full py-3 bg-sky-600 hover:bg-sky-500 rounded-xl text-sm font-bold text-white transition-colors cursor-pointer"
+              >
+                {t.close}
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* =========================================================================
           4. CLEAN INDUSTRIAL TRANSIT FOOTER
          ========================================================================= */}
       <footer className={`h-9 px-5 border-t flex items-center justify-between text-xs transition-colors ${
         outdoorMode
-          ? 'bg-white border-slate-200 text-slate-500'
+          ? 'bg-white border-slate-200 text-slate-600'
           : 'bg-[#101622] border-slate-800/80 text-slate-400'
       }`}>
         <span>SmartLocker</span>
-        {['IDLE', 'SAFETY_CONSENT', 'AUTH', 'OVERDUE', 'WALK_IN'].includes(step) && inactivitySecondsLeft <= 20 && (
+        {(['IDLE', 'SAFETY_CONSENT', 'AUTH', 'OVERDUE'].includes(step) || (step === 'WALK_IN' && !walkInSessionActive)) && inactivitySecondsLeft <= 20 && (
           <span className="font-mono font-bold text-amber-600">
             {x('autoResetIn').replace('{s}', String(inactivitySecondsLeft))}
           </span>
         )}
-        <span>{stationStatus?.contactPhone?`${x('hotline')}: ${stationStatus.contactPhone}`:x('staff')}</span>
+        <button
+          type="button"
+          onClick={() => setShowHelpModal(true)}
+          className="font-semibold hover:text-sky-600 transition-colors cursor-pointer"
+        >
+          {`${x('hotline')}: ${stationStatus?.contactPhone?.trim() || CONTACT.hotlineLabel}`}
+        </button>
       </footer>
 
     </div>

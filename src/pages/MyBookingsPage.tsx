@@ -22,7 +22,8 @@ import {
   ExternalLink,
   Zap,
   X,
-  Star
+  Star,
+  PackageSearch
 } from 'lucide-react';
 import { ExtendBookingModal } from '../components/booking/ExtendBookingModal';
 import { CancelBookingModal } from '../components/booking/CancelBookingModal';
@@ -185,6 +186,14 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
     (historySizeFilter !== 'ALL' ? 1 : 0) +
     (historySort !== 'newest' ? 1 : 0);
 
+  const isWithinLostItemWindow = (item: BookingListItemDto) => {
+    if (!['COMPLETED', 'COMPLETED_MANUAL'].includes(item.status)) return false;
+    const raw = item.checkedOutAt || item.endAt;
+    if (!raw) return false;
+    const checkoutMs = parseServerTime(raw);
+    return Number.isFinite(checkoutMs) && Date.now() >= checkoutMs && Date.now() - checkoutMs <= 7 * 86400000;
+  };
+
   const resetHistoryFilters = () => {
     setSearchQuery('');
     setHistoryStatusFilter('ALL');
@@ -332,18 +341,22 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
         <div className="space-y-3">
           {/* Smart Distance & ETA Alert + 1-Tap PayOS Upsell */}
           {smartAlerts.map(({ booking: b, alert }) => (
-            <div key={`smart-eta-${b.id}`} className="p-4 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs animate-fade-in-up">
+            <div key={`smart-eta-${b.id}`} className="p-4 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/50 dark:to-orange-950/35 border-2 border-amber-300 dark:border-amber-500/40 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs animate-fade-in-up">
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5">
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-xs text-amber-950 font-extrabold">
-                    {alert.title} · Đơn #{b.bookingCode}
+                  <p className="text-xs text-amber-950 dark:text-amber-200 font-extrabold">
+                    {alert.title} · {t('Đơn #{code}', { code: b.bookingCode })}
                   </p>
-                  <p className="text-xs text-amber-900 leading-relaxed">{alert.message}</p>
-                  <p className="text-[11px] text-amber-800 font-semibold">
-                    Gia hạn +{alert.recommendedHours}h chỉ {formatCurrency(alert.extensionFee)}đ · Tránh phí quá hạn {formatCurrency(alert.effectiveOverdueFee)}đ/h
+                  <p className="text-xs text-amber-900 dark:text-amber-300 leading-relaxed">{alert.message}</p>
+                  <p className="text-[11px] text-amber-800 dark:text-amber-300/90 font-semibold">
+                    {t('Gia hạn +{hours}h chỉ {fee}đ · Tránh phí quá hạn {overdueFee}đ/h', {
+                      hours: alert.recommendedHours,
+                      fee: formatCurrency(alert.extensionFee),
+                      overdueFee: formatCurrency(alert.effectiveOverdueFee),
+                    })}
                   </p>
                 </div>
               </div>
@@ -353,7 +366,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                   className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold rounded-xl transition-colors shadow-xs cursor-pointer active:scale-95 inline-flex items-center gap-1.5"
                 >
                   <Zap className="w-3.5 h-3.5" />
-                  <span>Gia hạn +{alert.recommendedHours}h ngay (PayOS)</span>
+                  <span>{t('Gia hạn +{hours}h ngay (PayOS)', { hours: alert.recommendedHours })}</span>
                 </button>
                 <a
                   href={buildGoogleMapsDirectionsUrl({
@@ -370,7 +383,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                   className="px-3 py-2 bg-white hover:bg-amber-100/70 border border-amber-300 text-amber-950 text-xs font-bold rounded-xl transition-colors inline-flex items-center gap-1"
                 >
                   <Navigation className="w-3.5 h-3.5" />
-                  <span>Chỉ đường</span>
+                  <span>{t('Chỉ đường')}</span>
                 </a>
               </div>
             </div>
@@ -524,7 +537,11 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-100 text-[11px] font-semibold text-blue-800 mt-1">
                                 <Navigation className="w-3 h-3 text-blue-600 shrink-0" />
                                 <span>
-                                  Cách bạn {formatDistance(distKm)} · 🛵 ~{eta.drivingMinutes}p / 🚶 ~{eta.walkingMinutes}p
+                                  {t('Cách bạn {dist} · 🛵 ~{drive}p / 🚶 ~{walk}p', {
+                                    dist: formatDistance(distKm),
+                                    drive: eta.drivingMinutes,
+                                    walk: eta.walkingMinutes,
+                                  })}
                                 </span>
                               </div>
                             );
@@ -874,7 +891,13 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                           }`}>
                             {item.status}
                           </span>
-                          <span className="font-mono text-xs text-slate-900 font-bold">{item.bookingCode}</span>
+                          <button
+                            type="button"
+                            onClick={() => onNavigate('booking-detail', { bookingId: item.id })}
+                            className="font-mono text-xs text-slate-900 font-bold hover:text-blue-600 hover:underline cursor-pointer"
+                          >
+                            {item.bookingCode}
+                          </button>
                           <span className="text-xs text-slate-500">·</span>
                           <span className="text-xs text-secondary">{new Date(parseServerTime(item.startAt)).toLocaleDateString('vi-VN')}</span>
                         </div>
@@ -894,6 +917,23 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                       <div className="flex flex-wrap items-center gap-2">
                         {['COMPLETED', 'COMPLETED_MANUAL'].includes(item.status) && (
                           <>
+                            <button
+                              type="button"
+                              onClick={() => onNavigate('booking-detail', { bookingId: item.id })}
+                              className="px-3 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                            >
+                              {t('Chi tiết')}
+                            </button>
+                            {isWithinLostItemWindow(item) && (
+                              <button
+                                type="button"
+                                onClick={() => onNavigate('booking-detail', { bookingId: item.id })}
+                                className="px-3 py-2 bg-orange-50 border border-orange-200 text-orange-800 hover:bg-orange-100 text-xs font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <PackageSearch className="w-3.5 h-3.5 text-orange-600" />
+                                <span>{t('Gửi báo quên đồ')}</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => setReviewBooking(item)}
@@ -931,11 +971,29 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                           </>
                         )}
                         {item.status === 'CANCELLED' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => onNavigate('booking-detail', { bookingId: item.id })}
+                              className="px-3 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                            >
+                              {t('Chi tiết')}
+                            </button>
+                            <button
+                              onClick={() => setCancelledDetailBooking(item)}
+                              className="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                            >
+                              {t('Chi tiết hủy đơn')}
+                            </button>
+                          </>
+                        )}
+                        {!['COMPLETED', 'COMPLETED_MANUAL', 'CANCELLED'].includes(item.status) && (
                           <button
-                            onClick={() => setCancelledDetailBooking(item)}
-                            className="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                            type="button"
+                            onClick={() => onNavigate('booking-detail', { bookingId: item.id })}
+                            className="px-3 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
                           >
-                            {t('Chi tiết hủy đơn')}
+                            {t('Chi tiết')}
                           </button>
                         )}
                       </div>

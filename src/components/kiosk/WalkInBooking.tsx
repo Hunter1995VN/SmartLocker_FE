@@ -34,12 +34,14 @@ export default function WalkInBooking({
   stationId,
   onReady,
   onCancel,
+  onSessionActiveChange,
   lang,
 }: {
   lang: KioskLanguage;
   stationId: string;
   onReady: (pin: string) => Promise<void>;
   onCancel: () => void;
+  onSessionActiveChange?: (active: boolean) => void;
 }) {
   const x = kioskText(lang);
   const [size, setSize] = useState<'S' | 'M' | 'L'>('S');
@@ -57,10 +59,18 @@ export default function WalkInBooking({
   const [ticket, setTicket] = useState<{ accessCode?: string; status: string }>();
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [checkingNow, setCheckingNow] = useState(false);
   const [consentAccepted, setConsentAccepted] = useState(false);
+  const [holdSecondsLeft, setHoldSecondsLeft] = useState<number>(0);
   const pollingRef = useRef(false);
   const [station, setStation] = useState<StationDetail | null>(null);
   const [readFailed, setReadFailed] = useState(false);
+
+  // Pause Kiosk auto-reset while a QR payment session or confirmed PIN is active
+  useEffect(() => {
+    onSessionActiveChange?.(Boolean(session && !expired && !cancelled));
+    return () => { onSessionActiveChange?.(false); };
+  }, [session, expired, cancelled, onSessionActiveChange]);
 
   useEffect(() => {
     let disposed = false;
@@ -114,16 +124,68 @@ export default function WalkInBooking({
   const isEmailValid = EMAIL_RE.test(trimmedEmail) && !trimmedEmail.toLowerCase().endsWith('@guest.invalid');
   const showEmailError = emailTouched && trimmedEmail.length > 0 && !isEmailValid;
 
+  // Distinguish exact reason why the selected size is unavailable
+  const unavailableReason = (() => {
+    if (readFailed) return x('networkError');
+    if (!station || available > 0) return '';
+    const sizeLockers = (station.lockers ?? []).filter(l => l.size === size);
+    if (sizeLockers.length === 0) return x('sizeUnavailable');
+    const hasOpenDoor = sizeLockers.some(
+      l => l.businessStatus === 'AVAILABLE' && l.healthStatus === 'HEALTHY' && l.connectivityStatus === 'ONLINE' && l.doorState === 'OPEN'
+    );
+    if (hasOpenDoor) return x('doorOpenBlocked').replace('{size}', size);
+    const hasOfflineAvailable = sizeLockers.some(
+      l => l.businessStatus === 'AVAILABLE' && l.healthStatus === 'HEALTHY' && l.connectivityStatus !== 'ONLINE'
+    );
+    if (hasOfflineAvailable) return x('deviceOfflineBlocked').replace('{size}', size);
+    const hasHealthyAvailable = sizeLockers.some(l => l.businessStatus === 'AVAILABLE' && l.healthStatus === 'HEALTHY');
+    if (hasHealthyAvailable) return x('sizeBookedOut').replace('{size}', size);
+    const allOccupiedOrReserved = sizeLockers.every(l => l.businessStatus === 'OCCUPIED' || l.businessStatus === 'RESERVED');
+    if (allOccupiedOrReserved) return x('sizeBookedOut').replace('{size}', size);
+    return x('sizeUnavailable');
+  })();
+
+  const checkSessionStatus = async () => {
+    if (!session || cancelled || pollingRef.current) return;
+    const expiryIso = session.payment?.paymentExpiresAt || session.expiresAt;
+    const expiry = Date.parse(/Z|[+-]\d\d:\d\d$/.test(expiryIso) ? expiryIso : `${expiryIso}Z`);
+    if (Number.isFinite(expiry) && Date.now() >= expiry) { setExpired(true); return; }
+    pollingRef.current = true;
+    try {
+      const res = await apiClient.post(`/api/kiosk/walk-in/${session.id}/status`, { secret: session.secret });
+      setTicket(res.data); setMessage('');
+    } catch (error) {
+      if ((error as { response?: { status?: number } }).response?.status === 404) { setExpired(true); }
+      else setMessage(kioskText(lang)('checking'));
+    } finally {
+      pollingRef.current = false;
+    }
+  };
+
   useEffect(() => {
-    if (!session || cancelled) return;
+    if (!session || cancelled || expired) { setHoldSecondsLeft(0); return; }
+    const targetIso = session.payment?.paymentExpiresAt || session.expiresAt;
+    const targetMs = Date.parse(/Z|[+-]\d\d:\d\d$/.test(targetIso) ? targetIso : `${targetIso}Z`);
+    const updateTick = () => {
+      if (!Number.isFinite(targetMs)) { setHoldSecondsLeft(0); return; }
+      setHoldSecondsLeft(Math.max(0, Math.floor((targetMs - Date.now()) / 1000)));
+    };
+    updateTick();
+    const id = window.setInterval(updateTick, 1000);
+    return () => window.clearInterval(id);
+  }, [session, cancelled, expired]);
+
+  useEffect(() => {
+    if (!session || cancelled || expired) return;
     let disposed = false;
     let stopped = false;
     const poll = async () => {
       if (pollingRef.current || stopped) return;
-      const expiry = Date.parse(/Z|[+-]\d\d:\d\d$/.test(session.expiresAt) ? session.expiresAt : `${session.expiresAt}Z`);
-      if (Date.now() >= expiry) {
+      const expiryIso = session.payment?.paymentExpiresAt || session.expiresAt;
+      const expiry = Date.parse(/Z|[+-]\d\d:\d\d$/.test(expiryIso) ? expiryIso : `${expiryIso}Z`);
+      if (Number.isFinite(expiry) && Date.now() >= expiry) {
         stopped = true;
-        setExpired(true);
+        if (!disposed) setExpired(true);
         return;
       }
       pollingRef.current = true;
@@ -152,7 +214,10 @@ export default function WalkInBooking({
       disposed = true;
       window.clearInterval(timer);
     };
-  }, [session, lang, cancelled]);
+  }, [session, lang, cancelled, expired]);
+
+  const formatHoldTime = (sec: number) =>
+    `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
 
   const canSubmit = !busy && quote !== null && available > 0 && consentAccepted && isEmailValid;
 
@@ -213,10 +278,9 @@ export default function WalkInBooking({
               });
               setSession(res.data);
             } catch (error) {
-              setMessage(
-                (error as { response?: { data?: { message?: string } } }).response?.data?.message ||
-                  x('submitError')
-              );
+              const data = (error as { response?: { data?: { message?: string; errors?: string[] } } }).response?.data;
+              const detail = Array.isArray(data?.errors) && data.errors[0] ? ` (${data.errors[0]})` : '';
+              setMessage((data?.message || x('submitError')) + detail);
             } finally {
               setBusy(false);
             }
@@ -362,7 +426,7 @@ export default function WalkInBooking({
               className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-800 flex items-center gap-2"
             >
               <Clock className="w-4 h-4 shrink-0 text-amber-600" />
-              <span>{readFailed ? x('networkError') : x('sizeUnavailable')}</span>
+              <span>{unavailableReason}</span>
             </div>
           )}
 
@@ -426,6 +490,7 @@ export default function WalkInBooking({
               {ticket.accessCode.slice(0, 4)} {ticket.accessCode.slice(4)}
             </p>
           </div>
+          <p className="text-xs font-medium text-amber-800">{x('walkInPinReminder')}</p>
           <button
             type="button"
             className="w-full py-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-base shadow-md cursor-pointer flex items-center justify-center gap-2"
@@ -450,13 +515,20 @@ export default function WalkInBooking({
         </p>
       ) : (
         <div className="rounded-2xl bg-blue-50/60 border border-blue-200 p-6 text-center space-y-4">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-600 border-b border-blue-200/70 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-600 border-b border-blue-200/70 pb-3">
             <span>
               {x('order')} <span className="font-mono text-slate-900">{session.payment.bookingCode}</span>
             </span>
-            <span className="text-base font-extrabold text-blue-700">
-              {session.payment.amount.toLocaleString('vi-VN')} VNĐ
-            </span>
+            <div className="flex items-center gap-2">
+              {holdSecondsLeft > 0 && (
+                <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-mono text-xs font-bold">
+                  {x('paymentCountdown').replace('{time}', formatHoldTime(holdSecondsLeft))}
+                </span>
+              )}
+              <span className="text-base font-extrabold text-blue-700">
+                {session.payment.amount.toLocaleString('vi-VN')} VNĐ
+              </span>
+            </div>
           </div>
           <p className="text-xs font-medium text-slate-600">{x('scanPay')}</p>
           <div className="bg-white p-4 rounded-2xl border border-slate-200 inline-block shadow-xs">
@@ -466,11 +538,24 @@ export default function WalkInBooking({
               <p className="text-xs text-rose-600 font-semibold">{x('noQr')}</p>
             )}
           </div>
-          <div className="flex items-center justify-center gap-2 text-xs font-bold text-blue-700">
-            <span className="w-2 h-2 rounded-full bg-blue-600 animate-ping" />
-            <span>
-              {x('status')}: {kioskStateLabel(lang, ticket?.status || 'PENDING_PAYMENT')}
-            </span>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="flex items-center gap-2 text-xs font-bold text-blue-700">
+              <span className="w-2 h-2 rounded-full bg-blue-600 animate-ping" />
+              <span>
+                {x('status')}: {kioskStateLabel(lang, ticket?.status || 'PENDING_PAYMENT')}
+              </span>
+            </div>
+            <button
+              type="button"
+              disabled={checkingNow || busy}
+              onClick={async () => {
+                setCheckingNow(true);
+                try { await checkSessionStatus(); } finally { setCheckingNow(false); }
+              }}
+              className="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+            >
+              {checkingNow ? x('sending') : x('checkPaymentNow')}
+            </button>
           </div>
         </div>
       )}

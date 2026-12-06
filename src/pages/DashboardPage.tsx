@@ -336,14 +336,14 @@ export default function DashboardPage({ onLogout, onNavigateToMap, onNavigateToA
                                         <h3 className="font-extrabold text-sm md:text-base">
                                             {t('Bạn đang đăng nhập bằng tài khoản')} {user.role || t('Quản trị viên')}
                                         </h3>
-                                        <p className="text-sm text-primary-fixed mt-0.5">
+                                        <p className="text-sm text-blue-100 mt-0.5">
                                             {t('Để quản lý trạm, giám sát thiết bị, cảnh báo sự cố và doanh thu, vui lòng mở Operations Dashboard')}
                                         </p>
                                     </div>
                                 </div>
                                 <button
                                     onClick={onNavigateToAdmin ? onNavigateToAdmin : () => { window.location.href = '/admin'; }}
-                                    className="px-5 py-2.5 bg-white text-primary hover:bg-primary-fixed font-bold text-sm min-h-11 rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2"
+                                    className="px-5 py-2.5 !bg-white !text-blue-700 hover:!bg-blue-50 font-bold text-sm min-h-11 rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2"
                                 >
                                     <span>{t('Mở Admin Portal (Dashboard)')}</span>
                                     <ArrowRight className="w-4 h-4" />
@@ -474,12 +474,12 @@ export default function DashboardPage({ onLogout, onNavigateToMap, onNavigateToA
 
                                             {/* Smart Distance & ETA Alert Banner */}
                                             {activeSmartAlert?.shouldAlert && (
-                                                <div className="p-4 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                                <div className="p-4 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/50 dark:to-orange-950/35 border-2 border-amber-300 dark:border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                                     <div className="flex items-start gap-2.5">
-                                                        <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                                                        <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                                                         <div>
-                                                            <p className="text-xs font-extrabold text-amber-950">{activeSmartAlert.title}</p>
-                                                            <p className="text-xs text-amber-900 mt-0.5 leading-relaxed">{activeSmartAlert.message}</p>
+                                                            <p className="text-xs font-extrabold text-amber-950 dark:text-amber-200">{activeSmartAlert.title}</p>
+                                                            <p className="text-xs text-amber-900 dark:text-amber-300 mt-0.5 leading-relaxed">{activeSmartAlert.message}</p>
                                                         </div>
                                                     </div>
                                                     <button
@@ -492,7 +492,7 @@ export default function DashboardPage({ onLogout, onNavigateToMap, onNavigateToA
                                                         className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shrink-0 shadow-xs cursor-pointer"
                                                     >
                                                         <Zap className="w-4 h-4" />
-                                                        <span>Gia hạn +{activeSmartAlert.recommendedHours}h ngay (PayOS)</span>
+                                                        <span>{t('Gia hạn +{hours}h ngay (PayOS)', { hours: activeSmartAlert.recommendedHours })}</span>
                                                     </button>
                                                 </div>
                                             )}

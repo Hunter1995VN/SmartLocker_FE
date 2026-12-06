@@ -37,6 +37,7 @@ import type {
     FinancialTimeSeriesPointDto,
 } from '../../../api/adminFinancialReportService';
 import Pagination, { usePagination } from '../Pagination';
+import { useT } from '../../../i18n';
 
 interface FinancialRevenueReportViewProps {
     userRole?: string;
@@ -50,14 +51,6 @@ type TrendChartMode = 'REVENUE' | 'VOLUME';
 
 const formatVnd = (amount: number): string =>
     `${Math.round(amount || 0).toLocaleString('vi-VN')}đ`;
-
-const formatCompactVnd = (amount: number): string => {
-    const abs = Math.abs(amount || 0);
-    if (abs >= 1_000_000_000) return `${(amount / 1_000_000_000).toFixed(2)} tỷ`;
-    if (abs >= 1_000_000) return `${(amount / 1_000_000).toFixed(2)} tr`;
-    if (abs >= 1_000) return `${Math.round(amount / 1_000)}k`;
-    return `${Math.round(amount)}đ`;
-};
 
 const formatDateTimeVi = (iso?: string | null): string => {
     if (!iso) return '—';
@@ -117,6 +110,15 @@ export default function FinancialRevenueReportView({
     onNavigateManualRefunds,
     onNavigateAudit,
 }: FinancialRevenueReportViewProps) {
+    const t = useT();
+    const formatCompactVnd = (amount: number): string => {
+        const abs = Math.abs(amount || 0);
+        if (abs >= 1_000_000_000) return t('{n} tỷ', { n: (amount / 1_000_000_000).toFixed(2) });
+        if (abs >= 1_000_000) return t('{n} tr', { n: (amount / 1_000_000).toFixed(2) });
+        if (abs >= 1_000) return `${Math.round(amount / 1_000)}k`;
+        return `${Math.round(amount)}đ`;
+    };
+
     // Default date range: last 30 days
     const [fromDate, setFromDate] = useState<string>(() => {
         const d = new Date();
@@ -133,6 +135,7 @@ export default function FinancialRevenueReportView({
     const [activeTab, setActiveTab] = useState<ReportTabKey>('TRENDS');
     const [chartMode, setChartMode] = useState<TrendChartMode>('REVENUE');
     const [selectedPointIndex, setSelectedPointIndex] = useState<number | null>(null);
+    const [hoveredHour, setHoveredHour] = useState<number | null>(null);
     const [ledgerSearch, setLedgerSearch] = useState<string>('');
     const [ledgerStatusFilter, setLedgerStatusFilter] = useState<string>('ALL');
 
@@ -152,20 +155,20 @@ export default function FinancialRevenueReportView({
 
     // Validate kỳ báo cáo ở FE (BE âm thầm hoán đổi / mặc định 30 ngày nên dễ lệch với nhãn đang hiển thị)
     const dateError = useMemo<string | null>(() => {
-        if (!fromDate || !toDate) return 'Vui lòng chọn đầy đủ "Từ ngày" và "Đến ngày".';
+        if (!fromDate || !toDate) return t('Vui lòng chọn đầy đủ "Từ ngày" và "Đến ngày".');
         const f = Date.parse(`${fromDate}T00:00:00Z`);
-        const t = Date.parse(`${toDate}T00:00:00Z`);
-        if (Number.isNaN(f) || Number.isNaN(t)) return 'Ngày không hợp lệ.';
+        const tMs = Date.parse(`${toDate}T00:00:00Z`);
+        if (Number.isNaN(f) || Number.isNaN(tMs)) return t('Ngày không hợp lệ.');
         const maxYear = new Date().getFullYear() + 1;
         const yearOf = (iso: string) => Number(iso.slice(0, 4));
         if (yearOf(fromDate) < 2020 || yearOf(toDate) < 2020 || yearOf(fromDate) > maxYear || yearOf(toDate) > maxYear) {
-            return `Năm phải nằm trong khoảng 2020–${maxYear}. Kiểm tra lại ngày vừa nhập.`;
+            return t('Năm phải nằm trong khoảng 2020–{maxYear}. Kiểm tra lại ngày vừa nhập.', { maxYear });
         }
-        if (f > t) return '"Từ ngày" phải nhỏ hơn hoặc bằng "Đến ngày".';
-        const spanDays = Math.round((t - f) / 86_400_000) + 1;
-        if (spanDays > 366) return `Kỳ báo cáo tối đa 366 ngày (đang chọn ${spanDays} ngày). Hãy thu hẹp khoảng thời gian.`;
+        if (f > tMs) return t('"Từ ngày" phải nhỏ hơn hoặc bằng "Đến ngày".');
+        const spanDays = Math.round((tMs - f) / 86_400_000) + 1;
+        if (spanDays > 366) return t('Kỳ báo cáo tối đa 366 ngày (đang chọn {spanDays} ngày). Hãy thu hẹp khoảng thời gian.', { spanDays });
         return null;
-    }, [fromDate, toDate]);
+    }, [fromDate, toDate, t]);
 
     const isFuturePeriod = useMemo(() => !dateError && toDate > toInputDateString(new Date()), [dateError, toDate]);
 
@@ -190,18 +193,18 @@ export default function FinancialRevenueReportView({
                     res.data.timeSeries.length > 0 ? res.data.timeSeries.length - 1 : null
                 );
             } else {
-                setErrorMsg(res.message || 'Không thể tải báo cáo doanh thu tài chính.');
+                setErrorMsg(res.message || t('Không thể tải báo cáo doanh thu tài chính.'));
             }
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string } } };
             setErrorMsg(
                 axiosErr.response?.data?.message ||
-                    'Không thể kết nối máy chủ báo cáo tài chính. Vui lòng kiểm tra kết nối API.'
+                    t('Không thể kết nối máy chủ báo cáo tài chính. Vui lòng kiểm tra kết nối API.')
             );
         } finally {
             setIsLoading(false);
         }
-    }, [fromDate, toDate, stationId, paymentKind, granularity, dateError]);
+    }, [fromDate, toDate, stationId, paymentKind, granularity, dateError, t]);
 
     useEffect(() => {
         void fetchReport();
@@ -284,19 +287,22 @@ export default function FinancialRevenueReportView({
             });
             const formatLabel =
                 format === 'excel'
-                    ? 'Excel Đa Sheet (.xls)'
+                    ? t('Excel Đa Sheet (.xls)')
                     : format === 'csv'
-                    ? 'Sổ CSV UTF-8 (.csv)'
-                    : 'Dữ liệu JSON (.json)';
+                    ? t('Sổ CSV UTF-8 (.csv)')
+                    : t('Dữ liệu JSON (.json)');
             showToast(
                 'success',
-                `Đã xuất thành công chứng từ ${formatLabel}: ${fileName} (đã ghi vết vào Nhật ký hệ thống AuditLog).`
+                t('Đã xuất thành công chứng từ {formatLabel}: {fileName} (đã ghi vết vào Nhật ký hệ thống AuditLog).', {
+                    formatLabel,
+                    fileName,
+                })
             );
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string } } };
             showToast(
                 'error',
-                axiosErr.response?.data?.message || 'Lỗi khi kết xuất tệp báo cáo tài chính từ máy chủ.'
+                axiosErr.response?.data?.message || t('Lỗi khi kết xuất tệp báo cáo tài chính từ máy chủ.')
             );
         } finally {
             setExportingFormat(null);
@@ -369,20 +375,20 @@ export default function FinancialRevenueReportView({
                 <div className="flex items-start justify-between">
                     <div>
                         <p className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
-                            HỆ THỐNG TỦ ĐỒ THÔNG MINH SMARTLOCKER (SLMS)
+                            {t('HỆ THỐNG TỦ ĐỒ THÔNG MINH SMARTLOCKER (SLMS)')}
                         </p>
                         <h1 className="text-xl font-extrabold text-slate-900 mt-1">
-                            BÁO CÁO DOANH THU TÀI CHÍNH & LƯU LƯỢNG GIAO DỊCH THANH TOÁN
+                            {t('BÁO CÁO DOANH THU TÀI CHÍNH & LƯU LƯỢNG GIAO DỊCH THANH TOÁN')}
                         </h1>
                         <p className="text-xs text-slate-600 mt-0.5">
-                            Phạm vi: <strong>{report?.stationFilterLabel || 'Toàn hệ thống'}</strong> · Kỳ báo cáo:{' '}
-                            <strong>{fromDate}</strong> đến <strong>{toDate}</strong>
+                            {t('Phạm vi:')} <strong>{report?.stationFilterLabel || t('Toàn hệ thống')}</strong> · {t('Kỳ báo cáo:')}{' '}
+                            <strong>{fromDate}</strong> {t('đến')} <strong>{toDate}</strong>
                         </p>
                     </div>
                     <div className="text-right text-xs text-slate-600">
-                        <p className="font-bold text-slate-800">Mẫu chứng từ: BC-TC-SLMS-A10</p>
-                        <p>Ngày kết xuất: {formatDateTimeVi(report?.generatedAt || new Date().toISOString())}</p>
-                        <p>Vai trò người xuất: {userRole.toUpperCase()}</p>
+                        <p className="font-bold text-slate-800">{t('Mẫu chứng từ: BC-TC-SLMS-A10')}</p>
+                        <p>{t('Ngày kết xuất: {time}', { time: formatDateTimeVi(report?.generatedAt || new Date().toISOString()) })}</p>
+                        <p>{t('Vai trò người xuất: {role}', { role: userRole.toUpperCase() })}</p>
                     </div>
                 </div>
             </div>
@@ -405,7 +411,7 @@ export default function FinancialRevenueReportView({
                         onClick={() => setToastMessage(null)}
                         className="text-xs font-bold underline cursor-pointer shrink-0"
                     >
-                        Đóng
+                        {t('Đóng')}
                     </button>
                 </div>
             )}
@@ -419,10 +425,10 @@ export default function FinancialRevenueReportView({
                     <div>
                         <div className="flex items-center gap-2 flex-wrap">
                             <h1 className="text-lg font-extrabold text-slate-900">
-                                Báo Cáo Doanh Thu Tài Chính & Lưu Lượng Thanh Toán
+                                {t('Báo Cáo Doanh Thu Tài Chính & Lưu Lượng Thanh Toán')}
                             </h1>
                             <span className="px-2 py-0.5 text-xs font-bold uppercase tracking-wider rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                KẾ TOÁN & BI ANALYTICS
+                                {t('KẾ TOÁN & BI ANALYTICS')}
                             </span>
                             <span className="px-2 py-0.5 text-xs font-bold uppercase tracking-wider rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
                                 <ShieldCheck className="w-3 h-3" />
@@ -430,7 +436,7 @@ export default function FinancialRevenueReportView({
                             </span>
                         </div>
                         <p className="text-xs text-slate-500 mt-1">
-                            Tổng hợp động theo thời gian thực doanh thu gộp/thuần, trợ giá khuyến mại, phễu chuyển đổi giao dịch cổng PayOS VietQR Napas247 và xuất chứng từ kế toán đa định dạng.
+                            {t('Tổng hợp động theo thời gian thực doanh thu gộp/thuần, trợ giá khuyến mại, phễu chuyển đổi giao dịch cổng PayOS VietQR Napas247 và xuất chứng từ kế toán đa định dạng.')}
                         </p>
                     </div>
                 </div>
@@ -442,10 +448,10 @@ export default function FinancialRevenueReportView({
                         onClick={() => void fetchReport()}
                         disabled={isLoading}
                         className="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
-                        title="Làm mới dữ liệu báo cáo"
+                        title={t('Làm mới dữ liệu báo cáo')}
                     >
                         <RefreshCw className={`w-3.5 h-3.5 text-slate-500 ${isLoading ? 'animate-spin' : ''}`} />
-                        <span>Làm mới</span>
+                        <span>{t('Làm mới')}</span>
                     </button>
 
                     <button
@@ -455,7 +461,7 @@ export default function FinancialRevenueReportView({
                         className="px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 disabled:opacity-60 text-blue-700 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
                     >
                         <FileText className="w-4 h-4" />
-                        <span>{exportingFormat === 'csv' ? 'Đang xuất CSV...' : 'Xuất Sổ CSV'}</span>
+                        <span>{exportingFormat === 'csv' ? t('Đang xuất CSV...') : t('Xuất Sổ CSV')}</span>
                     </button>
 
                     <button
@@ -464,7 +470,7 @@ export default function FinancialRevenueReportView({
                         className="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
                     >
                         <Printer className="w-4 h-4" />
-                        <span>In / Lưu PDF (A4)</span>
+                        <span>{t('In / Lưu PDF (A4)')}</span>
                     </button>
 
                     <button
@@ -476,8 +482,8 @@ export default function FinancialRevenueReportView({
                         <FileSpreadsheet className="w-4 h-4" />
                         <span>
                             {exportingFormat === 'excel'
-                                ? 'Đang tạo Workbook...'
-                                : 'Xuất Báo Cáo Excel (4 Sheet)'}
+                                ? t('Đang tạo Workbook...')
+                                : t('Xuất Báo Cáo Excel (4 Sheet)')}
                         </span>
                     </button>
                 </div>
@@ -490,7 +496,7 @@ export default function FinancialRevenueReportView({
                     <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="text-xs font-bold text-slate-500 flex items-center gap-1 mr-1">
                             <Calendar className="w-3.5 h-3.5 text-indigo-500" />
-                            Kỳ nhanh:
+                            {t('Kỳ nhanh:')}
                         </span>
                         {(
                             [
@@ -511,14 +517,14 @@ export default function FinancialRevenueReportView({
                                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
                                 }`}
                             >
-                                {p.label}
+                                {t(p.label)}
                             </button>
                         ))}
                     </div>
 
                     {/* Granularity Switcher */}
                     <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-slate-500 mr-1">Độ mịn chuỗi thời gian:</span>
+                        <span className="text-xs font-bold text-slate-500 mr-1">{t('Độ mịn chuỗi thời gian:')}</span>
                         {(
                             [
                                 { id: 'DAY', label: 'Theo Ngày' },
@@ -532,11 +538,11 @@ export default function FinancialRevenueReportView({
                                 onClick={() => setGranularity(g.id)}
                                 className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${
                                     granularity === g.id
-                                        ? 'bg-slate-900 text-white border-slate-900'
+                                        ? 'bg-indigo-600 text-white border-indigo-600'
                                         : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                                 }`}
                             >
-                                {g.label}
+                                {t(g.label)}
                             </button>
                         ))}
                     </div>
@@ -546,38 +552,38 @@ export default function FinancialRevenueReportView({
                 <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
                     <span className="text-xs font-bold text-slate-500 flex items-center gap-1 mr-1">
                         <Calendar className="w-3.5 h-3.5 text-indigo-500" />
-                        Kỳ đối soát:
+                        {t('Kỳ đối soát:')}
                     </span>
                     <select
-                        aria-label="Chọn năm đối soát"
+                        aria-label={t('Chọn năm đối soát')}
                         value={periodYear}
                         onChange={(e) => applyFiscalPeriod(Number(e.target.value), periodSlice)}
                         className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
                     >
                         {yearOptions.map((y) => (
                             <option key={y} value={y}>
-                                Năm {y}
+                                {t('Năm {year}', { year: y })}
                             </option>
                         ))}
                     </select>
                     <select
-                        aria-label="Chọn quý hoặc tháng"
+                        aria-label={t('Chọn quý hoặc tháng')}
                         value={periodSlice}
                         onChange={(e) => applyFiscalPeriod(periodYear, e.target.value)}
                         className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
                     >
-                        <option value="YEAR">Cả năm</option>
-                        <optgroup label="Theo quý">
+                        <option value="YEAR">{t('Cả năm')}</option>
+                        <optgroup label={t('Theo quý')}>
                             {[1, 2, 3, 4].map((q) => (
                                 <option key={q} value={`Q${q}`}>
-                                    Quý {q}
+                                    {t('Quý {q}', { q })}
                                 </option>
                             ))}
                         </optgroup>
-                        <optgroup label="Theo tháng">
+                        <optgroup label={t('Theo tháng')}>
                             {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                                 <option key={m} value={`M${m}`}>
-                                    Tháng {m}
+                                    {t('Tháng {m}', { m })}
                                 </option>
                             ))}
                         </optgroup>
@@ -591,10 +597,10 @@ export default function FinancialRevenueReportView({
                                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
                         }`}
                     >
-                        Áp dụng kỳ
+                        {t('Áp dụng kỳ')}
                     </button>
                     <span className="text-xs text-slate-500">
-                        Đang xem: <strong className="text-slate-800">{fromDate}</strong> →{' '}
+                        {t('Đang xem:')} <strong className="text-slate-800">{fromDate}</strong> →{' '}
                         <strong className="text-slate-800">{toDate}</strong>
                     </span>
                 </div>
@@ -606,7 +612,7 @@ export default function FinancialRevenueReportView({
                 )}
                 {isFuturePeriod && (
                     <p className="text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-                        Kỳ này chưa kết thúc: số liệu chỉ tính đến hiện tại, phần còn lại của kỳ là 0.
+                        {t('Kỳ này chưa kết thúc: số liệu chỉ tính đến hiện tại, phần còn lại của kỳ là 0.')}
                     </p>
                 )}
 
@@ -614,7 +620,7 @@ export default function FinancialRevenueReportView({
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
                     <div>
                         <label className="block text-xs font-bold text-slate-500 mb-1">
-                            Từ ngày (00:00 ICT)
+                            {t('Từ ngày (00:00 ICT)')}
                         </label>
                         <input
                             type="date"
@@ -630,7 +636,7 @@ export default function FinancialRevenueReportView({
 
                     <div>
                         <label className="block text-xs font-bold text-slate-500 mb-1">
-                            Đến ngày (23:59 ICT)
+                            {t('Đến ngày (23:59 ICT)')}
                         </label>
                         <input
                             type="date"
@@ -647,14 +653,14 @@ export default function FinancialRevenueReportView({
                     <div>
                         <label className="block text-xs font-bold text-slate-500 mb-1 flex items-center gap-1">
                             <Building2 className="w-3 h-3 text-slate-500" />
-                            Phạm vi Trạm SmartLocker
+                            {t('Phạm vi Trạm SmartLocker')}
                         </label>
                         <select
                             value={stationId}
                             onChange={(e) => setStationId(e.target.value)}
                             className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
                         >
-                            <option value="ALL">Toàn hệ thống trạm ({report?.stations.length ?? 0} trạm)</option>
+                            <option value="ALL">{t('Toàn hệ thống trạm ({count} trạm)', { count: report?.stations.length ?? 0 })}</option>
                             {(report?.stations ?? []).map((st) => (
                                 <option key={st.id} value={st.id}>
                                     {st.name}
@@ -666,18 +672,18 @@ export default function FinancialRevenueReportView({
                     <div>
                         <label className="block text-xs font-bold text-slate-500 mb-1 flex items-center gap-1">
                             <Filter className="w-3 h-3 text-slate-500" />
-                            Nghiệp vụ dòng tiền
+                            {t('Nghiệp vụ dòng tiền')}
                         </label>
                         <select
                             value={paymentKind}
                             onChange={(e) => setPaymentKind(e.target.value)}
                             className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
                         >
-                            <option value="ALL">Tất cả nghiệp vụ tài chính</option>
-                            <option value="BASE">Thuê tủ cơ bản (BASE)</option>
-                            <option value="EXTENSION">Gia hạn lưu trữ (EXTENSION)</option>
-                            <option value="OVERDUE">Phụ phí quá hạn (OVERDUE)</option>
-                            <option value="REFUND">Hoàn tiền khách hàng (REFUND)</option>
+                            <option value="ALL">{t('Tất cả nghiệp vụ tài chính')}</option>
+                            <option value="BASE">{t('Thuê tủ cơ bản (BASE)')}</option>
+                            <option value="EXTENSION">{t('Gia hạn lưu trữ (EXTENSION)')}</option>
+                            <option value="OVERDUE">{t('Phụ phí quá hạn (OVERDUE)')}</option>
+                            <option value="REFUND">{t('Hoàn tiền khách hàng (REFUND)')}</option>
                         </select>
                     </div>
                 </div>
@@ -692,7 +698,7 @@ export default function FinancialRevenueReportView({
                         onClick={() => void fetchReport()}
                         className="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold cursor-pointer"
                     >
-                        Thử lại
+                        {t('Thử lại')}
                     </button>
                 </div>
             )}
@@ -703,7 +709,7 @@ export default function FinancialRevenueReportView({
  <div className="bg-primary-container rounded-2xl p-4 text-white shadow-sm relative overflow-hidden">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-indigo-100">
-                            Doanh Thu Thuần Thực Nhận
+                            {t('Doanh Thu Thuần Thực Nhận')}
                         </span>
                         <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center">
                             <DollarSign className="w-4 h-4 text-white" />
@@ -725,11 +731,12 @@ export default function FinancialRevenueReportView({
                             ) : (
                                 <TrendingDown className="w-3 h-3" />
                             )}
-                            {isPositiveGrowth ? '+' : ''}
-                            {growthVal.toFixed(1)}% so kỳ liền trước
+                            {t('{growth}% so kỳ liền trước', {
+                                growth: `${isPositiveGrowth ? '+' : ''}${growthVal.toFixed(1)}`,
+                            })}
                         </span>
-                        <span className="text-indigo-100/90 truncate" title="Doanh thu kỳ trước">
-                            Kỳ trước: {formatCompactVnd(report?.previousPeriodNetRevenue ?? 0)}
+                        <span className="text-indigo-100/90 truncate" title={t('Doanh thu kỳ trước')}>
+                            {t('Kỳ trước: {amount}', { amount: formatCompactVnd(report?.previousPeriodNetRevenue ?? 0) })}
                         </span>
                     </div>
                 </div>
@@ -738,7 +745,7 @@ export default function FinancialRevenueReportView({
                 <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                            Tổng Doanh Thu Gộp (Gross)
+                            {t('Tổng Doanh Thu Gộp (Gross)')}
                         </span>
                         <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                             <TrendingUp className="w-4 h-4" />
@@ -749,19 +756,19 @@ export default function FinancialRevenueReportView({
                     </p>
                     <div className="mt-2.5 grid grid-cols-3 gap-1.5 text-xs">
                         <div className="bg-slate-50 rounded-lg px-2 py-1 border border-slate-100">
-                            <span className="text-slate-500 block">Cơ bản</span>
+                            <span className="text-slate-500 block">{t('Cơ bản')}</span>
                             <span className="font-bold text-slate-800">
                                 {formatCompactVnd(report?.baseBookingRevenue ?? 0)}
                             </span>
                         </div>
                         <div className="bg-slate-50 rounded-lg px-2 py-1 border border-slate-100">
-                            <span className="text-slate-500 block">Gia hạn</span>
+                            <span className="text-slate-500 block">{t('Gia hạn')}</span>
                             <span className="font-bold text-indigo-700">
                                 {formatCompactVnd(report?.extensionRevenue ?? 0)}
                             </span>
                         </div>
                         <div className="bg-slate-50 rounded-lg px-2 py-1 border border-slate-100">
-                            <span className="text-slate-500 block">Quá hạn</span>
+                            <span className="text-slate-500 block">{t('Quá hạn')}</span>
                             <span className="font-bold text-amber-700">
                                 {formatCompactVnd(report?.overduePenaltyRevenue ?? 0)}
                             </span>
@@ -773,7 +780,7 @@ export default function FinancialRevenueReportView({
                 <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                            Hoàn Tiền & Trợ Giá Voucher
+                            {t('Hoàn Tiền & Trợ Giá Voucher')}
                         </span>
                         <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
                             <RotateCcw className="w-4 h-4" />
@@ -784,14 +791,14 @@ export default function FinancialRevenueReportView({
                     </p>
                     <div className="mt-2.5 flex items-center justify-between text-xs text-slate-500">
                         <span>
-                            Tỷ lệ hoàn:{' '}
+                            {t('Tỷ lệ hoàn:')}{' '}
                             <strong className="text-purple-700">
                                 {(report?.refundRatePercent ?? 0).toFixed(2)}%
                             </strong>{' '}
-                            ({report?.refundTransactionCount ?? 0} lệnh)
+                            {t('({count} lệnh)', { count: report?.refundTransactionCount ?? 0 })}
                         </span>
                         <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-xs">
-                            Voucher: {formatCompactVnd(report?.totalVoucherDiscountSubsidy ?? 0)}
+                            {t('Voucher: {amount}', { amount: formatCompactVnd(report?.totalVoucherDiscountSubsidy ?? 0) })}
                         </span>
                     </div>
                 </div>
@@ -800,7 +807,7 @@ export default function FinancialRevenueReportView({
                 <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                            Giá Trị Đơn TB (AOV) & Công Nợ
+                            {t('Giá Trị Đơn TB (AOV) & Công Nợ')}
                         </span>
                         <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
                             <CreditCard className="w-4 h-4" />
@@ -810,9 +817,9 @@ export default function FinancialRevenueReportView({
                         {isLoading ? '...' : formatVnd(report?.averageOrderValue ?? 0)}
                     </p>
                     <div className="mt-2.5 flex items-center justify-between text-xs text-slate-500">
-                        <span>Trên mỗi GD thành công</span>
+                        <span>{t('Trên mỗi GD thành công')}</span>
                         <span className="text-amber-700 font-bold">
-                            Nợ treo: {formatCompactVnd(report?.outstandingOverdueReceivable ?? 0)}
+                            {t('Nợ treo: {amount}', { amount: formatCompactVnd(report?.outstandingOverdueReceivable ?? 0) })}
                         </span>
                     </div>
                 </div>
@@ -826,11 +833,11 @@ export default function FinancialRevenueReportView({
                     </div>
                     <div>
                         <p className="text-xs font-bold text-slate-500 uppercase">
-                            Tổng lưu lượng lệnh PayOS
+                            {t('Tổng lưu lượng lệnh PayOS')}
                         </p>
                         <p className="text-lg font-extrabold text-slate-900">
                             {report?.totalTransactions ?? 0}{' '}
-                            <span className="text-xs font-semibold text-slate-500">giao dịch</span>
+                            <span className="text-xs font-semibold text-slate-500">{t('giao dịch')}</span>
                         </p>
                     </div>
                 </div>
@@ -842,14 +849,14 @@ export default function FinancialRevenueReportView({
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between">
                             <p className="text-xs font-bold text-slate-500 uppercase">
-                                Tỷ lệ quét QR thành công
+                                {t('Tỷ lệ quét QR thành công')}
                             </p>
                             <span className="text-xs font-extrabold text-emerald-600">
                                 {(report?.paymentSuccessRatePercent ?? 0).toFixed(1)}%
                             </span>
                         </div>
                         <p className="text-sm font-extrabold text-slate-900">
-                            {report?.paidTransactionCount ?? 0} lệnh PAID
+                            {t('{count} lệnh PAID', { count: report?.paidTransactionCount ?? 0 })}
                         </p>
                         <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1">
                             <div
@@ -868,13 +875,13 @@ export default function FinancialRevenueReportView({
                     </div>
                     <div>
                         <p className="text-xs font-bold text-slate-500 uppercase">
-                            Chờ quét / Hết hạn QR
+                            {t('Chờ quét / Hết hạn QR')}
                         </p>
                         <p className="text-sm font-extrabold text-slate-900">
-                            <span className="text-amber-600">{report?.pendingTransactionCount ?? 0} chờ</span>
+                            <span className="text-amber-600">{t('{count} chờ', { count: report?.pendingTransactionCount ?? 0 })}</span>
                             {' · '}
                             <span className="text-slate-500">
-                                {report?.expiredOrFailedTransactionCount ?? 0} hủy/hết hạn
+                                {t('{count} hủy/hết hạn', { count: report?.expiredOrFailedTransactionCount ?? 0 })}
                             </span>
                         </p>
                     </div>
@@ -886,12 +893,12 @@ export default function FinancialRevenueReportView({
                     </div>
                     <div>
                         <p className="text-xs font-bold text-slate-500 uppercase">
-                            Tốc độ TT & Giờ cao điểm
+                            {t('Tốc độ TT & Giờ cao điểm')}
                         </p>
                         <p className="text-sm font-extrabold text-slate-900">
                             {report?.averagePaymentLatencySeconds ?? 0}s{' '}
                             <span className="text-xs font-semibold text-indigo-600">
-                                · Đỉnh {report?.peakTrafficHourLabel || '—'}
+                                · {t('Đỉnh {hour}', { hour: report?.peakTrafficHourLabel || '—' })}
                             </span>
                         </p>
                     </div>
@@ -904,22 +911,22 @@ export default function FinancialRevenueReportView({
                     [
                         {
                             id: 'TRENDS',
-                            label: 'Biểu đồ Doanh thu & Lưu lượng 24h',
+                            label: t('Biểu đồ Doanh thu & Lưu lượng 24h'),
                             icon: BarChart3,
                         },
                         {
                             id: 'BREAKDOWN',
-                            label: 'Xếp hạng Trạm & Cơ cấu Ngăn tủ',
+                            label: t('Xếp hạng Trạm & Cơ cấu Ngăn tủ'),
                             icon: Layers,
                         },
                         {
                             id: 'LEDGER',
-                            label: `Sổ Chi tiết Giao dịch (${report?.ledgerItems.length ?? 0})`,
+                            label: t('Sổ Chi tiết Giao dịch ({count})', { count: report?.ledgerItems.length ?? 0 }),
                             icon: FileText,
                         },
                         {
                             id: 'EXPORT_CENTER',
-                            label: 'Trung tâm Xuất Chứng từ Kế toán',
+                            label: t('Trung tâm Xuất Chứng từ Kế toán'),
                             icon: Download,
                         },
                     ] as const
@@ -954,13 +961,13 @@ export default function FinancialRevenueReportView({
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                             <div>
                                 <h2 className="text-sm font-extrabold text-slate-900">
-                                    Diễn biến Chuỗi thời gian:{' '}
+                                    {t('Diễn biến Chuỗi thời gian:')}{' '}
                                     {chartMode === 'REVENUE'
-                                        ? 'Cơ cấu Doanh thu Gộp & Thuần (VND)'
-                                        : 'Lưu lượng Giao dịch Thanh toán (Số lệnh)'}
+                                        ? t('Cơ cấu Doanh thu Gộp & Thuần (VND)')
+                                        : t('Lưu lượng Giao dịch Thanh toán (Số lệnh)')}
                                 </h2>
                                 <p className="text-xs text-slate-500 mt-0.5">
-                                    Nhấp hoặc di chuột vào từng cột mốc thời gian để kiểm tra chi tiết số liệu bóc tách kế toán.
+                                    {t('Nhấp hoặc di chuột vào từng cột mốc thời gian để kiểm tra chi tiết số liệu bóc tách kế toán.')}
                                 </p>
                             </div>
 
@@ -970,22 +977,22 @@ export default function FinancialRevenueReportView({
                                     onClick={() => setChartMode('REVENUE')}
                                     className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                                         chartMode === 'REVENUE'
-                                            ? 'bg-white text-indigo-700 shadow-xs'
+                                            ? 'bg-white dark:bg-slate-700/90 text-indigo-700 dark:text-white shadow-xs'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
-                                    Biểu đồ Doanh thu (VND)
+                                    {t('Biểu đồ Doanh thu (VND)')}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => setChartMode('VOLUME')}
                                     className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                                         chartMode === 'VOLUME'
-                                            ? 'bg-white text-indigo-700 shadow-xs'
+                                            ? 'bg-white dark:bg-slate-700/90 text-indigo-700 dark:text-white shadow-xs'
                                             : 'text-slate-600 hover:text-slate-900'
                                     }`}
                                 >
-                                    Lưu lượng Giao dịch
+                                    {t('Lưu lượng Giao dịch')}
                                 </button>
                             </div>
                         </div>
@@ -995,10 +1002,10 @@ export default function FinancialRevenueReportView({
                             <div className="bg-slate-50/90 border border-slate-200/80 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                                 <div className="flex items-center gap-2">
                                     <span className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-extrabold">
-                                        Kỳ {selectedPoint.label}
+                                        {t('Kỳ {label}', { label: selectedPoint.label })}
                                     </span>
                                     <span className="text-slate-600">
-                                        Doanh thu thuần:{' '}
+                                        {t('Doanh thu thuần:')}{' '}
                                         <strong className="text-slate-900">
                                             {formatVnd(selectedPoint.netRevenue)}
                                         </strong>
@@ -1007,230 +1014,386 @@ export default function FinancialRevenueReportView({
                                 <div className="flex flex-wrap items-center gap-4 text-xs">
                                     <span className="flex items-center gap-1.5 text-slate-600">
                                         <span className="w-2.5 h-2.5 rounded-xs bg-blue-600 inline-block" />
-                                        Cơ bản: <strong>{formatVnd(selectedPoint.baseRevenue)}</strong>
+                                        {t('Cơ bản:')} <strong>{formatVnd(selectedPoint.baseRevenue)}</strong>
                                     </span>
                                     <span className="flex items-center gap-1.5 text-slate-600">
                                         <span className="w-2.5 h-2.5 rounded-xs bg-indigo-400 inline-block" />
-                                        Gia hạn: <strong>{formatVnd(selectedPoint.extensionRevenue)}</strong>
+                                        {t('Gia hạn:')} <strong>{formatVnd(selectedPoint.extensionRevenue)}</strong>
                                     </span>
                                     <span className="flex items-center gap-1.5 text-slate-600">
                                         <span className="w-2.5 h-2.5 rounded-xs bg-amber-500 inline-block" />
-                                        Quá hạn: <strong>{formatVnd(selectedPoint.overdueRevenue)}</strong>
+                                        {t('Quá hạn:')} <strong>{formatVnd(selectedPoint.overdueRevenue)}</strong>
                                     </span>
                                     <span className="flex items-center gap-1.5 text-purple-700">
                                         <span className="w-2.5 h-2.5 rounded-xs bg-purple-500 inline-block" />
-                                        Hoàn tiền: <strong>-{formatVnd(selectedPoint.refundAmount)}</strong>
+                                        {t('Hoàn tiền:')} <strong>-{formatVnd(selectedPoint.refundAmount)}</strong>
                                     </span>
                                     <span className="text-emerald-700 font-bold">
-                                        GD thành công: {selectedPoint.paidTransactions}/{selectedPoint.totalTransactions} lệnh
+                                        {t('GD thành công: {paid}/{total} lệnh', {
+                                            paid: selectedPoint.paidTransactions,
+                                            total: selectedPoint.totalTransactions,
+                                        })}
                                     </span>
                                 </div>
                             </div>
                         )}
 
-                        {/* Bar Chart Viewport */}
+                        {/* Bar Chart Viewport with Y-Axis Gridlines, Legend & Clean Ticks */}
                         {timeSeries.length === 0 ? (
                             <div className="h-56 flex items-center justify-center text-xs text-slate-500">
-                                Chưa có dữ liệu chuỗi thời gian cho bộ lọc đã chọn.
+                                {t('Chưa có dữ liệu chuỗi thời gian cho bộ lọc đã chọn.')}
                             </div>
                         ) : (
-                            <div className="pt-4 pb-2 overflow-x-auto">
-                                <div
-                                    className="h-60 flex items-end gap-1.5 min-w-[640px] border-b border-slate-200 pb-2 px-1"
-                                >
-                                    {timeSeries.map((pt, idx) => {
-                                        const isSelected =
-                                            (selectedPointIndex ?? timeSeries.length - 1) === idx;
-
-                                        if (chartMode === 'REVENUE') {
-                                            const basePct = (pt.baseRevenue / maxRevenueInSeries) * 100;
-                                            const extPct = (pt.extensionRevenue / maxRevenueInSeries) * 100;
-                                            const overPct = (pt.overdueRevenue / maxRevenueInSeries) * 100;
-                                            const totalPct = Math.min(100, basePct + extPct + overPct);
-
-                                            return (
-                                                <button
-                                                    key={pt.periodKey}
-                                                    type="button"
-                                                    onMouseEnter={() => setSelectedPointIndex(idx)}
-                                                    onClick={() => setSelectedPointIndex(idx)}
-                                                    className={`flex-1 min-w-[20px] h-full flex flex-col justify-end items-center group cursor-pointer rounded-t-lg px-0.5 transition ${
-                                                        isSelected ? 'bg-indigo-50/70' : 'hover:bg-slate-50'
-                                                    }`}
-                                                    title={`${pt.label}: Doanh thu thuần ${formatVnd(pt.netRevenue)} (${pt.paidTransactions} GD PAID)`}
-                                                >
-                                                    <div
-                                                        className="w-full max-w-[28px] rounded-t-md overflow-hidden flex flex-col-reverse transition-all"
-                                                        style={{
-                                                            height: `${
-                                                                pt.grossRevenue > 0
-                                                                    ? Math.max(4, totalPct)
-                                                                    : 2
-                                                            }%`,
-                                                        }}
-                                                    >
-                                                        {pt.grossRevenue > 0 ? (
-                                                            <>
-                                                                {pt.baseRevenue > 0 && (
-                                                                    <div
-                                                                        className="w-full bg-blue-600"
-                                                                        style={{
-                                                                            height: `${(pt.baseRevenue / pt.grossRevenue) * 100}%`,
-                                                                        }}
-                                                                    />
-                                                                )}
-                                                                {pt.extensionRevenue > 0 && (
-                                                                    <div
-                                                                        className="w-full bg-indigo-400"
-                                                                        style={{
-                                                                            height: `${(pt.extensionRevenue / pt.grossRevenue) * 100}%`,
-                                                                        }}
-                                                                    />
-                                                                )}
-                                                                {pt.overdueRevenue > 0 && (
-                                                                    <div
-                                                                        className="w-full bg-amber-500"
-                                                                        style={{
-                                                                            height: `${(pt.overdueRevenue / pt.grossRevenue) * 100}%`,
-                                                                        }}
-                                                                    />
-                                                                )}
-                                                            </>
-                                                        ) : (
-                                                            <div className="w-full h-full bg-slate-200" />
-                                                        )}
-                                                    </div>
-                                                </button>
-                                            );
-                                        }
-
-                                        // VOLUME MODE
-                                        const volPct = Math.min(
-                                            100,
-                                            (pt.totalTransactions / maxVolumeInSeries) * 100
-                                        );
-                                        return (
-                                            <button
-                                                key={pt.periodKey}
-                                                type="button"
-                                                onMouseEnter={() => setSelectedPointIndex(idx)}
-                                                onClick={() => setSelectedPointIndex(idx)}
-                                                className={`flex-1 min-w-[20px] h-full flex flex-col justify-end items-center group cursor-pointer rounded-t-lg px-0.5 transition ${
-                                                    isSelected ? 'bg-indigo-50/70' : 'hover:bg-slate-50'
-                                                }`}
-                                                title={`${pt.label}: Tổng ${pt.totalTransactions} lệnh (${pt.paidTransactions} PAID)`}
-                                            >
-                                                <div
-                                                    className="w-full max-w-[28px] rounded-t-md overflow-hidden flex flex-col-reverse transition-all"
-                                                    style={{
-                                                        height: `${
-                                                            pt.totalTransactions > 0 ? Math.max(5, volPct) : 2
-                                                        }%`,
-                                                    }}
-                                                >
-                                                    {pt.totalTransactions > 0 ? (
-                                                        <>
-                                                            {pt.paidTransactions > 0 && (
-                                                                <div
-                                                                    className="w-full bg-emerald-500"
-                                                                    style={{
-                                                                        height: `${(pt.paidTransactions / pt.totalTransactions) * 100}%`,
-                                                                    }}
-                                                                />
-                                                            )}
-                                                            {pt.refundTransactions > 0 && (
-                                                                <div
-                                                                    className="w-full bg-purple-500"
-                                                                    style={{
-                                                                        height: `${(pt.refundTransactions / pt.totalTransactions) * 100}%`,
-                                                                    }}
-                                                                />
-                                                            )}
-                                                            {pt.failedOrExpiredTransactions > 0 && (
-                                                                <div
-                                                                    className="w-full bg-slate-300"
-                                                                    style={{
-                                                                        height: `${(pt.failedOrExpiredTransactions / pt.totalTransactions) * 100}%`,
-                                                                    }}
-                                                                />
-                                                            )}
-                                                        </>
-                                                    ) : (
-                                                        <div className="w-full h-full bg-slate-200" />
-                                                    )}
-                                                </div>
-                                            </button>
-                                        );
-                                    })}
+                            <div className="space-y-2.5">
+                                {/* Legend */}
+                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                                    {chartMode === 'REVENUE' ? (
+                                        <div className="flex flex-wrap items-center gap-3.5">
+                                            <span className="inline-flex items-center gap-1.5 font-medium">
+                                                <span className="w-2.5 h-2.5 rounded-xs bg-blue-600" />
+                                                {t('Cước cơ bản')}
+                                            </span>
+                                            <span className="inline-flex items-center gap-1.5 font-medium">
+                                                <span className="w-2.5 h-2.5 rounded-xs bg-indigo-400" />
+                                                {t('Gia hạn')}
+                                            </span>
+                                            <span className="inline-flex items-center gap-1.5 font-medium">
+                                                <span className="w-2.5 h-2.5 rounded-xs bg-amber-500" />
+                                                {t('Phụ phí quá hạn')}
+                                            </span>
+                                        </div>
+                                    ) : (
+                                        <div className="flex flex-wrap items-center gap-3.5">
+                                            <span className="inline-flex items-center gap-1.5 font-medium">
+                                                <span className="w-2.5 h-2.5 rounded-xs bg-emerald-500" />
+                                                {t('Thành công (PAID)')}
+                                            </span>
+                                            <span className="inline-flex items-center gap-1.5 font-medium">
+                                                <span className="w-2.5 h-2.5 rounded-xs bg-purple-500" />
+                                                {t('Hoàn tiền')}
+                                            </span>
+                                            <span className="inline-flex items-center gap-1.5 font-medium">
+                                                <span className="w-2.5 h-2.5 rounded-xs bg-slate-300" />
+                                                {t('Thất bại / Hết hạn')}
+                                            </span>
+                                        </div>
+                                    )}
+                                    <span className="text-[11px] font-mono text-slate-400">
+                                        {t('{count} kỳ hiển thị', { count: timeSeries.length })}
+                                    </span>
                                 </div>
 
-                                {/* X-Axis Labels */}
-                                <div className="flex items-center justify-between text-xs font-semibold text-slate-500 pt-2 min-w-[640px] px-1">
-                                    <span>{timeSeries[0]?.label}</span>
-                                    {timeSeries.length > 4 && (
-                                        <span>{timeSeries[Math.floor(timeSeries.length / 2)]?.label}</span>
-                                    )}
-                                    <span>{timeSeries[timeSeries.length - 1]?.label}</span>
+                                <div className="pt-2 pb-1 overflow-x-auto">
+                                    <div className="min-w-[640px] flex gap-3">
+                                        {/* Y-Axis Scale */}
+                                        <div className="w-12 h-60 flex flex-col justify-between items-end text-[11px] font-mono text-slate-400 pb-1 shrink-0">
+                                            {[1, 0.75, 0.5, 0.25, 0].map((ratio) => {
+                                                const v =
+                                                    chartMode === 'REVENUE'
+                                                        ? maxRevenueInSeries * ratio
+                                                        : maxVolumeInSeries * ratio;
+                                                const label =
+                                                    chartMode === 'REVENUE'
+                                                        ? v >= 1_000_000
+                                                            ? `${(v / 1_000_000).toFixed(1)}M`
+                                                            : v >= 1_000
+                                                            ? `${(v / 1_000).toFixed(0)}k`
+                                                            : `${Math.round(v)}`
+                                                        : `${Math.round(v)}`;
+                                                return <span key={ratio}>{label}</span>;
+                                            })}
+                                        </div>
+
+                                        {/* Plot Area */}
+                                        <div className="flex-1 min-w-0">
+                                            <div className="relative h-60 border-b border-slate-200/90">
+                                                {/* Horizontal Dashed Gridlines */}
+                                                <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">
+                                                    {[0, 1, 2, 3, 4].map((line) => (
+                                                        <div
+                                                            key={line}
+                                                            className={`w-full border-t ${
+                                                                line === 4
+                                                                    ? 'border-transparent'
+                                                                    : 'border-dashed border-slate-200/80'
+                                                            }`}
+                                                        />
+                                                    ))}
+                                                </div>
+
+                                                {/* Bars */}
+                                                <div className="relative z-10 h-full flex items-end gap-1.5 px-1">
+                                                    {timeSeries.map((pt, idx) => {
+                                                        const isSelected =
+                                                            (selectedPointIndex ?? timeSeries.length - 1) === idx;
+
+                                                        if (chartMode === 'REVENUE') {
+                                                            const basePct = (pt.baseRevenue / maxRevenueInSeries) * 100;
+                                                            const extPct = (pt.extensionRevenue / maxRevenueInSeries) * 100;
+                                                            const overPct = (pt.overdueRevenue / maxRevenueInSeries) * 100;
+                                                            const totalPct = Math.min(100, basePct + extPct + overPct);
+
+                                                            return (
+                                                                <button
+                                                                    key={pt.periodKey}
+                                                                    type="button"
+                                                                    onMouseEnter={() => setSelectedPointIndex(idx)}
+                                                                    onClick={() => setSelectedPointIndex(idx)}
+                                                                    className={`flex-1 min-w-[18px] h-full flex flex-col justify-end items-center group cursor-pointer rounded-t-lg px-0.5 transition ${
+                                                                        isSelected
+                                                                            ? 'bg-indigo-50/70'
+                                                                            : 'hover:bg-slate-50/80'
+                                                                    }`}
+                                                                >
+                                                                    <div
+                                                                        className={`w-full max-w-[28px] rounded-t-lg overflow-hidden flex flex-col-reverse transition-all duration-300 ${
+                                                                            isSelected ? 'ring-2 ring-indigo-500/40 shadow-xs' : ''
+                                                                        }`}
+                                                                        style={{
+                                                                            height: `${
+                                                                                pt.grossRevenue > 0
+                                                                                    ? Math.max(4, totalPct)
+                                                                                    : 2
+                                                                            }%`,
+                                                                        }}
+                                                                    >
+                                                                        {pt.grossRevenue > 0 ? (
+                                                                            <>
+                                                                                {pt.baseRevenue > 0 && (
+                                                                                    <div
+                                                                                        className="w-full bg-blue-600"
+                                                                                        style={{
+                                                                                            height: `${(pt.baseRevenue / pt.grossRevenue) * 100}%`,
+                                                                                        }}
+                                                                                    />
+                                                                                )}
+                                                                                {pt.extensionRevenue > 0 && (
+                                                                                    <div
+                                                                                        className="w-full bg-indigo-400"
+                                                                                        style={{
+                                                                                            height: `${(pt.extensionRevenue / pt.grossRevenue) * 100}%`,
+                                                                                        }}
+                                                                                    />
+                                                                                )}
+                                                                                {pt.overdueRevenue > 0 && (
+                                                                                    <div
+                                                                                        className="w-full bg-amber-500"
+                                                                                        style={{
+                                                                                            height: `${(pt.overdueRevenue / pt.grossRevenue) * 100}%`,
+                                                                                        }}
+                                                                                    />
+                                                                                )}
+                                                                            </>
+                                                                        ) : (
+                                                                            <div className="w-full h-full bg-slate-200/80" />
+                                                                        )}
+                                                                    </div>
+                                                                </button>
+                                                            );
+                                                        }
+
+                                                        const volPct = Math.min(
+                                                            100,
+                                                            (pt.totalTransactions / maxVolumeInSeries) * 100
+                                                        );
+                                                        return (
+                                                            <button
+                                                                key={pt.periodKey}
+                                                                type="button"
+                                                                onMouseEnter={() => setSelectedPointIndex(idx)}
+                                                                onClick={() => setSelectedPointIndex(idx)}
+                                                                className={`flex-1 min-w-[18px] h-full flex flex-col justify-end items-center group cursor-pointer rounded-t-lg px-0.5 transition ${
+                                                                    isSelected
+                                                                        ? 'bg-indigo-50/70'
+                                                                        : 'hover:bg-slate-50/80'
+                                                                }`}
+                                                            >
+                                                                <div
+                                                                    className={`w-full max-w-[28px] rounded-t-lg overflow-hidden flex flex-col-reverse transition-all duration-300 ${
+                                                                        isSelected ? 'ring-2 ring-indigo-500/40 shadow-xs' : ''
+                                                                    }`}
+                                                                    style={{
+                                                                        height: `${
+                                                                            pt.totalTransactions > 0 ? Math.max(5, volPct) : 2
+                                                                        }%`,
+                                                                    }}
+                                                                >
+                                                                    {pt.totalTransactions > 0 ? (
+                                                                        <>
+                                                                            {pt.paidTransactions > 0 && (
+                                                                                <div
+                                                                                    className="w-full bg-emerald-500"
+                                                                                    style={{
+                                                                                        height: `${(pt.paidTransactions / pt.totalTransactions) * 100}%`,
+                                                                                    }}
+                                                                                />
+                                                                            )}
+                                                                            {pt.refundTransactions > 0 && (
+                                                                                <div
+                                                                                    className="w-full bg-purple-500"
+                                                                                    style={{
+                                                                                        height: `${(pt.refundTransactions / pt.totalTransactions) * 100}%`,
+                                                                                    }}
+                                                                                />
+                                                                            )}
+                                                                            {pt.failedOrExpiredTransactions > 0 && (
+                                                                                <div
+                                                                                    className="w-full bg-slate-300"
+                                                                                    style={{
+                                                                                        height: `${(pt.failedOrExpiredTransactions / pt.totalTransactions) * 100}%`,
+                                                                                    }}
+                                                                                />
+                                                                            )}
+                                                                        </>
+                                                                    ) : (
+                                                                        <div className="w-full h-full bg-slate-200/80" />
+                                                                    )}
+                                                                </div>
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+
+                                            {/* Evenly spaced X-Axis Labels (never truncated) */}
+                                            <div className="flex items-center gap-1.5 pt-2 px-1">
+                                                {timeSeries.map((pt, idx) => {
+                                                    const step = Math.max(1, Math.ceil(timeSeries.length / 7));
+                                                    const isFirst = idx === 0;
+                                                    const isLast = idx === timeSeries.length - 1;
+                                                    const show = isFirst || isLast || (idx % step === 0 && timeSeries.length - 1 - idx >= Math.ceil(step / 2));
+                                                    const isSelected = (selectedPointIndex ?? timeSeries.length - 1) === idx;
+                                                    return (
+                                                        <div key={pt.periodKey} className="relative flex-1 min-w-[18px] h-4">
+                                                            {show && (
+                                                                <span
+                                                                    className={`absolute top-0 whitespace-nowrap text-[11px] font-mono ${
+                                                                        isFirst
+                                                                            ? 'left-0'
+                                                                            : isLast
+                                                                            ? 'right-0'
+                                                                            : 'left-1/2 -translate-x-1/2'
+                                                                    } ${
+                                                                        isSelected
+                                                                            ? 'font-bold text-indigo-600'
+                                                                            : 'font-medium text-slate-400'
+                                                                    }`}
+                                                                >
+                                                                    {pt.label}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         )}
                     </div>
 
-                    {/* 24-Hour Payment Volume Heatmap / Bar Distribution */}
+                    {/* 24-Hour Payment Volume Distribution */}
                     <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-4">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div>
                                 <h3 className="text-sm font-extrabold text-slate-900">
-                                    Phân Bố Lưu Lượng Giao Dịch Thanh Toán Theo 24 Khung Giờ (Múi giờ Việt Nam UTC+7)
+                                    {t('Phân bố lưu lượng thanh toán theo 24 khung giờ (UTC+7)')}
                                 </h3>
                                 <p className="text-xs text-slate-500 mt-0.5">
-                                    Giúp bộ phận Vận hành & Kỹ thuật nhận diện giờ cao điểm quét VietQR để tối ưu băng thông cổng PayOS và trực hỗ trợ trạm.
+                                    {t('Di chuột vào từng khung giờ để xem chi tiết số lệnh và giá trị thanh toán thành công.')}
                                 </p>
                             </div>
-                            <span className="px-3 py-1 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold self-start">
-                                Khung giờ đỉnh: {report?.peakTrafficHourLabel || '—'}
-                            </span>
+                            <div className="flex items-center gap-2 flex-wrap">
+                                {(() => {
+                                    const activeH = hoveredHour !== null ? hourlyTraffic.find((h) => h.hour === hoveredHour) : null;
+                                    if (!activeH) {
+                                        return (
+                                            <span className="px-3 py-1 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200/80 text-xs font-bold">
+                                                {t('Khung giờ đỉnh: {hour}', { hour: report?.peakTrafficHourLabel || '—' })}
+                                            </span>
+                                        );
+                                    }
+                                    return (
+                                        <span className="px-3 py-1 rounded-xl bg-slate-900 dark:bg-slate-800 border border-slate-700 text-white text-xs font-semibold tabular-nums">
+                                            {activeH.hourLabel}: <strong>{activeH.totalAttemptCount}</strong> {t('lệnh')} ·{' '}
+                                            <span className="text-emerald-400 font-bold">{activeH.paidCount} PAID</span> (
+                                            {formatVnd(activeH.paidVolumeAmount)})
+                                        </span>
+                                    );
+                                })()}
+                            </div>
                         </div>
 
                         <div className="overflow-x-auto">
-                            <div className="grid grid-cols-24 gap-1.5 min-w-[680px] h-40 items-end pt-4 pb-2 border-b border-slate-100">
-                                {hourlyTraffic.map((h) => {
-                                    const pct =
-                                        h.totalAttemptCount > 0
-                                            ? Math.max(8, (h.totalAttemptCount / maxHourlyAttempts) * 100)
-                                            : 3;
-                                    const isPeak =
-                                        h.totalAttemptCount > 0 &&
-                                        h.totalAttemptCount === maxHourlyAttempts;
-                                    return (
-                                        <div
-                                            key={h.hour}
-                                            className="h-full flex flex-col justify-end items-center gap-1 group"
-                                            title={`${h.hourLabel}: ${h.totalAttemptCount} lệnh tạo (${h.paidCount} PAID · ${formatVnd(h.paidVolumeAmount)})`}
-                                        >
-                                            <span className="text-xs font-bold text-slate-500 opacity-0 group-hover:opacity-100 transition">
-                                                {h.totalAttemptCount}
-                                            </span>
-                                            <div className="w-full h-full flex items-end justify-center">
-                                                <div
-                                                    className={`w-full max-w-[18px] rounded-t-md transition-all ${
-                                                        isPeak
-                                                            ? 'bg-indigo-600 shadow-xs'
-                                                            : h.paidCount > 0
-                                                            ? 'bg-emerald-500/85 hover:bg-emerald-600'
-                                                            : h.totalAttemptCount > 0
-                                                            ? 'bg-amber-400'
-                                                            : 'bg-slate-100'
-                                                    }`}
-                                                    style={{ height: `${pct}%` }}
-                                                />
-                                            </div>
-                                            <span className="text-xs font-semibold text-slate-500">
-                                                {String(h.hour).padStart(2, '0')}h
-                                            </span>
+                            <div className="min-w-[660px] flex gap-3">
+                                <div className="w-8 h-36 flex flex-col justify-between items-end text-[11px] font-mono text-slate-400 shrink-0">
+                                    <span>{maxHourlyAttempts}</span>
+                                    <span>{Math.round(maxHourlyAttempts / 2)}</span>
+                                    <span>0</span>
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <div className="relative h-36 border-b border-slate-200/90">
+                                        <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">
+                                            <div className="w-full border-t border-dashed border-slate-200/80" />
+                                            <div className="w-full border-t border-dashed border-slate-200/80" />
+                                            <div className="w-full border-t border-transparent" />
                                         </div>
-                                    );
-                                })}
+                                        <div
+                                            className="relative z-10 grid gap-1 h-full items-end px-0.5"
+                                            style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}
+                                        >
+                                            {hourlyTraffic.map((h) => {
+                                                const pct =
+                                                    h.totalAttemptCount > 0
+                                                        ? Math.max(8, (h.totalAttemptCount / maxHourlyAttempts) * 100)
+                                                        : 3;
+                                                const isPeak =
+                                                    h.totalAttemptCount > 0 &&
+                                                    h.totalAttemptCount === maxHourlyAttempts;
+                                                const isHovered = hoveredHour === h.hour;
+                                                return (
+                                                    <div
+                                                        key={h.hour}
+                                                        onMouseEnter={() => setHoveredHour(h.hour)}
+                                                        onMouseLeave={() => setHoveredHour(null)}
+                                                        className="h-full flex items-end justify-center cursor-pointer px-0.5"
+                                                    >
+                                                        <div
+                                                            className={`w-full max-w-[18px] rounded-t-md transition-all duration-200 ${
+                                                                isPeak
+                                                                    ? 'bg-indigo-600 shadow-xs'
+                                                                    : h.paidCount > 0
+                                                                    ? 'bg-emerald-500/85'
+                                                                    : h.totalAttemptCount > 0
+                                                                    ? 'bg-amber-400'
+                                                                    : 'bg-slate-200/70'
+                                                            } ${isHovered ? 'ring-2 ring-indigo-500/40 brightness-110' : ''}`}
+                                                            style={{ height: `${Math.min(100, pct)}%` }}
+                                                        />
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                    <div
+                                        className="grid gap-1 pt-2 px-0.5"
+                                        style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}
+                                    >
+                                        {hourlyTraffic.map((h) => (
+                                            <span
+                                                key={h.hour}
+                                                className={`text-center text-[11px] font-mono ${
+                                                    hoveredHour === h.hour
+                                                        ? 'font-bold text-indigo-600'
+                                                        : 'text-slate-400'
+                                                }`}
+                                            >
+                                                {h.hour % 2 === 0 ? `${String(h.hour).padStart(2, '0')}h` : ''}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -1246,10 +1409,10 @@ export default function FinancialRevenueReportView({
                     <div className="p-5 border-b border-slate-100 flex items-center justify-between">
                         <div>
                             <h2 className="text-sm font-extrabold text-slate-900">
-                                Bảng Xếp Hạng Doanh Thu & Tỷ Lệ Thanh Toán Theo Trạm SmartLocker
+                                {t('Bảng Xếp Hạng Doanh Thu & Tỷ Lệ Thanh Toán Theo Trạm SmartLocker')}
                             </h2>
                             <p className="text-xs text-slate-500 mt-0.5">
-                                So sánh đóng góp doanh thu thuần, lưu lượng đơn và tỷ lệ chuyển đổi thanh toán giữa các điểm đặt trạm.
+                                {t('So sánh đóng góp doanh thu thuần, lưu lượng đơn và tỷ lệ chuyển đổi thanh toán giữa các điểm đặt trạm.')}
                             </p>
                         </div>
                     </div>
@@ -1259,21 +1422,21 @@ export default function FinancialRevenueReportView({
                             <thead>
                                 <tr className="bg-slate-50/90 text-slate-500 font-bold uppercase text-xs tracking-wider border-b border-slate-200/80">
                                     <th className="py-3 px-4">#</th>
-                                    <th className="py-3 px-4">Trạm SmartLocker</th>
-                                    <th className="py-3 px-3 text-right">Đơn đặt</th>
-                                    <th className="py-3 px-3 text-right">GD PAID / Tổng</th>
-                                    <th className="py-3 px-3 text-right">Doanh thu Gộp</th>
-                                    <th className="py-3 px-3 text-right">Hoàn tiền</th>
-                                    <th className="py-3 px-4 text-right">Doanh thu Thuần</th>
-                                    <th className="py-3 px-4">Tỷ trọng Đóng góp</th>
-                                    <th className="py-3 px-4 text-right">Tỷ lệ TT</th>
+                                    <th className="py-3 px-4">{t('Trạm SmartLocker')}</th>
+                                    <th className="py-3 px-3 text-right">{t('Đơn đặt')}</th>
+                                    <th className="py-3 px-3 text-right">{t('GD PAID / Tổng')}</th>
+                                    <th className="py-3 px-3 text-right">{t('Doanh thu Gộp')}</th>
+                                    <th className="py-3 px-3 text-right">{t('Hoàn tiền')}</th>
+                                    <th className="py-3 px-4 text-right">{t('Doanh thu Thuần')}</th>
+                                    <th className="py-3 px-4">{t('Tỷ trọng Đóng góp')}</th>
+                                    <th className="py-3 px-4 text-right">{t('Tỷ lệ TT')}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
                                 {stationReportList.length === 0 ? (
                                     <tr>
                                         <td colSpan={9} className="py-8 text-center text-slate-500">
-                                            Chưa có dữ liệu trạm trong kỳ báo cáo.
+                                            {t('Chưa có dữ liệu trạm trong kỳ báo cáo.')}
                                         </td>
                                     </tr>
                                 ) : (
@@ -1343,10 +1506,10 @@ export default function FinancialRevenueReportView({
                     <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-4">
                         <div>
                             <h3 className="text-sm font-extrabold text-slate-900">
-                                Cơ Cấu Doanh Thu Gộp Theo Kích Cỡ Ngăn Tủ (S / M / L)
+                                {t('Cơ Cấu Doanh Thu Gộp Theo Kích Cỡ Ngăn Tủ (S / M / L)')}
                             </h3>
                             <p className="text-xs text-slate-500 mt-0.5">
-                                Đánh giá hiệu quả khai thác thương mại của từng phân khúc kích thước ô tủ vật lý.
+                                {t('Đánh giá hiệu quả khai thác thương mại của từng phân khúc kích thước ô tủ vật lý.')}
                             </p>
                         </div>
 
@@ -1371,8 +1534,8 @@ export default function FinancialRevenueReportView({
                                         />
                                     </div>
                                     <div className="flex items-center justify-between text-xs text-slate-500">
-                                        <span>Số giao dịch PAID: {sz.paidTransactions} lệnh</span>
-                                        <span>Đơn giá bình quân: {formatVnd(sz.averageTicket)}</span>
+                                        <span>{t('Số giao dịch PAID: {count} lệnh', { count: sz.paidTransactions })}</span>
+                                        <span>{t('Đơn giá bình quân: {amount}', { amount: formatVnd(sz.averageTicket) })}</span>
                                     </div>
                                 </div>
                             ))}
@@ -1383,10 +1546,10 @@ export default function FinancialRevenueReportView({
                     <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-4">
                         <div>
                             <h3 className="text-sm font-extrabold text-slate-900">
-                                Bóc Tách Dòng Tiền Theo Nghiệp Vụ Thanh Toán
+                                {t('Bóc Tách Dòng Tiền Theo Nghiệp Vụ Thanh Toán')}
                             </h3>
                             <p className="text-xs text-slate-500 mt-0.5">
-                                Phân tách tỷ trọng thu cước thuê mới, phí gia hạn thêm giờ, phí phạt quá hạn và chi hoàn tiền.
+                                {t('Phân tách tỷ trọng thu cước thuê mới, phí gia hạn thêm giờ, phí phạt quá hạn và chi hoàn tiền.')}
                             </p>
                         </div>
 
@@ -1406,7 +1569,7 @@ export default function FinancialRevenueReportView({
                                             </span>
                                             <p className="text-xs font-bold text-slate-800">{kb.kindLabel}</p>
                                             <p className="text-xs text-slate-500">
-                                                 Khối lượng: <strong>{kb.transactionCount}</strong> giao dịch hoàn tất
+                                                {t('Khối lượng:')} <strong>{kb.transactionCount}</strong> {t('giao dịch hoàn tất')}
                                             </p>
                                         </div>
                                         <div className="text-right">
@@ -1422,7 +1585,7 @@ export default function FinancialRevenueReportView({
                                             </p>
                                             {kb.kind !== 'REFUND' && (
                                                 <span className="text-xs font-bold text-emerald-700">
-                                                    {kb.sharePercent.toFixed(1)}% DT Gộp
+                                                    {t('{pct}% DT Gộp', { pct: kb.sharePercent.toFixed(1) })}
                                                 </span>
                                             )}
                                         </div>
@@ -1442,10 +1605,12 @@ export default function FinancialRevenueReportView({
                     <div className="p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                         <div>
                             <h2 className="text-sm font-extrabold text-slate-900">
-                                Sổ Chi Tiết Giao Dịch Tài Chính Trong Kỳ ({filteredLedgerItems.length} dòng)
+                                {t('Sổ Chi Tiết Giao Dịch Tài Chính Trong Kỳ ({count} dòng)', {
+                                    count: filteredLedgerItems.length,
+                                })}
                             </h2>
                             <p className="text-xs text-slate-500 mt-0.5">
-                                Đối chiếu trực tiếp từng chứng từ <code className="font-mono">OrderCode</code>, mã tham chiếu ngân hàng Napas247 và tác động ròng vào quỹ doanh thu.
+                                {t('Đối chiếu trực tiếp từng chứng từ')} <code className="font-mono">OrderCode</code>{t(', mã tham chiếu ngân hàng Napas247 và tác động ròng vào quỹ doanh thu.')}
                             </p>
                         </div>
 
@@ -1456,7 +1621,7 @@ export default function FinancialRevenueReportView({
                                     type="text"
                                     value={ledgerSearch}
                                     onChange={(e) => setLedgerSearch(e.target.value)}
-                                    placeholder="Tìm OrderCode, Booking, tên KH, mã FT..."
+                                    placeholder={t('Tìm OrderCode, Booking, tên KH, mã FT...')}
                                     className="pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs w-64 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
                                 />
                             </div>
@@ -1466,11 +1631,11 @@ export default function FinancialRevenueReportView({
                                 onChange={(e) => setLedgerStatusFilter(e.target.value)}
                                 className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-white"
                             >
-                                <option value="ALL">Mọi trạng thái ({report?.ledgerItems.length ?? 0})</option>
-                                <option value="PAID">Đã thanh toán (PAID)</option>
-                                <option value="REFUNDED">Đã hoàn tiền (REFUNDED)</option>
-                                <option value="PENDING">Đang chờ quét (PENDING)</option>
-                                <option value="EXPIRED">Hết hạn / Hủy (EXPIRED)</option>
+                                <option value="ALL">{t('Mọi trạng thái ({count})', { count: report?.ledgerItems.length ?? 0 })}</option>
+                                <option value="PAID">{t('Đã thanh toán (PAID)')}</option>
+                                <option value="REFUNDED">{t('Đã hoàn tiền (REFUNDED)')}</option>
+                                <option value="PENDING">{t('Đang chờ quét (PENDING)')}</option>
+                                <option value="EXPIRED">{t('Hết hạn / Hủy (EXPIRED)')}</option>
                             </select>
                         </div>
                     </div>
@@ -1479,21 +1644,21 @@ export default function FinancialRevenueReportView({
                         <table className="w-full text-left border-collapse text-xs">
                             <thead className="sticky top-0 bg-slate-50 z-10 shadow-2xs">
                                 <tr className="text-slate-500 font-bold uppercase text-xs tracking-wider border-b border-slate-200">
-                                    <th className="py-3 px-4">OrderCode / Ngân hàng</th>
-                                    <th className="py-3 px-3">Mã Đặt Tủ & Trạm</th>
-                                    <th className="py-3 px-3">Khách hàng</th>
-                                    <th className="py-3 px-3">Nghiệp vụ</th>
-                                    <th className="py-3 px-3">Trạng thái</th>
-                                    <th className="py-3 px-3">Thời gian Tạo / Tất toán</th>
-                                    <th className="py-3 px-4 text-right">Giá trị GD</th>
-                                    <th className="py-3 px-4 text-right">Tác động Thuần</th>
+                                    <th className="py-3 px-4">{t('OrderCode / Ngân hàng')}</th>
+                                    <th className="py-3 px-3">{t('Mã Đặt Tủ & Trạm')}</th>
+                                    <th className="py-3 px-3">{t('Khách hàng')}</th>
+                                    <th className="py-3 px-3">{t('Nghiệp vụ')}</th>
+                                    <th className="py-3 px-3">{t('Trạng thái')}</th>
+                                    <th className="py-3 px-3">{t('Thời gian Tạo / Tất toán')}</th>
+                                    <th className="py-3 px-4 text-right">{t('Giá trị GD')}</th>
+                                    <th className="py-3 px-4 text-right">{t('Tác động Thuần')}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
                                 {filteredLedgerItems.length === 0 ? (
                                     <tr>
                                         <td colSpan={8} className="py-10 text-center text-slate-500">
-                                            Không tìm thấy giao dịch nào khớp điều kiện lọc trong kỳ này.
+                                            {t('Không tìm thấy giao dịch nào khớp điều kiện lọc trong kỳ này.')}
                                         </td>
                                     </tr>
                                 ) : (
@@ -1507,13 +1672,13 @@ export default function FinancialRevenueReportView({
                                                         #{row.orderCode}
                                                     </p>
                                                     <p className="text-xs text-slate-500 font-mono">
-                                                        {row.gateway} · {row.gatewayTxnId || 'Chưa có mã FT'}
+                                                        {row.gateway} · {row.gatewayTxnId || t('Chưa có mã FT')}
                                                     </p>
                                                 </td>
                                                 <td className="py-3 px-3">
                                                     <p className="font-bold text-indigo-700">{row.bookingCode}</p>
                                                     <p className="text-xs text-slate-500">
-                                                        {row.stationName} · Tủ {row.lockerSize}
+                                                        {row.stationName} · {t('Tủ {size}', { size: row.lockerSize })}
                                                     </p>
                                                 </td>
                                                 <td className="py-3 px-3">
@@ -1528,21 +1693,21 @@ export default function FinancialRevenueReportView({
                                                     <span
                                                         className={`inline-block px-2 py-0.5 rounded text-xs font-bold border ${kindMeta.cls}`}
                                                     >
-                                                        {kindMeta.label}
+                                                        {t(kindMeta.label)}
                                                     </span>
                                                 </td>
                                                 <td className="py-3 px-3">
                                                     <span
                                                         className={`inline-block px-2 py-0.5 rounded-full text-xs font-bold border ${statusMeta.cls}`}
                                                     >
-                                                        {statusMeta.label}
+                                                        {t(statusMeta.label)}
                                                     </span>
                                                 </td>
                                                 <td className="py-3 px-3 text-xs text-slate-600">
-                                                    <p>Tạo: {formatDateTimeVi(row.createdAt)}</p>
+                                                    <p>{t('Tạo: {time}', { time: formatDateTimeVi(row.createdAt) })}</p>
                                                     {row.settledAt && (
                                                         <p className="text-emerald-700 font-semibold">
-                                                            Tất toán: {formatDateTimeVi(row.settledAt)}
+                                                            {t('Tất toán: {time}', { time: formatDateTimeVi(row.settledAt) })}
                                                         </p>
                                                     )}
                                                 </td>
@@ -1586,28 +1751,28 @@ export default function FinancialRevenueReportView({
                             <div className="space-y-2">
                                 <div className="flex items-center justify-between">
                                     <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold uppercase">
-                                        KHUYÊN DÙNG CHO KẾ TOÁN TRƯỞNG
+                                        {t('KHUYÊN DÙNG CHO KẾ TOÁN TRƯỞNG')}
                                     </span>
                                     <FileSpreadsheet className="w-6 h-6 text-emerald-600" />
                                 </div>
                                 <h3 className="text-base font-extrabold text-slate-900">
-                                    1. Sổ Báo Cáo Kế Toán Excel Đa Sheet (.xls)
+                                    {t('1. Sổ Báo Cáo Kế Toán Excel Đa Sheet (.xls)')}
                                 </h3>
                                 <p className="text-xs text-slate-600 leading-relaxed">
-                                    Tệp SpreadsheetML chuẩn Microsoft Excel gồm <strong>4 trang tính (Worksheets)</strong> tự động căn chỉnh định dạng tiền tệ VND:
+                                    {t('Tệp SpreadsheetML chuẩn Microsoft Excel gồm')} <strong>{t('4 trang tính (Worksheets)')}</strong> {t('tự động căn chỉnh định dạng tiền tệ VND:')}
                                 </p>
                                 <ul className="text-xs text-slate-600 space-y-1 pl-4 list-disc">
                                     <li>
-                                        <code>1_TongHop_TaiChinh</code>: Tổng hợp Doanh thu Gộp, Hoàn tiền, Trợ giá Voucher, Doanh thu Thuần & Phễu giao dịch.
+                                        <code>1_TongHop_TaiChinh</code>: {t('Tổng hợp Doanh thu Gộp, Hoàn tiền, Trợ giá Voucher, Doanh thu Thuần & Phễu giao dịch.')}
                                     </li>
                                     <li>
-                                        <code>2_ChuoiThoiGian</code>: Bảng kê doanh thu & lưu lượng theo từng Ngày / Tuần / Tháng.
+                                        <code>2_ChuoiThoiGian</code>: {t('Bảng kê doanh thu & lưu lượng theo từng Ngày / Tuần / Tháng.')}
                                     </li>
                                     <li>
-                                        <code>3_DoanhThu_TheoTram</code>: Hiệu quả khai thác & tỷ trọng doanh thu từng Trạm tủ.
+                                        <code>3_DoanhThu_TheoTram</code>: {t('Hiệu quả khai thác & tỷ trọng doanh thu từng Trạm tủ.')}
                                     </li>
                                     <li>
-                                        <code>4_SoChiTiet_GiaoDich</code>: Toàn bộ bút toán giao dịch kèm mã tham chiếu ngân hàng PayOS.
+                                        <code>4_SoChiTiet_GiaoDich</code>: {t('Toàn bộ bút toán giao dịch kèm mã tham chiếu ngân hàng PayOS.')}
                                     </li>
                                 </ul>
                             </div>
@@ -1621,8 +1786,8 @@ export default function FinancialRevenueReportView({
                                 <Download className="w-4 h-4" />
                                 <span>
                                     {exportingFormat === 'excel'
-                                        ? 'Đang kết xuất sổ Excel 4 Sheet...'
-                                        : 'Tải Xuống Báo Cáo Excel Đa Sheet (.xls)'}
+                                        ? t('Đang kết xuất sổ Excel 4 Sheet...')
+                                        : t('Tải Xuống Báo Cáo Excel Đa Sheet (.xls)')}
                                 </span>
                             </button>
                         </div>
@@ -1632,15 +1797,15 @@ export default function FinancialRevenueReportView({
                             <div className="space-y-2">
                                 <div className="flex items-center justify-between">
                                     <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-extrabold uppercase">
-                                        CHUẨN NHẬP LIỆU MISA / ERP
+                                        {t('CHUẨN NHẬP LIỆU MISA / ERP')}
                                     </span>
                                     <FileText className="w-6 h-6 text-blue-600" />
                                 </div>
                                 <h3 className="text-base font-extrabold text-slate-900">
-                                    2. Sổ Cái Giao Dịch Chuẩn CSV UTF-8 BOM (.csv)
+                                    {t('2. Sổ Cái Giao Dịch Chuẩn CSV UTF-8 BOM (.csv)')}
                                 </h3>
                                 <p className="text-xs text-slate-600 leading-relaxed">
-                                    Đính kèm mã <strong>UTF-8 Byte-Order Mark</strong> giúp mở trực tiếp trên Excel Windows/macOS không bị lỗi dấu tiếng Việt. Phù hợp để import hàng loạt vào phần mềm kế toán doanh nghiệp hoặc đối chiếu sao kê ngân hàng.
+                                    {t('Đính kèm mã')} <strong>UTF-8 Byte-Order Mark</strong> {t('giúp mở trực tiếp trên Excel Windows/macOS không bị lỗi dấu tiếng Việt. Phù hợp để import hàng loạt vào phần mềm kế toán doanh nghiệp hoặc đối chiếu sao kê ngân hàng.')}
                                 </p>
                             </div>
 
@@ -1653,8 +1818,8 @@ export default function FinancialRevenueReportView({
                                 <Download className="w-4 h-4" />
                                 <span>
                                     {exportingFormat === 'csv'
-                                        ? 'Đang tạo tệp CSV...'
-                                        : 'Tải Xuống Sổ Giao Dịch CSV (.csv)'}
+                                        ? t('Đang tạo tệp CSV...')
+                                        : t('Tải Xuống Sổ Giao Dịch CSV (.csv)')}
                                 </span>
                             </button>
                         </div>
@@ -1664,15 +1829,15 @@ export default function FinancialRevenueReportView({
                             <div className="space-y-2">
                                 <div className="flex items-center justify-between">
                                     <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold uppercase">
-                                        CHỨNG TỪ KÝ DUYỆT LƯU TRỮ
+                                        {t('CHỨNG TỪ KÝ DUYỆT LƯU TRỮ')}
                                     </span>
                                     <Printer className="w-6 h-6 text-indigo-600" />
                                 </div>
                                 <h3 className="text-base font-extrabold text-slate-900">
-                                    3. Biểu Mẫu Báo Cáo Tài Chính A4 / Lưu PDF
+                                    {t('3. Biểu Mẫu Báo Cáo Tài Chính A4 / Lưu PDF')}
                                 </h3>
                                 <p className="text-xs text-slate-600 leading-relaxed">
-                                    Tự động dàn trang khổ giấy A4 tiêu chuẩn kèm Quốc hiệu/Tiêu đề đơn vị, bảng tổng hợp KPI tài chính, bảng xếp hạng doanh thu trạm và khung chữ ký xác nhận 3 cấp (Người lập biểu · Kế toán đối soát · Quản trị viên phê duyệt).
+                                    {t('Tự động dàn trang khổ giấy A4 tiêu chuẩn kèm Quốc hiệu/Tiêu đề đơn vị, bảng tổng hợp KPI tài chính, bảng xếp hạng doanh thu trạm và khung chữ ký xác nhận 3 cấp (Người lập biểu · Kế toán đối soát · Quản trị viên phê duyệt).')}
                                 </p>
                             </div>
 
@@ -1682,7 +1847,7 @@ export default function FinancialRevenueReportView({
                                 className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition cursor-pointer"
                             >
                                 <Printer className="w-4 h-4" />
-                                <span>Mở Cửa Sổ In Chứng Từ A4 / Lưu PDF</span>
+                                <span>{t('Mở Cửa Sổ In Chứng Từ A4 / Lưu PDF')}</span>
                             </button>
                         </div>
 
@@ -1691,15 +1856,15 @@ export default function FinancialRevenueReportView({
                             <div className="space-y-2">
                                 <div className="flex items-center justify-between">
                                     <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 text-xs font-extrabold uppercase">
-                                        TÍCH HỢP DATA WAREHOUSE / AUDIT
+                                        {t('TÍCH HỢP DATA WAREHOUSE / AUDIT')}
                                     </span>
                                     <FileJson className="w-6 h-6 text-slate-700" />
                                 </div>
                                 <h3 className="text-base font-extrabold text-slate-900">
-                                    4. Bản Chụp Dữ Liệu Cấu Trúc JSON (.json)
+                                    {t('4. Bản Chụp Dữ Liệu Cấu Trúc JSON (.json)')}
                                 </h3>
                                 <p className="text-xs text-slate-600 leading-relaxed">
-                                    Xuất toàn bộ cây dữ liệu phân tích tài chính, chuỗi thời gian, lưu lượng 24h và sổ chi tiết giao dịch dưới chuẩn JSON để lưu trữ kiểm toán độc lập hoặc nạp vào PowerBI / Looker Studio.
+                                    {t('Xuất toàn bộ cây dữ liệu phân tích tài chính, chuỗi thời gian, lưu lượng 24h và sổ chi tiết giao dịch dưới chuẩn JSON để lưu trữ kiểm toán độc lập hoặc nạp vào PowerBI / Looker Studio.')}
                                 </p>
                             </div>
 
@@ -1712,22 +1877,22 @@ export default function FinancialRevenueReportView({
                                 <Download className="w-4 h-4" />
                                 <span>
                                     {exportingFormat === 'json'
-                                        ? 'Đang đóng gói JSON...'
-                                        : 'Tải Xuống Dữ Liệu Chuẩn JSON (.json)'}
+                                        ? t('Đang đóng gói JSON...')
+                                        : t('Tải Xuống Dữ Liệu Chuẩn JSON (.json)')}
                                 </span>
                             </button>
                         </div>
                     </div>
 
                     {/* Related Financial Workflows Bar */}
-                    <div className="bg-slate-900 text-white rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="bg-slate-900 dark:bg-slate-900/95 border border-slate-800 dark:border-slate-700/80 text-white rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div>
                             <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-300">
-                                Liên thông Nghiệp vụ Kiểm soát Tài chính Nội bộ
+                                {t('Liên thông Nghiệp vụ Kiểm soát Tài chính Nội bộ')}
                             </p>
                             <p className="text-xs text-slate-300 mt-1">
-                                Mọi thao tác kết xuất báo cáo doanh thu đều được tự động ghi nhận mã hành động{' '}
-                                <code className="text-emerald-300 font-mono">EXPORT_FINANCIAL_REPORT</code> vào Nhật ký An ninh bất biến.
+                                {t('Mọi thao tác kết xuất báo cáo doanh thu đều được tự động ghi nhận mã hành động')}{' '}
+                                <code className="text-emerald-300 font-mono">EXPORT_FINANCIAL_REPORT</code> {t('vào Nhật ký An ninh bất biến.')}
                             </p>
                         </div>
 
@@ -1738,7 +1903,7 @@ export default function FinancialRevenueReportView({
                                     onClick={onNavigateReconciliation}
                                     className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
                                 >
-                                    <span>Đối soát PayOS</span>
+                                    <span>{t('Đối soát PayOS')}</span>
                                     <ArrowUpRight className="w-3.5 h-3.5" />
                                 </button>
                             )}
@@ -1748,7 +1913,7 @@ export default function FinancialRevenueReportView({
                                     onClick={onNavigateManualRefunds}
                                     className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
                                 >
-                                    <span>Duyệt hoàn tiền ngoại lệ</span>
+                                    <span>{t('Duyệt hoàn tiền ngoại lệ')}</span>
                                     <ArrowUpRight className="w-3.5 h-3.5" />
                                 </button>
                             )}
@@ -1758,7 +1923,7 @@ export default function FinancialRevenueReportView({
                                     onClick={onNavigateAudit}
                                     className="px-3.5 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
                                 >
-                                    <span>Xem vết Audit xuất báo cáo</span>
+                                    <span>{t('Xem vết Audit xuất báo cáo')}</span>
                                     <ArrowUpRight className="w-3.5 h-3.5" />
                                 </button>
                             )}
@@ -1770,18 +1935,18 @@ export default function FinancialRevenueReportView({
             {/* Official Print-only Signature Block */}
             <div className="hidden print:grid grid-cols-3 gap-6 pt-8 mt-6 border-t border-slate-300 text-center text-xs">
                 <div>
-                    <p className="font-bold text-slate-900 uppercase">Người lập biểu</p>
-                    <p className="text-xs text-slate-500 italic">(Ký, ghi rõ họ tên)</p>
+                    <p className="font-bold text-slate-900 uppercase">{t('Người lập biểu')}</p>
+                    <p className="text-xs text-slate-500 italic">{t('(Ký, ghi rõ họ tên)')}</p>
                     <div className="h-20" />
                 </div>
                 <div>
-                    <p className="font-bold text-slate-900 uppercase">Kế toán đối soát</p>
-                    <p className="text-xs text-slate-500 italic">(Ký, kiểm tra sao kê PayOS)</p>
+                    <p className="font-bold text-slate-900 uppercase">{t('Kế toán đối soát')}</p>
+                    <p className="text-xs text-slate-500 italic">{t('(Ký, kiểm tra sao kê PayOS)')}</p>
                     <div className="h-20" />
                 </div>
                 <div>
-                    <p className="font-bold text-slate-900 uppercase">Quản trị viên phê duyệt</p>
-                    <p className="text-xs text-slate-500 italic">(Ký, đóng dấu xác nhận)</p>
+                    <p className="font-bold text-slate-900 uppercase">{t('Quản trị viên phê duyệt')}</p>
+                    <p className="text-xs text-slate-500 italic">{t('(Ký, đóng dấu xác nhận)')}</p>
                     <div className="h-20" />
                 </div>
             </div>

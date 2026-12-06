@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNetworkStats } from '../../utils/useNetworkStats';
 import { MapPin, Clock, Package, Search, Zap, Shield, Wifi, RotateCw, ChevronDown, QrCode, MapPinned } from 'lucide-react';
 import { getStations } from '../../api/stationService';
-import { useT } from '../../i18n';
+import { useLanguage, useT } from '../../i18n';
 
 /** Sự kiện để các khối khác (bảng giá) chọn sẵn cỡ tủ trong widget này. */
 export const SELECT_SIZE_EVENT = 'smartlocker:select-size';
@@ -11,11 +11,27 @@ export const SELECT_SIZE_EVENT = 'smartlocker:select-size';
  * Hero Component - Phần Hero chính của trang với Booking Widget
  * Được thiết kế lại với spacing và visual hierarchy cân bằng hơn
  */
+const DURATION_OPTIONS = [2, 4, 5, 8, 12, 24] as const;
+
+function computeLiveTimeWindow(durationHours: number, lang: 'VI' | 'EN') {
+  const start = new Date();
+  const rem = start.getMinutes() % 15;
+  start.setMinutes(start.getMinutes() + (rem === 0 ? 15 : 15 - rem), 0, 0);
+  const end = new Date(start.getTime() + durationHours * 3600 * 1000);
+  const fmt = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const isNextDay = end.getDate() !== start.getDate() || end.getMonth() !== start.getMonth();
+  const prefix = lang === 'EN' ? 'Today' : 'Hôm nay';
+  const nextDaySuffix = isNextDay ? ' (+1d)' : '';
+  return `${prefix}, ${fmt(start)} - ${fmt(end)}${nextDaySuffix}`;
+}
+
 const Hero = () => {
     const t = useT();
-  const { lockers } = useNetworkStats();
+    const { lang } = useLanguage();
+  const { lockers, stations: totalActiveStations } = useNetworkStats();
   const [selectedSize, setSelectedSize] = useState('M');
   const [selectedStation, setSelectedStation] = useState('');
+  const [durationHours, setDurationHours] = useState<number>(5);
   const [stationOptions, setStationOptions] = useState<{ id: string; name: string }[]>([]);
 
   // Danh sách trạm thật từ hệ thống (không còn tên trạm viết cứng).
@@ -47,7 +63,7 @@ const Hero = () => {
     { 
       code: 'M', 
       name: 'Size M', 
-      desc: 'Vali 20" cabin',
+      desc: t('Vali 20" cabin'),
       selected: selectedSize === 'M',
       onClick: () => setSelectedSize('M'),
       popular: true
@@ -68,10 +84,23 @@ const Hero = () => {
     { icon: RotateCw, text: t('Hoàn tiền linh hoạt'), color: 'text-on-secondary-container', bg: 'bg-secondary-container' },
   ];
 
+  const timeWindowLabel = useMemo(
+    () => computeLiveTimeWindow(durationHours, lang),
+    [durationHours, lang],
+  );
+
+  const showcaseStationName = useMemo(() => {
+    const chosen = stationOptions.find((s) => s.id === selectedStation);
+    return chosen?.name || stationOptions[0]?.name || t('Mạng lưới SmartLocker');
+  }, [stationOptions, selectedStation, t]);
+
   const handleSearch = () => {
-    // Mở bản đồ trạm; nếu đã chọn trạm thì bản đồ bay tới trạm đó.
-    const target = selectedStation ? `/find-station?stationId=${encodeURIComponent(selectedStation)}` : '/find-station';
-    window.location.assign(target);
+    // Mở bản đồ trạm với các tham số người dùng đã chọn.
+    const params = new URLSearchParams();
+    if (selectedStation) params.set('stationId', selectedStation);
+    if (selectedSize) params.set('size', selectedSize);
+    params.set('hours', String(durationHours));
+    window.location.assign(`/find-station?${params.toString()}`);
   };
 
   return (
@@ -98,13 +127,13 @@ const Hero = () => {
             </p>
 
             {/* Value Props Pill Row */}
-            <div className="grid grid-cols-2 gap-2 max-w-xl mx-auto sm:gap-3 lg:max-w-none lg:flex lg:flex-nowrap lg:items-center lg:justify-center">
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 max-w-2xl mx-auto lg:max-w-none lg:flex-nowrap">
               {valueProps.map((prop, index) => (
                 <span
                   key={index}
                   className="inline-flex items-center justify-center gap-2 px-3 sm:px-3.5 py-2 rounded-full bg-white border border-outline-variant/40 text-on-surface text-xs sm:text-sm font-semibold shadow-elevation-1 hover-lift whitespace-nowrap"
                 >
-                  <span className={`w-5 h-5 rounded-md ${prop.bg} flex items-center justify-center`}>
+                  <span className={`w-5 h-5 rounded-md ${prop.bg} flex items-center justify-center shrink-0`}>
                     <prop.icon className={`w-3 h-3 ${prop.color}`} />
                   </span>
                   {prop.text}
@@ -147,17 +176,33 @@ const Hero = () => {
                 </div>
               </div>
 
-              {/* Input 2: Time Range Selector */}
+              {/* Input 2: Time Range Selector (live clock + selectable duration) */}
               <div className="md:col-span-3 flex flex-col gap-1.5">
-                <span className="text-xs font-bold text-on-surface uppercase tracking-wider flex items-center gap-1.5">
+                <label htmlFor="hero-duration" className="text-xs font-bold text-on-surface uppercase tracking-wider flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-primary" />
                   {t('Thời gian gửi')}
-                </span>
-                <div className="h-12 bg-surface-container-low/40 border border-outline-variant/60 rounded-xl px-3.5 flex items-center justify-between text-on-surface text-sm font-semibold">
-                  <div className="flex items-center gap-2 truncate">
-                    <span className="truncate">{t('Hôm nay, 14:00 - 19:00')}</span>
-                  </div>
-                  <span className="px-2 py-0.5 text-xs font-bold bg-primary-container/10 text-primary rounded-md shrink-0">5h</span>
+                </label>
+                <div className="relative h-12 bg-surface-container-low/40 border border-outline-variant/60 rounded-xl px-3.5 flex items-center justify-between text-on-surface text-sm font-semibold hover:border-primary/40 transition-all">
+                  <span className="truncate pr-2 pointer-events-none">{timeWindowLabel}</span>
+                  <span className="flex items-center gap-1 shrink-0 pointer-events-none">
+                    <span className="px-2 py-0.5 text-xs font-bold bg-primary-container/10 text-primary rounded-md">
+                      {durationHours}h
+                    </span>
+                    <ChevronDown className="w-4 h-4 text-secondary" />
+                  </span>
+                  <select
+                    id="hero-duration"
+                    aria-label={t('Chọn thời lượng gửi tủ')}
+                    value={durationHours}
+                    onChange={(e) => setDurationHours(Number(e.target.value))}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  >
+                    {DURATION_OPTIONS.map((hrs) => (
+                      <option key={hrs} value={hrs}>
+                        {hrs} {t('giờ')} ({computeLiveTimeWindow(hrs, lang)})
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
@@ -243,13 +288,13 @@ const Hero = () => {
 
           {/* Hero Visual Showcase */}
           <div className="mt-10 max-w-6xl mx-auto">
-            <div className="relative rounded-2xl overflow-hidden bg-white border border-outline-variant/40 shadow-elevation-3">
+            <div className="relative rounded-2xl overflow-hidden bg-slate-900 border border-outline-variant/40 dark:border-blue-400/20 shadow-elevation-3 dark:shadow-2xl">
               <div className="relative h-[280px] sm:h-[320px] md:h-[350px]">
                 {/* Hero Image Placeholder với thiết kế đẹp */}
-                <div className="absolute inset-0 bg-primary-container">
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-600 via-blue-600 to-indigo-700 dark:from-blue-600 dark:via-blue-700 dark:to-indigo-900">
                   {/* Decorative circles */}
                   <div className="absolute top-10 left-10 w-40 h-40 rounded-full bg-white/10 blur-2xl"></div>
-                  <div className="absolute bottom-10 right-10 w-60 h-60 rounded-full bg-white/5 blur-3xl"></div>
+                  <div className="absolute bottom-10 right-10 w-60 h-60 rounded-full bg-indigo-300/15 blur-3xl"></div>
                   <div className="absolute inset-0 dot-pattern opacity-20"></div>
                   
                   {/* Content overlay */}
@@ -268,22 +313,26 @@ const Hero = () => {
 
                 {/* Sleek Overlay Badges */}
                 <div className="absolute top-4 left-4 sm:top-6 sm:left-6 flex flex-col gap-2">
-                  <div className="backdrop-blur-md bg-inverse-surface/85 text-inverse-on-surface px-4 py-2.5 rounded-xl border border-white/10 shadow-elevation-3 flex items-center gap-3">
+                  <div className="backdrop-blur-md bg-slate-950/80 dark:bg-slate-950/85 text-white px-4 py-2.5 rounded-xl border border-white/15 shadow-elevation-3 flex items-center gap-3">
                     <span className="relative flex items-center justify-center">
                       <span className="w-3 h-3 rounded-full bg-emerald-400"></span>
                       <span className="absolute w-3 h-3 rounded-full bg-emerald-400 animate-ping motion-reduce:animate-none opacity-75"></span>
                     </span>
                     <div>
-                      <div className="text-xs font-bold uppercase tracking-wider text-tertiary-fixed">{t('Trạm #042')}</div>
-                      <div className="text-xs text-surface-variant">{t('Metro Ga Bến Thành • Kiosk iPad Pro V4')}</div>
+                      <div className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                        {totalActiveStations != null ? t('{n} trạm hoạt động', { n: totalActiveStations }) : t('Đang kết nối trạm')}
+                      </div>
+                      <div className="text-xs text-slate-200 truncate max-w-[260px] sm:max-w-xs">
+                        {showcaseStationName}
+                      </div>
                     </div>
                   </div>
                 </div>
 
                 {/* Stats Badge */}
                 <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 hidden sm:flex items-center gap-3">
-                  <div className="backdrop-blur-md bg-white/95 text-on-surface px-5 py-3 rounded-xl border border-white/40 shadow-elevation-3 flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-tertiary-fixed text-tertiary flex items-center justify-center">
+                  <div className="backdrop-blur-md bg-white/95 dark:bg-slate-900/90 text-on-surface px-5 py-3 rounded-xl border border-white/40 dark:border-white/15 shadow-elevation-3 flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                       <Zap className="w-6 h-6" />
                     </div>
                     <div>

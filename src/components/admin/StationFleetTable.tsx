@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { Layers, Download, CheckCircle2, Search, RotateCcw, ArrowUpDown } from 'lucide-react';
 import type { StationOccupancyItemDto } from '../../api/adminDashboardService';
 import Pagination, { usePagination } from './Pagination';
+import { useLanguage, useT } from '../../i18n';
 
 interface StationFleetTableProps {
     stations: StationOccupancyItemDto[];
@@ -25,6 +26,8 @@ function computeRate(st: StationOccupancyItemDto): number {
 }
 
 export default function StationFleetTable({ stations, isLoading, onInspect }: StationFleetTableProps) {
+    const t = useT();
+    const { lang } = useLanguage();
     const [searchQuery, setSearchQuery] = useState('');
     const [levelFilter, setLevelFilter] = useState<OccupancyLevelFilter>('ALL');
     const [sortBy, setSortBy] = useState<StationSortKey>('DEFAULT');
@@ -52,10 +55,10 @@ export default function StationFleetTable({ stations, isLoading, onInspect }: St
             return [...filtered].sort((a, b) => computeRate(a) - computeRate(b));
         }
         if (sortBy === 'NAME_ASC') {
-            return [...filtered].sort((a, b) => (a.stationName || '').localeCompare(b.stationName || '', 'vi'));
+            return [...filtered].sort((a, b) => (a.stationName || '').localeCompare(b.stationName || '', lang === 'EN' ? 'en' : 'vi'));
         }
         return filtered;
-    }, [stations, searchQuery, levelFilter, sortBy]);
+    }, [stations, searchQuery, levelFilter, sortBy, lang]);
 
     const hasActiveFilter = searchQuery.trim() !== '' || levelFilter !== 'ALL' || sortBy !== 'DEFAULT';
     const resetFilters = () => {
@@ -74,15 +77,15 @@ export default function StationFleetTable({ stations, isLoading, onInspect }: St
                         <span className="p-1.5 rounded-lg bg-blue-50 text-blue-600 border border-blue-200/60">
                             <Layers className="w-4 h-4" />
                         </span>
-                        <h2 className="text-sm font-bold text-slate-900 tracking-tight">Tình trạng trạm</h2>
+                        <h2 className="text-sm font-bold text-slate-900 tracking-tight">{t('Tình trạng trạm')}</h2>
                         <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-xs border border-slate-200">
                             {hasActiveFilter
-                                ? `${filteredStations.length} / ${stations.length} Trạm`
-                                : `${stations.length} Trạm ghi nhận`}
+                                ? `${filteredStations.length} / ${stations.length} ${t('Trạm')}`
+                                : t('{count} Trạm ghi nhận', { count: stations.length })}
                         </span>
                     </div>
                     <p className="text-xs text-slate-500 mt-1">
-                        Chi tiết tình trạng vận hành, tải ô tủ và kết nối vi điều khiển của từng trạm SmartLocker.
+                        {t('Chi tiết tình trạng vận hành, tải ô tủ và kết nối vi điều khiển của từng trạm SmartLocker.')}
                     </p>
                 </div>
 
@@ -105,7 +108,7 @@ export default function StationFleetTable({ stations, isLoading, onInspect }: St
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition cursor-pointer"
                     >
                         <Download className="w-3.5 h-3.5" />
-                        <span>Xuất CSV</span>
+                        <span>{t('Xuất CSV')}</span>
                     </button>
                 </div>
             </div>
@@ -118,8 +121,8 @@ export default function StationFleetTable({ stations, isLoading, onInspect }: St
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Tìm theo tên trạm hoặc mã trạm..."
-                        aria-label="Tìm kiếm trạm tủ"
+                        placeholder={t('Tìm theo tên trạm hoặc mã trạm...')}
+                        aria-label={t('Tìm kiếm trạm tủ')}
                         className="w-full pl-8.5 pr-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     />
                 </div>
@@ -146,11 +149,11 @@ export default function StationFleetTable({ stations, isLoading, onInspect }: St
                                             ? 'bg-blue-600 text-white'
                                             : opt.key === 'LOW'
                                             ? 'bg-emerald-600 text-white'
-                                            : 'bg-slate-800 text-white'
+                                            : 'bg-primary-container text-white'
                                         : 'text-slate-600 hover:bg-slate-100'
                                 }`}
                             >
-                                {opt.label}
+                                {t(opt.label)}
                             </button>
                         ))}
                     </div>
@@ -158,15 +161,15 @@ export default function StationFleetTable({ stations, isLoading, onInspect }: St
                     <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-600">
                         <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         <select
-                            aria-label="Sắp xếp danh sách trạm"
+                            aria-label={t('Sắp xếp danh sách trạm')}
                             value={sortBy}
                             onChange={(e) => setSortBy(e.target.value as StationSortKey)}
                             className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer"
                         >
-                            <option value="DEFAULT">Sắp xếp: Mặc định</option>
-                            <option value="RATE_DESC">Lấp đầy cao → thấp</option>
-                            <option value="RATE_ASC">Lấp đầy thấp → cao</option>
-                            <option value="NAME_ASC">Tên trạm A → Z</option>
+                            <option value="DEFAULT">{t('Sắp xếp: Mặc định')}</option>
+                            <option value="RATE_DESC">{t('Lấp đầy cao → thấp')}</option>
+                            <option value="RATE_ASC">{t('Lấp đầy thấp → cao')}</option>
+                            <option value="NAME_ASC">{t('Tên trạm A → Z')}</option>
                         </select>
                     </label>
 
@@ -177,7 +180,7 @@ export default function StationFleetTable({ stations, isLoading, onInspect }: St
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-600 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50/50 transition cursor-pointer"
                         >
                             <RotateCcw className="w-3 h-3" />
-                            <span>Xóa lọc</span>
+                            <span>{t('Xóa lọc')}</span>
                         </button>
                     )}
                 </div>
@@ -187,20 +190,20 @@ export default function StationFleetTable({ stations, isLoading, onInspect }: St
             {isLoading ? (
                 <div className="py-12 flex flex-col items-center justify-center space-y-2">
                     <div className="w-7 h-7 rounded-full border-2 border-blue-500/20 border-t-blue-500 animate-spin" />
-                    <p className="text-xs text-slate-500">Đang tải danh sách trạm...</p>
+                    <p className="text-xs text-slate-500">{t('Đang tải danh sách trạm...')}</p>
                 </div>
             ) : stations.length === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-500">Chưa có dữ liệu trạm ghi nhận.</div>
+                <div className="p-8 text-center text-xs text-slate-500">{t('Chưa có dữ liệu trạm ghi nhận.')}</div>
             ) : filteredStations.length === 0 ? (
                 <div className="p-8 text-center space-y-2">
-                    <p className="text-xs font-semibold text-slate-600">Không tìm thấy trạm phù hợp với bộ lọc.</p>
+                    <p className="text-xs font-semibold text-slate-600">{t('Không tìm thấy trạm phù hợp với bộ lọc.')}</p>
                     <button
                         type="button"
                         onClick={resetFilters}
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold transition cursor-pointer"
                     >
                         <RotateCcw className="w-3 h-3" />
-                        Xóa bộ lọc
+                        {t('Xóa bộ lọc')}
                     </button>
                 </div>
             ) : (
@@ -208,10 +211,10 @@ export default function StationFleetTable({ stations, isLoading, onInspect }: St
                     <table className="w-full text-left text-xs">
                         <thead>
                             <tr className="border-b border-slate-200/80 text-xs font-bold text-slate-500 uppercase tracking-wider">
-                                <th className="py-3 px-3">MÃ & TÊN TRẠM</th>
-                                <th className="py-3 px-3">BAY CAPACITY</th>
-                                <th className="py-3 px-3">MỨC LẤP ĐẦY</th>
-                                <th className="py-3 px-3 text-right"><span className="sr-only">Thao tác</span></th>
+                                <th className="py-3 px-3">{t('MÃ & TÊN TRẠM')}</th>
+                                <th className="py-3 px-3">{t('SỨC CHỨA Ô TỦ')}</th>
+                                <th className="py-3 px-3">{t('MỨC LẤP ĐẦY')}</th>
+                                <th className="py-3 px-3 text-right"><span className="sr-only">{t('Thao tác')}</span></th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -239,7 +242,7 @@ export default function StationFleetTable({ stations, isLoading, onInspect }: St
                                             <div className="space-y-1">
                                                 <div className="flex justify-between items-center text-xs">
                                                     <span className="font-semibold text-slate-800">
-                                                        {st.occupiedLockers} / {st.totalLockers} bays
+                                                        {st.occupiedLockers} / {st.totalLockers} {t('ngăn')}
                                                     </span>
                                                     <span className={`font-bold ${isHighOccupancy ? 'text-rose-600' : 'text-blue-600'}`}>
                                                         {rate}%
@@ -266,7 +269,7 @@ export default function StationFleetTable({ stations, isLoading, onInspect }: St
                                                         : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                             }`}>
                                                 <CheckCircle2 className="w-3 h-3" />
-                                                <span>{isHighOccupancy ? 'Gần đầy' : rate > 50 ? 'Khá đông' : 'Còn nhiều chỗ'}</span>
+                                                <span>{isHighOccupancy ? t('Gần đầy') : rate > 50 ? t('Khá đông') : t('Còn nhiều chỗ')}</span>
                                             </span>
                                         </td>
 
@@ -278,7 +281,7 @@ export default function StationFleetTable({ stations, isLoading, onInspect }: St
                                                     onClick={onInspect}
                                                     className="text-xs font-semibold text-blue-700 hover:text-blue-800 hover:underline cursor-pointer px-2 py-1.5 -my-1.5 rounded-md"
                                                 >
-                                                    Xem lưới tủ
+                                                    {t('Xem lưới tủ')}
                                                 </button>
                                             ) : null}
                                         </td>

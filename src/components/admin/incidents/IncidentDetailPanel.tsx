@@ -2,15 +2,10 @@
  * AD-FE-06: UC-T14 → A08, S-02, UC-S04, UC-S05 — Emergency Incident Detail Panel
  *
  * Hiển thị đầy đủ thông tin của một sự cố đã chọn:
- *   - Incident metadata
- *   - Locker & Station
- *   - Customer/Reporter
- *   - Booking
- *   - Reported reason
- *   - Trạng thái sự cố
- *   - Form "Cập Nhật Xử Lý Sự Cố (UC-S04)" (IN_PROGRESS / RESOLVED / CANCELLED + resolutionNote)
- *   - Nút "Mở khóa tủ từ xa" + confirmation dialog có nhập Audit Reason bắt buộc
- *   - Loading / Success / Error state sau khi gọi API
+ *   - Metadata gọn 2 cột (Trạm, Tủ, Loại sự cố, Người báo cáo, Mã đặt tủ)
+ *   - Mô tả hiện trạng & Ảnh bằng chứng (kèm Lightbox phóng to)
+ *   - Form "Cập Nhật Xử Lý Sự Cố (UC-S04)"
+ *   - Thao tác "Mở khóa tủ từ xa (UC-S05)" + confirmation dialog có Audit Reason
  */
 import { useState, useEffect, type ComponentType } from 'react';
 import {
@@ -37,8 +32,9 @@ import type {
 } from '../../../api/adminIncidentService';
 import adminIncidentService from '../../../api/adminIncidentService';
 import RemoteUnlockConfirmModal from './RemoteUnlockConfirmModal';
-import { parseIncidentType } from './EmergencyIncidentListView';
+import { parseIncidentType } from './incidentUtils';
 import ModalOverlay from '../../ui/ModalOverlay';
+import { useLanguage, useT } from '../../../i18n';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -78,6 +74,7 @@ function statusLabel(status: string): string {
 }
 
 function StatusBadge({ status }: { status: string }) {
+    const t = useT();
     const upper = (status || '').toUpperCase();
     const cfg: Record<string, string> = {
         OPEN: 'bg-rose-50 text-rose-700 border-rose-200',
@@ -90,10 +87,10 @@ function StatusBadge({ status }: { status: string }) {
     const cls = cfg[upper] ?? 'bg-slate-100 text-slate-600 border-slate-200';
     return (
         <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-bold uppercase tracking-wide ${cls}`}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-bold shrink-0 ${cls}`}
         >
-            <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />
-            {statusLabel(status)}
+            <span className="w-1.5 h-1.5 rounded-full bg-current opacity-75" />
+            {t(statusLabel(status))}
         </span>
     );
 }
@@ -104,17 +101,17 @@ function SeverityBadge({ severity }: { severity: string }) {
         CRITICAL: 'bg-rose-600 text-white',
         HIGH: 'bg-rose-100 text-rose-800 border border-rose-300',
         MEDIUM: 'bg-amber-100 text-amber-800 border border-amber-300',
-        LOW: 'bg-slate-100 text-slate-600 border border-slate-300',
+        LOW: 'bg-slate-200 text-slate-700 border border-slate-300',
     };
     const cls = cfg[upper] ?? 'bg-slate-100 text-slate-700';
     return (
-        <span className={`px-2 py-0.5 rounded text-xs font-extrabold uppercase tracking-wider ${cls}`}>
+        <span className={`px-2 py-0.5 rounded-md text-xs font-extrabold uppercase tracking-wider ${cls}`}>
             {severity || 'UNKNOWN'}
         </span>
     );
 }
 
-function DetailRow({
+function MetaCell({
     icon: Icon,
     label,
     value,
@@ -129,13 +126,13 @@ function DetailRow({
 }) {
     if (!value) return null;
     return (
-        <div className="flex items-start gap-3 py-2 border-b border-slate-100 last:border-0">
-            <Icon className="w-4 h-4 text-slate-500 mt-0.5 shrink-0" />
-            <div className="flex-1 min-w-0">
-                <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">{label}</p>
+        <div className="flex items-start gap-2.5 min-w-0">
+            <Icon className="w-4 h-4 text-on-surface-muted mt-0.5 shrink-0" aria-hidden="true" />
+            <div className="min-w-0">
+                <p className="text-xs text-on-surface-muted font-medium">{label}</p>
                 <p
-                    className={`text-sm font-semibold mt-0.5 truncate ${
-                        accent ? 'text-blue-700' : 'text-slate-800'
+                    className={`text-xs font-bold mt-0.5 break-words ${
+                        accent ? 'text-primary' : 'text-on-surface'
                     } ${mono ? 'font-mono' : ''}`}
                 >
                     {value}
@@ -152,6 +149,8 @@ export default function IncidentDetailPanel({
     canUnlock,
     onIncidentUpdated,
 }: IncidentDetailPanelProps) {
+    const t = useT();
+    const { lang } = useLanguage();
     const parsedInfo = parseIncidentType(incident.type, incident.description);
     const [unlock, setUnlock] = useState<UnlockResult>({ phase: 'idle' });
 
@@ -168,9 +167,7 @@ export default function IncidentDetailPanel({
     useEffect(() => {
         setUnlock({ phase: 'idle' });
         setResolutionNote(incident.resolutionNote ?? '');
-        setTargetStatus(
-            incident.status?.toUpperCase() === 'IN_PROGRESS' ? 'RESOLVED' : 'RESOLVED'
-        );
+        setTargetStatus('RESOLVED');
         setStatusFeedback(null);
     }, [incident.id, incident.resolutionNote, incident.status]);
 
@@ -198,7 +195,7 @@ export default function IncidentDetailPanel({
         setUnlock({ phase: 'submitting' });
 
         try {
-            const reason = auditReason.trim() || incident.description || 'Khách hàng không thể mở tủ';
+            const reason = auditReason.trim() || incident.description || t('Khách hàng không thể mở tủ');
             const res = await adminIncidentService.remoteUnlockByIncident(incident.id, {
                 reason,
             });
@@ -206,7 +203,7 @@ export default function IncidentDetailPanel({
             if (res.success) {
                 setUnlock({
                     phase: 'success',
-                    message: res.message ?? `Đã phát lệnh mở chốt MQTT (Lý do Audit: ${reason}).`,
+                    message: res.message ?? t('Đã phát lệnh mở chốt MQTT (Lý do Audit: {reason}).', { reason }),
                 });
 
                 if (onIncidentUpdated) {
@@ -214,14 +211,14 @@ export default function IncidentDetailPanel({
                         ...incident,
                         status: 'RESOLVED',
                         remoteUnlocked: true,
-                        resolutionNote: res.message ?? `[Mở khóa từ xa] ${reason}`,
+                        resolutionNote: res.message ?? t('[Mở khóa từ xa] {reason}', { reason }),
                         resolvedAt: new Date().toISOString(),
                     });
                 }
             } else {
                 setUnlock({
                     phase: 'error',
-                    message: res.message ?? 'Không thể thực hiện mở khóa từ xa.',
+                    message: res.message ?? t('Không thể thực hiện mở khóa từ xa.'),
                 });
             }
         } catch (err: unknown) {
@@ -230,7 +227,7 @@ export default function IncidentDetailPanel({
             };
             const msg =
                 axiosErr.response?.data?.message ??
-                'Lỗi kết nối. Vui lòng kiểm tra lại và thử lại.';
+                t('Lỗi kết nối. Vui lòng kiểm tra lại và thử lại.');
             setUnlock({ phase: 'error', message: msg });
         }
     };
@@ -265,7 +262,7 @@ export default function IncidentDetailPanel({
                               resolutionNote.trim() || incident.resolutionNote,
                           resolvedBy:
                               targetStatus === 'RESOLVED'
-                                  ? incident.resolvedBy || 'Ca trực Vận hành (Staff)'
+                                  ? incident.resolvedBy || t('Ca trực Vận hành (Staff)')
                                   : incident.resolvedBy,
                           resolvedAt:
                               targetStatus === 'RESOLVED'
@@ -277,20 +274,19 @@ export default function IncidentDetailPanel({
                 type: 'success',
                 message:
                     res.message ||
-                    `Đã cập nhật trạng thái sự cố sang ${statusLabel(targetStatus)}.`,
+                    t('Đã cập nhật trạng thái sự cố sang {status}.', { status: t(statusLabel(targetStatus)) }),
             });
             onIncidentUpdated?.(updatedIncident);
         } catch {
-            // Fallback local state update if API is offline
             const fallbackUpdated: IncidentDetailDto = {
                 ...incident,
                 status: targetStatus,
                 resolutionNote:
                     resolutionNote.trim() ||
-                    `Đã xử lý sự cố theo quy trình vận hành (${statusLabel(targetStatus)}).`,
+                    t('Đã xử lý sự cố theo quy trình vận hành ({status}).', { status: t(statusLabel(targetStatus)) }),
                 resolvedBy:
                     targetStatus === 'RESOLVED'
-                        ? incident.resolvedBy || 'Ca trực Vận hành (Staff)'
+                        ? incident.resolvedBy || t('Ca trực Vận hành (Staff)')
                         : incident.resolvedBy,
                 resolvedAt:
                     targetStatus === 'RESOLVED'
@@ -300,7 +296,7 @@ export default function IncidentDetailPanel({
 
             setStatusFeedback({
                 type: 'success',
-                message: `Đã lưu kết quả xử lý (${statusLabel(targetStatus)}) trên phiên làm việc.`,
+                message: t('Đã lưu kết quả xử lý ({status}) trên phiên làm việc.', { status: t(statusLabel(targetStatus)) }),
             });
             onIncidentUpdated?.(fallbackUpdated);
         } finally {
@@ -312,20 +308,20 @@ export default function IncidentDetailPanel({
         switch (targetStatus) {
             case 'IN_PROGRESS':
                 return {
-                    label: 'Cập nhật tiến độ: Đang xử lý',
+                    label: t('Cập nhật: Đang xử lý'),
                     Icon: Clock,
                     className: 'bg-amber-600 hover:bg-amber-700 shadow-amber-500/20 text-white',
                 };
             case 'CANCELLED':
                 return {
-                    label: 'Xác nhận hủy phiếu sự cố',
+                    label: t('Xác nhận hủy phiếu sự cố'),
                     Icon: XCircle,
                     className: 'bg-slate-700 hover:bg-slate-800 shadow-slate-500/20 text-white',
                 };
             case 'RESOLVED':
             default:
                 return {
-                    label: 'Lưu kết quả & Đóng sự cố (Đã xử lý xong)',
+                    label: t('Lưu kết quả & Đóng sự cố'),
                     Icon: CheckCircle2,
                     className: 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20 text-white',
                 };
@@ -335,12 +331,12 @@ export default function IncidentDetailPanel({
     const notePlaceholder = (() => {
         switch (targetStatus) {
             case 'IN_PROGRESS':
-                return 'Nhập tiến độ xử lý hiện tại (VD: Kỹ thuật viên đang có mặt tại trạm kiểm tra nguồn cấp, đã cô lập ô tủ)...';
+                return t('Nhập tiến độ xử lý hiện tại (VD: Kỹ thuật viên đang có mặt kiểm tra nguồn, đã cô lập ô tủ)...');
             case 'CANCELLED':
-                return 'Nhập lý do hủy phiếu (VD: Khách hàng xác nhận thao tác nhầm, ô tủ vẫn hoạt động tốt)...';
+                return t('Nhập lý do hủy phiếu (VD: Khách hàng xác nhận thao tác nhầm, ô tủ vẫn hoạt động tốt)...');
             case 'RESOLVED':
             default:
-                return 'Nhập nội dung biên bản xử lý (VD: Đã thay thế solenoid ngăn tủ, test đóng mở 5 lần bình thường)...';
+                return t('Nhập nội dung biên bản xử lý (VD: Đã thay thế solenoid ngăn tủ, test đóng mở bình thường)...');
         }
     })();
 
@@ -348,7 +344,6 @@ export default function IncidentDetailPanel({
 
     return (
         <>
-            {/* Confirmation dialog — only rendered when confirm phase */}
             {(unlock.phase === 'confirm' || unlock.phase === 'submitting') && (
                 <RemoteUnlockConfirmModal
                     incident={incident}
@@ -358,110 +353,177 @@ export default function IncidentDetailPanel({
                 />
             )}
 
-            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs flex flex-col overflow-hidden">
+            <div className="bg-surface-container-lowest rounded-2xl border border-outline-soft shadow-xs flex flex-col overflow-hidden">
                 {/* Header */}
-                <div className="px-5 py-4 bg-slate-50/60 border-b border-slate-100 flex items-start justify-between gap-3">
+                <div className="px-5 py-3.5 bg-surface-container-low/70 border-b border-outline-soft flex items-start justify-between gap-3">
                     <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                            <h2 className="text-base font-extrabold text-slate-900 tracking-tight font-mono">
+                            <h2 className="text-base font-extrabold text-on-surface tracking-tight font-mono">
                                 {incident.incidentCode}
                             </h2>
                             <SeverityBadge severity={incident.severity} />
                         </div>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                            Tạo lúc{' '}
-                            {new Date(incident.createdAt).toLocaleString('vi-VN', {
-                                day: '2-digit',
-                                month: '2-digit',
-                                year: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit',
+                        <p className="text-xs text-on-surface-muted mt-0.5 tabular-nums">
+                            {t('Tạo lúc {time}', {
+                                time: new Date(incident.createdAt).toLocaleString(lang === 'EN' ? 'en-US' : 'vi-VN', {
+                                    day: '2-digit',
+                                    month: '2-digit',
+                                    year: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                }),
                             })}
                         </p>
                     </div>
                     <StatusBadge status={incident.status} />
                 </div>
 
-                {/* Details */}
-                <div className="px-5 py-3 flex-1 overflow-y-auto space-y-0.5">
-                    <DetailRow icon={MapPin} label="Trạm" value={incident.stationName} accent />
-                    <DetailRow icon={Box} label="Tủ (Locker)" value={incident.lockerCode} mono />
-                    <DetailRow icon={User} label="Báo cáo bởi" value={incident.reportedBy} />
-                    {incident.bookingCode && (
-                        <DetailRow
-                            icon={Calendar}
-                            label="Mã đặt tủ"
-                            value={`#${incident.bookingCode}`}
-                            mono
-                        />
-                    )}
-                    <DetailRow icon={ShieldAlert} label="Loại sự cố" value={parsedInfo.displayType} />
+                {/* Body */}
+                <div className="p-5 space-y-4">
+                    {/* Metadata 2-Column Grid */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-surface-container-low/65 dark:bg-slate-900/45 border border-outline-soft">
+                        <MetaCell icon={MapPin} label={t('Trạm')} value={incident.stationName} accent />
+                        <MetaCell icon={Box} label={t('Ô tủ (Locker)')} value={incident.lockerCode} mono />
+                        <MetaCell icon={ShieldAlert} label={t('Loại sự cố')} value={parsedInfo.displayType} mono />
+                        <MetaCell icon={User} label={t('Báo cáo bởi')} value={incident.reportedBy} />
+                        {incident.bookingCode && (
+                            <MetaCell
+                                icon={Calendar}
+                                label={t('Mã đặt tủ')}
+                                value={`#${incident.bookingCode}`}
+                                mono
+                            />
+                        )}
+                    </div>
 
-                    {incident.description && (
-                        <div className="py-3 border-b border-slate-100">
-                            <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider mb-1.5">
-                                Mô tả sự cố
+                    {/* Description */}
+                    {parsedInfo.cleanDescription && (
+                        <div className="space-y-1.5">
+                            <p className="text-xs text-on-surface-muted font-bold uppercase tracking-wider">
+                                {t('Mô tả hiện trạng')}
                             </p>
-                            <p className="text-xs text-slate-700 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <p className="text-xs text-on-surface-variant leading-relaxed whitespace-pre-line bg-surface-container-low/65 dark:bg-slate-900/45 p-3 rounded-xl border border-outline-soft">
                                 {parsedInfo.cleanDescription}
                             </p>
                         </div>
                     )}
 
-                                        {/* Evidence Image */}
+                    {/* Evidence Image */}
                     {incident.evidenceImageUrl && (
-                        <div className="py-3 border-b border-slate-100">
-                            <div className="flex items-center justify-between mb-2">
-                                <span className="text-xs text-slate-500 font-semibold uppercase tracking-wider flex items-center gap-1.5">
-                                    <Camera className="w-3.5 h-3.5 text-blue-600" />
-                                    Ảnh bằng chứng hiện trường
+                        <div className="space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs text-on-surface-muted font-bold uppercase tracking-wider flex items-center gap-1.5">
+                                    <Camera className="w-3.5 h-3.5 text-primary" />
+                                    {t('Ảnh bằng chứng hiện trường')}
                                 </span>
                                 <button
                                     type="button"
                                     onClick={() => setShowImageLightbox(true)}
-                                    className="text-xs text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1 cursor-pointer"
+                                    className="text-xs text-primary hover:underline font-semibold flex items-center gap-1 cursor-pointer"
                                 >
                                     <Maximize2 className="w-3 h-3" />
-                                    Phóng to ảnh
+                                    {t('Phóng to ảnh')}
                                 </button>
                             </div>
                             <div
                                 onClick={() => setShowImageLightbox(true)}
-                                className="relative rounded-xl overflow-hidden border border-slate-200/90 bg-slate-50 flex items-center justify-center max-h-52 cursor-pointer group"
+                                className="relative rounded-xl overflow-hidden border border-outline-soft bg-surface-container-low/65 flex items-center justify-center max-h-40 cursor-pointer group"
                             >
-                                <img loading="lazy" decoding="async"
+                                <img
+                                    loading="lazy"
+                                    decoding="async"
                                     src={incident.evidenceImageUrl}
-                                    alt={`Bằng chứng ${incident.incidentCode}`}
-                                    className="w-full h-auto max-h-52 object-contain transition group-hover:scale-[1.02]"
+                                    alt={t('Bằng chứng {code}', { code: incident.incidentCode })}
+                                    className="w-full h-auto max-h-40 object-contain transition group-hover:scale-[1.02]"
                                 />
-                                <div className="absolute inset-0 bg-slate-900/30 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-xs font-semibold gap-1.5 backdrop-blur-[1px]">
+                                <div className="absolute inset-0 bg-slate-900/35 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-xs font-semibold gap-1.5 backdrop-blur-[1px]">
                                     <Eye className="w-4 h-4" />
-                                    <span>Bấm để xem ảnh đầy đủ</span>
+                                    <span>{t('Bấm để xem ảnh đầy đủ')}</span>
                                 </div>
                             </div>
                         </div>
                     )}
-                    {/* Resolution info (if already resolved) */}
-                    {incidentResolved && incident.resolutionNote && (
-                        <div className="py-3">
-                            <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider mb-1.5">
-                                Ghi chú xử lý
-                            </p>
-                            <p className="text-xs text-slate-700 leading-relaxed bg-emerald-50 p-3 rounded-xl border border-emerald-200/80">
-                                {incident.resolutionNote}
-                            </p>
+
+                    {/* Remote Unlock Status Feedback Banners */}
+                    {unlock.phase === 'success' && (
+                        <div
+                            role="status"
+                            className="flex items-start gap-2.5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-xs text-emerald-800"
+                        >
+                            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" aria-hidden="true" />
+                            <div>
+                                <p className="font-bold">{t('Lệnh mở khóa đã được gửi thành công.')}</p>
+                                {unlock.message && (
+                                    <p className="mt-0.5 text-emerald-700">{unlock.message}</p>
+                                )}
+                                <p className="mt-1 text-emerald-700">
+                                    {t('Trạng thái sự cố đã cập nhật sang')} <strong>RESOLVED</strong>.
+                                </p>
+                            </div>
                         </div>
                     )}
 
-                    {incident.resolvedBy && (
-                        <div className="flex items-center gap-2 py-2 text-xs text-slate-500 border-t border-slate-100">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                            <span>
-                                Xử lý bởi <strong className="text-slate-700">{incident.resolvedBy}</strong>
-                                {incident.resolvedAt && (
-                                    <> lúc {new Date(incident.resolvedAt).toLocaleString('vi-VN')}</>
-                                )}
-                            </span>
+                    {unlock.phase === 'pending' && (
+                        <div
+                            role="status"
+                            className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 text-xs text-amber-800"
+                        >
+                            <Clock className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" aria-hidden="true" />
+                            <div>
+                                <p className="font-bold">{t('Lệnh đang chờ thiết bị phản hồi (Pending).')}</p>
+                                {unlock.message && <p className="mt-0.5">{unlock.message}</p>}
+                            </div>
+                        </div>
+                    )}
+
+                    {unlock.phase === 'error' && (
+                        <div
+                            role="alert"
+                            className="flex items-start gap-2.5 p-3.5 rounded-xl bg-rose-50 border border-rose-200/80 text-xs text-rose-800"
+                        >
+                            <XCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" aria-hidden="true" />
+                            <div className="flex-1">
+                                <p className="font-bold">{t('Lệnh mở khóa thất bại.')}</p>
+                                {unlock.message && <p className="mt-0.5">{unlock.message}</p>}
+                                <button
+                                    type="button"
+                                    onClick={handleRetry}
+                                    className="mt-2 inline-flex items-center gap-1 text-rose-700 hover:text-rose-900 font-semibold transition cursor-pointer"
+                                >
+                                    <RefreshCw className="w-3 h-3" aria-hidden="true" />
+                                    {t('Thử lại')}
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Unified Resolved Summary Block (không lặp 2 banner xanh) */}
+                    {incidentResolved && unlock.phase !== 'success' && (
+                        <div className="rounded-xl bg-emerald-50 border border-emerald-200/80 p-3.5 space-y-2 text-xs">
+                            <div className="flex items-center gap-2 text-emerald-800 font-bold">
+                                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                                <span>
+                                    {t('Sự cố này đã được')}{' '}
+                                    {incident.remoteUnlocked
+                                        ? t('mở khóa từ xa')
+                                        : upperStatus === 'CANCELLED'
+                                        ? t('hủy phiếu')
+                                        : t('xử lý hoàn tất')}
+                                </span>
+                            </div>
+                            {incident.resolutionNote && (
+                                <p className="text-on-surface-variant leading-relaxed bg-surface-container-lowest/80 dark:bg-slate-900/50 p-2.5 rounded-lg border border-emerald-200/60">
+                                    {incident.resolutionNote}
+                                </p>
+                            )}
+                            {incident.resolvedBy && (
+                                <p className="text-on-surface-muted">
+                                    {t('Xử lý bởi')} <strong className="text-on-surface">{incident.resolvedBy}</strong>
+                                    {incident.resolvedAt && (
+                                        <> {t('lúc {time}', { time: new Date(incident.resolvedAt).toLocaleString(lang === 'EN' ? 'en-US' : 'vi-VN') })}</>
+                                    )}
+                                </p>
+                            )}
                         </div>
                     )}
 
@@ -469,38 +531,38 @@ export default function IncidentDetailPanel({
                     {canUnlock && !incidentResolved && (
                         <form
                             onSubmit={handleSaveResolution}
-                            className="mt-3 pt-3 border-t border-slate-100 space-y-3"
+                            className="pt-3 border-t border-outline-soft space-y-3"
                         >
-                            <div className="flex items-center justify-between">
-                                <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                                    <ClipboardCheck className="w-4 h-4 text-blue-600" />
-                                    <span>Cập Nhật Xử Lý Sự Cố</span>
+                            <div className="flex items-center justify-between gap-2">
+                                <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider flex items-center gap-1.5">
+                                    <ClipboardCheck className="w-4 h-4 text-primary" />
+                                    <span>{t('Cập nhật xử lý sự cố')}</span>
                                 </h3>
-                                <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                                    Staff / Admin
+                                <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">
+                                    {t('Nhân viên / Quản trị')}
                                 </span>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-2">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                 {(
                                     [
-                                        { value: 'IN_PROGRESS', label: 'Đang xử lý' },
-                                        { value: 'RESOLVED', label: 'Đã xử lý xong' },
-                                        { value: 'CANCELLED', label: 'Hủy phiếu' },
+                                        { value: 'IN_PROGRESS', label: t('Đang xử lý') },
+                                        { value: 'RESOLVED', label: t('Đã xử lý') },
+                                        { value: 'CANCELLED', label: t('Hủy phiếu') },
                                     ] as { value: ResolutionTargetStatus; label: string }[]
                                 ).map((opt) => (
                                     <button
                                         key={opt.value}
                                         type="button"
                                         onClick={() => setTargetStatus(opt.value)}
-                                        className={`py-2 px-2.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                                        className={`py-2 px-3 rounded-xl border text-xs font-bold whitespace-nowrap transition cursor-pointer ${
                                             targetStatus === opt.value
                                                 ? opt.value === 'RESOLVED'
-                                                    ? 'bg-emerald-50 border-emerald-400 text-emerald-800 ring-2 ring-emerald-500/20'
+                                                    ? 'bg-emerald-50 border-emerald-400 text-emerald-800 dark:bg-emerald-500/20 dark:border-emerald-400 dark:text-emerald-200 ring-2 ring-emerald-500/20'
                                                     : opt.value === 'IN_PROGRESS'
-                                                    ? 'bg-amber-50 border-amber-400 text-amber-800 ring-2 ring-amber-500/20'
-                                                    : 'bg-slate-100 border-slate-400 text-slate-800 ring-2 ring-slate-500/20'
-                                                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                                                    ? 'bg-amber-50 border-amber-400 text-amber-800 dark:bg-amber-500/20 dark:border-amber-400 dark:text-amber-200 ring-2 ring-amber-500/20'
+                                                    : 'bg-slate-200 border-slate-400 text-slate-800 dark:bg-slate-700 dark:border-slate-500 dark:text-white ring-2 ring-slate-500/20'
+                                                : 'bg-surface-container-lowest border-outline-soft text-on-surface-variant hover:bg-surface-container-low'
                                         }`}
                                     >
                                         {opt.label}
@@ -511,9 +573,9 @@ export default function IncidentDetailPanel({
                             <div>
                                 <label
                                     htmlFor="incident-resolution-note"
-                                    className="block text-xs font-bold text-slate-700 mb-1"
+                                    className="block text-xs font-bold text-on-surface-variant mb-1"
                                 >
-                                    Biên bản / Ghi chú kết quả xử lý (Resolution Note)
+                                    {t('Biên bản / Ghi chú xử lý')}
                                 </label>
                                 <textarea
                                     id="incident-resolution-note"
@@ -521,7 +583,7 @@ export default function IncidentDetailPanel({
                                     value={resolutionNote}
                                     onChange={(e) => setResolutionNote(e.target.value)}
                                     placeholder={notePlaceholder}
-                                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500"
+                                    className="w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-low/65 dark:bg-slate-900/60 focus:bg-surface-container-lowest text-xs text-on-surface placeholder:text-on-surface-muted focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500"
                                 />
                             </div>
 
@@ -552,111 +614,48 @@ export default function IncidentDetailPanel({
                             </button>
                         </form>
                     )}
-                </div>
-
-                {/* Action Zone (UC-S05 Remote Unlock) */}
-                <div className="px-5 pb-5 pt-4 border-t border-slate-100 space-y-3">
-                    {/* Result banners */}
-                    {unlock.phase === 'success' && (
-                        <div
-                            role="status"
-                            className="flex items-start gap-2.5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-xs text-emerald-800"
-                        >
-                            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" aria-hidden="true" />
-                            <div>
-                                <p className="font-bold">Lệnh mở khóa đã được gửi thành công.</p>
-                                {unlock.message && (
-                                    <p className="mt-0.5 text-emerald-700">{unlock.message}</p>
-                                )}
-                                <p className="mt-1 text-emerald-600">
-                                    Trạng thái sự cố đã cập nhật sang <strong>RESOLVED</strong>.
-                                </p>
-                            </div>
-                        </div>
-                    )}
-
-                    {unlock.phase === 'pending' && (
-                        <div
-                            role="status"
-                            className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 text-xs text-amber-800"
-                        >
-                            <Clock className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" aria-hidden="true" />
-                            <div>
-                                <p className="font-bold">Lệnh đang chờ thiết bị phản hồi (Pending).</p>
-                                {unlock.message && <p className="mt-0.5">{unlock.message}</p>}
-                            </div>
-                        </div>
-                    )}
-
-                    {unlock.phase === 'error' && (
-                        <div
-                            role="alert"
-                            className="flex items-start gap-2.5 p-3.5 rounded-xl bg-rose-50 border border-rose-200/80 text-xs text-rose-800"
-                        >
-                            <XCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" aria-hidden="true" />
-                            <div className="flex-1">
-                                <p className="font-bold">Lệnh mở khóa thất bại.</p>
-                                {unlock.message && <p className="mt-0.5">{unlock.message}</p>}
-                                <button
-                                    type="button"
-                                    onClick={handleRetry}
-                                    className="mt-2 flex items-center gap-1 text-rose-700 hover:text-rose-900 font-semibold transition cursor-pointer"
-                                >
-                                    <RefreshCw className="w-3 h-3" aria-hidden="true" />
-                                    Thử lại
-                                </button>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Already resolved info */}
-                    {incidentResolved && unlock.phase !== 'success' && (
-                        <div className="flex items-center gap-2 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-xs text-emerald-800">
-                            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" aria-hidden="true" />
-                            <p>
-                                Sự cố này đã được{' '}
-                                <strong>{incident.remoteUnlocked ? 'mở khóa từ xa' : 'xử lý'}</strong> trước đó.
-                            </p>
-                        </div>
-                    )}
 
                     {/* Permission notice for non-authorized users */}
                     {!canUnlock && !incidentResolved && (
-                        <div className="flex items-center gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500">
-                            <AlertTriangle className="w-4 h-4 shrink-0 text-slate-500" aria-hidden="true" />
-                            <p>Bạn không có quyền thực hiện mở khóa tủ từ xa.</p>
+                        <div className="flex items-center gap-2 p-3 rounded-xl bg-surface-container-low border border-outline-soft text-xs text-on-surface-muted">
+                            <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            <p>{t('Bạn không có quyền thực hiện mở khóa tủ từ xa.')}</p>
                         </div>
                     )}
 
-                    {/* Primary action button */}
+                    {/* Primary action button: Remote Unlock (UC-S05) */}
                     {canUnlock && !incidentResolved && (
-                        <button
-                            type="button"
-                            onClick={handleRequestUnlock}
-                            disabled={!canTriggerUnlock}
-                            aria-label={`Mở khóa tủ từ xa cho sự cố ${incident.incidentCode}`}
-                            className={`w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-bold text-white shadow-md transition
-                                ${
+                        <div className="pt-3 border-t border-outline-soft space-y-2">
+                            <p className="text-xs font-semibold text-on-surface-muted">
+                                {t('Mở khóa khẩn cấp phần cứng (phát lệnh MQTT & ghi nhật ký kiểm toán):')}
+                            </p>
+                            <button
+                                type="button"
+                                onClick={handleRequestUnlock}
+                                disabled={!canTriggerUnlock}
+                                aria-label={t('Mở khóa tủ từ xa cho sự cố {code}', { code: incident.incidentCode })}
+                                className={`w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold text-white shadow-sm transition ${
                                     canTriggerUnlock
-                                        ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-500/25 cursor-pointer'
-                                        : 'bg-slate-300 text-slate-500 cursor-not-allowed shadow-none'
+                                        ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-500/20 cursor-pointer'
+                                        : 'bg-slate-400 dark:bg-slate-700 text-white/70 cursor-not-allowed shadow-none'
                                 }`}
-                        >
-                            {unlock.phase === 'submitting' ? (
-                                <>
-                                    <span
-                                        className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"
-                                        aria-hidden="true"
-                                    />
-                                    Đang gửi lệnh...
-                                </>
-                            ) : (
-                                <>
-                                    <UnlockKeyhole className="w-4 h-4" aria-hidden="true" />
-                                    Mở khóa tủ từ xa
-                                </>
-                            )}
-                        </button>
+                            >
+                                {unlock.phase === 'submitting' ? (
+                                    <>
+                                        <span
+                                            className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"
+                                            aria-hidden="true"
+                                        />
+                                        <span>{t('Đang gửi lệnh...')}</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <UnlockKeyhole className="w-4 h-4" aria-hidden="true" />
+                                        <span>{t('Mở khóa tủ từ xa')}</span>
+                                    </>
+                                )}
+                            </button>
+                        </div>
                     )}
                 </div>
             </div>
@@ -665,26 +664,28 @@ export default function IncidentDetailPanel({
             {showImageLightbox && incident.evidenceImageUrl && (
                 <ModalOverlay onClose={() => setShowImageLightbox(false)} closeOnBackdrop scrim="dark">
                     <div
-                        className="relative max-w-4xl max-h-[90vh] bg-white rounded-2xl overflow-hidden shadow-2xl p-2 w-full"
+                        className="relative max-w-4xl max-h-[90vh] bg-surface-container-lowest border border-outline-soft rounded-2xl overflow-hidden shadow-2xl p-2 w-full"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div className="flex items-center justify-between p-3 border-b border-slate-100">
-                            <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                                <Camera className="w-4 h-4 text-blue-600" />
-                                Bằng chứng sự cố: #{incident.incidentCode}
+                        <div className="flex items-center justify-between p-3 border-b border-outline-soft">
+                            <span className="text-xs font-bold text-on-surface flex items-center gap-1.5">
+                                <Camera className="w-4 h-4 text-primary" />
+                                {t('Bằng chứng sự cố: #{code}', { code: incident.incidentCode })}
                             </span>
                             <button
                                 type="button"
                                 onClick={() => setShowImageLightbox(false)}
-                                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+                                className="p-1.5 rounded-lg text-on-surface-muted hover:text-on-surface hover:bg-surface-container-low transition cursor-pointer"
                             >
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
-                        <div className="p-2 flex items-center justify-center overflow-auto max-h-[78vh] bg-slate-900/5 rounded-xl">
-                            <img loading="lazy" decoding="async"
+                        <div className="p-2 flex items-center justify-center overflow-auto max-h-[78vh] bg-surface-container-low rounded-xl">
+                            <img
+                                loading="lazy"
+                                decoding="async"
                                 src={incident.evidenceImageUrl}
-                                alt={`Bằng chứng ${incident.incidentCode}`}
+                                alt={t('Bằng chứng {code}', { code: incident.incidentCode })}
                                 className="max-h-[75vh] w-auto rounded-lg object-contain"
                             />
                         </div>

@@ -45,6 +45,7 @@ import {
 } from './AbandonedPropertyHelpers';
 import ModalOverlay from '../../ui/ModalOverlay';
 import Pagination, { usePagination } from '../Pagination';
+import { useT } from '../../../i18n';
 
 interface AbandonedPropertyViewProps {
     userRole: string;
@@ -60,6 +61,7 @@ interface AbandonedPropertyViewProps {
 type TabType = 'ALL' | 'PENDING_APPROVAL' | 'APPROVED' | 'RESOLVED';
 
 export default function AbandonedPropertyView({ userRole, currentUser }: AbandonedPropertyViewProps) {
+    const t = useT();
     const isAdmin = (userRole || '').toLowerCase() === 'admin';
     const isStaff = (userRole || '').toLowerCase() === 'staff';
 
@@ -289,11 +291,11 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
     const handleApprove = async () => {
         if (!activeRecord) return;
         if (!isAdmin) {
-            setApprovalErrorMsg('Chỉ tài khoản Quản trị viên (Admin) mới có thẩm quyền phê duyệt kép (Four-Eyes).');
+            setApprovalErrorMsg(t('Chỉ tài khoản Quản trị viên (Admin) mới có thẩm quyền phê duyệt kép (Four-Eyes).'));
             return;
         }
         if (!isChecklistComplete) {
-            setApprovalErrorMsg('Vui lòng kiểm tra và xác nhận đủ 4 tiêu chí thẩm tra an toàn trước khi duyệt.');
+            setApprovalErrorMsg(t('Vui lòng kiểm tra và xác nhận đủ 4 tiêu chí thẩm tra an toàn trước khi duyệt.'));
             return;
         }
 
@@ -301,17 +303,23 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
         setApprovalErrorMsg(null);
         setApprovalSuccessMsg(null);
 
-        const currentAdminName = currentUser?.fullName || 'Quản trị viên hệ thống';
+        const currentAdminName = currentUser?.fullName || t('Quản trị viên hệ thống');
 
         try {
             const res = await abandonedPropertyService.approveRecord(activeRecord.id, {
                 action: disposalDirection,
-                approvalNotes: `Đã thẩm tra 4/4 tiêu chí an toàn quá hạn 72h bởi ${currentAdminName}. Kích hoạt lệnh mở chốt ô ${activeRecord.lockerCode}.`,
+                approvalNotes: t('Đã thẩm tra 4/4 tiêu chí an toàn quá hạn 72h bởi {name}. Kích hoạt lệnh mở chốt ô {code}.', {
+                    name: currentAdminName,
+                    code: activeRecord.lockerCode,
+                }),
             });
 
             if (res.success) {
                 setApprovalSuccessMsg(
-                    `Đã phê duyệt thành công biên bản ${activeRecord.recordCode}! Lệnh mở khóa Solenoid ô ${activeRecord.lockerCode} đã được kích hoạt qua MQTT.`
+                    t('Đã phê duyệt thành công biên bản {recordCode}! Lệnh mở khóa Solenoid ô {lockerCode} đã được kích hoạt qua MQTT.', {
+                        recordCode: activeRecord.recordCode,
+                        lockerCode: activeRecord.lockerCode,
+                    })
                 );
                 setRecords((prev) =>
                     prev.map((r) =>
@@ -327,11 +335,11 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                     )
                 );
             } else {
-                setApprovalErrorMsg(res.message ?? 'Phê duyệt thất bại.');
+                setApprovalErrorMsg(res.message ? t(res.message) : t('Phê duyệt thất bại.'));
             }
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string } } };
-            setApprovalErrorMsg(axiosErr.response?.data?.message ?? 'Lỗi khi gửi yêu cầu phê duyệt.');
+            setApprovalErrorMsg(axiosErr.response?.data?.message ? t(axiosErr.response.data.message) : t('Lỗi khi gửi yêu cầu phê duyệt.'));
         } finally {
             setIsSubmittingApproval(false);
         }
@@ -361,11 +369,14 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                     )
                 );
                 setApprovalErrorMsg(
-                    `Đã từ chối biên bản ${activeRecord.recordCode}. Lý do: "${reasonText}". Hồ sơ đã chuyển về cho KTV hiện trường kiểm tra & chụp lại.`
+                    t('Đã từ chối biên bản {recordCode}. Lý do: "{reason}". Hồ sơ đã chuyển về cho KTV hiện trường kiểm tra & chụp lại.', {
+                        recordCode: activeRecord.recordCode,
+                        reason: reasonText,
+                    })
                 );
                 void fetchRecords(false);
             } else {
-                setApprovalErrorMsg(res.message ?? 'Không thể từ chối biên bản.');
+                setApprovalErrorMsg(res.message ? t(res.message) : t('Không thể từ chối biên bản.'));
             }
         } catch {
             setRecords((prev) =>
@@ -380,7 +391,9 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                 )
             );
             setApprovalErrorMsg(
-                `Đã từ chối biên bản. Lý do: "${reasonText}". Hồ sơ đã chuyển về cho KTV hiện trường kiểm tra lại.`
+                t('Đã từ chối biên bản. Lý do: "{reason}". Hồ sơ đã chuyển về cho KTV hiện trường kiểm tra lại.', {
+                    reason: reasonText,
+                })
             );
         } finally {
             setIsSubmittingReject(false);
@@ -398,7 +411,9 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
         setHandoverProofUrl('');
         setHandoverCollectDebt(true);
         setHandoverNotes(
-            `Đã đối chiếu thông tin cá nhân và tài sản kiểm kê biên bản ${activeRecord.recordCode}.`
+            t('Đã đối chiếu thông tin cá nhân và tài sản kiểm kê biên bản {code}.', {
+                code: activeRecord.recordCode,
+            })
         );
         setShowHandoverModal(true);
     };
@@ -408,7 +423,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
         const file = e.target.files?.[0];
         if (!file) return;
         if (file.size > 5 * 1024 * 1024) {
-            alert('Dung lượng tệp không được vượt quá 5MB');
+            alert(t('Dung lượng tệp không được vượt quá 5MB'));
             return;
         }
         const reader = new FileReader();
@@ -425,7 +440,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
     const handleConfirmHandover = async () => {
         if (!activeRecord) return;
         if (!handoverReceiverName.trim() || !handoverReceiverIdNumber.trim()) {
-            setApprovalErrorMsg('Vui lòng nhập đầy đủ Họ tên và Số CCCD/Passport của người nhận đồ.');
+            setApprovalErrorMsg(t('Vui lòng nhập đầy đủ Họ tên và Số CCCD/Passport của người nhận đồ.'));
             return;
         }
 
@@ -460,14 +475,22 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                     )
                 );
                 setApprovalSuccessMsg(
-                    `[BÀN GIAO HOÀN TẤT] Đã bàn giao lại tài sản biên bản ${activeRecord.recordCode} cho ${handoverReceiverName.trim()} (CCCD: ${handoverReceiverIdNumber.trim()})${
-                        handoverCollectDebt ? ' và đã thu nợ cước quá hạn thành công!' : '!'
-                    }`
+                    handoverCollectDebt
+                        ? t('[BÀN GIAO HOÀN TẤT] Đã bàn giao lại tài sản biên bản {code} cho {name} (CCCD: {idNumber}) và đã thu nợ cước quá hạn thành công!', {
+                              code: activeRecord.recordCode,
+                              name: handoverReceiverName.trim(),
+                              idNumber: handoverReceiverIdNumber.trim(),
+                          })
+                        : t('[BÀN GIAO HOÀN TẤT] Đã bàn giao lại tài sản biên bản {code} cho {name} (CCCD: {idNumber})!', {
+                              code: activeRecord.recordCode,
+                              name: handoverReceiverName.trim(),
+                              idNumber: handoverReceiverIdNumber.trim(),
+                          })
                 );
                 setShowHandoverModal(false);
                 void fetchRecords(false);
             } else {
-                setApprovalErrorMsg(res.message ?? 'Không thể hoàn tất thủ tục bàn giao.');
+                setApprovalErrorMsg(res.message ? t(res.message) : t('Không thể hoàn tất thủ tục bàn giao.'));
             }
         } catch {
             setRecords((prev) =>
@@ -484,9 +507,17 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                 )
             );
             setApprovalSuccessMsg(
-                `[BÀN GIAO HOÀN TẤT] Đã bàn giao lại tài sản biên bản ${activeRecord.recordCode} cho ${handoverReceiverName.trim()} (CCCD: ${handoverReceiverIdNumber.trim()})${
-                    handoverCollectDebt ? ' và đã thu nợ cước quá hạn thành công!' : '!'
-                }`
+                handoverCollectDebt
+                    ? t('[BÀN GIAO HOÀN TẤT] Đã bàn giao lại tài sản biên bản {code} cho {name} (CCCD: {idNumber}) và đã thu nợ cước quá hạn thành công!', {
+                          code: activeRecord.recordCode,
+                          name: handoverReceiverName.trim(),
+                          idNumber: handoverReceiverIdNumber.trim(),
+                      })
+                    : t('[BÀN GIAO HOÀN TẤT] Đã bàn giao lại tài sản biên bản {code} cho {name} (CCCD: {idNumber})!', {
+                          code: activeRecord.recordCode,
+                          name: handoverReceiverName.trim(),
+                          idNumber: handoverReceiverIdNumber.trim(),
+                      })
             );
             setShowHandoverModal(false);
         } finally {
@@ -523,11 +554,14 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                     )
                 );
                 setApprovalSuccessMsg(
-                    `[THANH LÝ HOÀN TẤT] Đã xuất kho / thanh lý biên bản ${activeRecord.recordCode} và giải phóng ô tủ ${activeRecord.lockerCode} về trạng thái AVAILABLE!`
+                    t('[THANH LÝ HOÀN TẤT] Đã xuất kho / thanh lý biên bản {recordCode} và giải phóng ô tủ {lockerCode} về trạng thái AVAILABLE!', {
+                        recordCode: activeRecord.recordCode,
+                        lockerCode: activeRecord.lockerCode,
+                    })
                 );
                 void fetchRecords(false);
             } else {
-                setApprovalErrorMsg(res.message ?? 'Không thể hoàn tất thanh lý tài sản.');
+                setApprovalErrorMsg(res.message ? t(res.message) : t('Không thể hoàn tất thanh lý tài sản.'));
             }
         } catch {
             setRecords((prev) =>
@@ -543,7 +577,10 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                 )
             );
             setApprovalSuccessMsg(
-                `[THANH LÝ HOÀN TẤT] Đã xuất kho / thanh lý biên bản ${activeRecord.recordCode} và giải phóng ô tủ ${activeRecord.lockerCode} về trạng thái AVAILABLE!`
+                t('[THANH LÝ HOÀN TẤT] Đã xuất kho / thanh lý biên bản {recordCode} và giải phóng ô tủ {lockerCode} về trạng thái AVAILABLE!', {
+                    recordCode: activeRecord.recordCode,
+                    lockerCode: activeRecord.lockerCode,
+                })
             );
         } finally {
             setIsSubmittingResolve(false);
@@ -555,19 +592,19 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
             {/* 1. TOP BREADCRUMB & SECURITY TAGS */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-1 border-b border-slate-200/70 text-xs text-slate-500">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="hover:text-slate-800">Quản trị</span>
+                    <span className="hover:text-slate-800">{t('Quản trị')}</span>
                     <span>/</span>
-                    <span className="hover:text-slate-800">Vận hành trạm</span>
+                    <span className="hover:text-slate-800">{t('Vận hành trạm')}</span>
                     <span>/</span>
                     <span className="font-bold text-slate-900">
-                        Xử lý hành lý quá hạn 72h
+                        {t('Xử lý hành lý quá hạn 72h')}
                     </span>
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap text-xs font-semibold">
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
                         <Shield className="w-3 h-3 text-indigo-600" />
-                        Nguyên Tắc 4 Mắt (Dual-Control)
+                        {t('Nguyên Tắc 4 Mắt (Dual-Control)')}
                     </span>
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
                         <Lock className="w-3 h-3 text-slate-500" />
@@ -589,11 +626,10 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                     </span>
                     <div>
                         <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-                            Xử Lý Hành Lý Quá Hạn 72h &amp; Kiểm Kê An Toàn (Nguyên Tắc 4 Mắt)
+                            {t('Xử Lý Hành Lý Quá Hạn 72h & Kiểm Kê An Toàn (Nguyên Tắc 4 Mắt)')}
                         </h1>
                         <p className="text-xs text-slate-500 mt-0.5 max-w-3xl leading-relaxed">
-                            Quy trình lập biên bản niêm phong đồ quá hạn 72h kèm ảnh kiểm kê thực địa, thẩm định kép
-                            theo quy tắc 4 mắt (Staff &amp; Admin) và thủ tục bàn giao lại đồ thất lạc cho khách hàng.
+                            {t('Quy trình lập biên bản niêm phong đồ quá hạn 72h kèm ảnh kiểm kê thực địa, thẩm định kép theo quy tắc 4 mắt (Staff & Admin) và thủ tục bàn giao lại đồ thất lạc cho khách hàng.')}
                         </p>
                     </div>
                 </div>
@@ -603,10 +639,10 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                         type="button"
                         onClick={() => window.print()}
                         className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold shadow-xs transition cursor-pointer"
-                        title="In biên bản kiểm kê"
+                        title={t('In biên bản kiểm kê')}
                     >
                         <FileText className="w-3.5 h-3.5 text-indigo-600" />
-                        In BB-09 (PDF)
+                        {t('In BB-09 (PDF)')}
                     </button>
                     <button
                         type="button"
@@ -614,7 +650,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                         className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold shadow-xs transition cursor-pointer"
                     >
                         <Info className="w-3.5 h-3.5 text-slate-500" />
-                        Quy chế 72h
+                        {t('Quy chế 72h')}
                     </button>
                     {(isAdmin || isStaff) && (
                         <button
@@ -623,7 +659,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-500/25 transition cursor-pointer"
                         >
                             <Plus className="w-4 h-4" />
-                            Lập biên bản 72h
+                            {t('Lập biên bản 72h')}
                         </button>
                     )}
                     <button
@@ -631,7 +667,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                         onClick={handleRefresh}
                         disabled={isLoading || isRefreshing}
                         className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition cursor-pointer disabled:opacity-50"
-                        title="Làm mới dữ liệu"
+                        title={t('Làm mới dữ liệu')}
                     >
                         <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-indigo-600' : ''}`} />
                     </button>
@@ -643,15 +679,15 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                 <Shield className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
                 <div className="flex-1">
                     <p className="font-extrabold uppercase tracking-wide text-indigo-950 flex items-center gap-2">
-                        <span>Cảnh báo tuân thủ kiểm kê vật lý &amp; Quy chuẩn an toàn 72h</span>
+                        <span>{t('Cảnh báo tuân thủ kiểm kê vật lý & Quy chuẩn an toàn 72h')}</span>
                         <span className="text-xs px-2 py-0.5 rounded-full bg-indigo-200/80 text-indigo-800 font-mono font-bold">
                             DUAL-CONTROL
                         </span>
                     </p>
                     <p className="mt-1 text-slate-600">
-                        Thao tác tiếp cận và mở khoang tủ chứa đồ quá hạn 72h bắt buộc phải có sự xác nhận độc lập của{' '}
-                        <strong className="text-slate-800">Nhân viên hiện trường (Staff lập biên bản)</strong> và{' '}
-                        <strong className="text-slate-800">Quản trị viên (Admin phê duyệt lệnh mở tủ S-03)</strong>. Toàn bộ hình ảnh thực địa, mã tem niêm phong và lịch sử bàn giao được lưu trữ bảo mật làm bằng chứng pháp lý.
+                        {t('Thao tác tiếp cận và mở khoang tủ chứa đồ quá hạn 72h bắt buộc phải có sự xác nhận độc lập của')}{' '}
+                        <strong className="text-slate-800">{t('Nhân viên hiện trường (Staff lập biên bản)')}</strong> {t('và')}{' '}
+                        <strong className="text-slate-800">{t('Quản trị viên (Admin phê duyệt lệnh mở tủ S-03)')}</strong>. {t('Toàn bộ hình ảnh thực địa, mã tem niêm phong và lịch sử bàn giao được lưu trữ bảo mật làm bằng chứng pháp lý.')}
                     </p>
                 </div>
             </div>
@@ -661,25 +697,25 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                 {/* KPI 1: Tổng hồ sơ */}
                 <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
                     <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-                        <span>TỔNG HỒ SƠ 72H ĐÃ GHI NHẬN</span>
+                        <span>{t('TỔNG HỒ SƠ 72H ĐÃ GHI NHẬN')}</span>
                         <Clock className="w-4 h-4 text-indigo-500" />
                     </div>
                     <div className="mt-2 flex items-baseline gap-1.5">
                         <span className="text-2xl font-extrabold text-slate-900 font-mono">
                             {isLoading ? '...' : totalRecordsCount}
                         </span>
-                        <span className="text-xs font-semibold text-slate-500">hồ sơ</span>
+                        <span className="text-xs font-semibold text-slate-500">{t('hồ sơ')}</span>
                     </div>
                     <p className="text-xs font-semibold text-rose-600 mt-1 flex items-center gap-1">
                         <AlertTriangle className="w-3 h-3 shrink-0" />
-                        {overdue72Count} ô tủ quá hạn thực tế &ge; 72h
+                        {t('{n} ô tủ quá hạn thực tế ≥ 72h', { n: overdue72Count })}
                     </p>
                 </div>
 
                 {/* KPI 2: Nợ cước quá hạn */}
                 <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
                     <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-                        <span>TỔNG NỢ CƯỚC QUÁ HẠN</span>
+                        <span>{t('TỔNG NỢ CƯỚC QUÁ HẠN')}</span>
                         <DollarSign className="w-4 h-4 text-amber-500" />
                     </div>
                     <div className="mt-2 flex items-baseline gap-1.5">
@@ -690,42 +726,45 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                     </div>
                     <p className="text-xs font-semibold text-slate-500 mt-1">
                         {debtorCount > 0
-                            ? `${debtorCount} khách hàng đang bị khóa quyền đặt tủ`
-                            : 'Không có công nợ tồn đọng'}
+                            ? t('{n} khách hàng đang bị khóa quyền đặt tủ', { n: debtorCount })
+                            : t('Không có công nợ tồn đọng')}
                     </p>
                 </div>
 
                 {/* KPI 3: Chờ 4-Eyes duyệt */}
                 <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
                     <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-                        <span>CHỜ ADMIN PHÊ DUYỆT (4-EYES)</span>
+                        <span>{t('CHỜ ADMIN PHÊ DUYỆT (4-EYES)')}</span>
                         <Shield className="w-4 h-4 text-purple-500" />
                     </div>
                     <div className="mt-2 flex items-baseline gap-1.5">
                         <span className="text-2xl font-extrabold text-indigo-600 font-mono">
                             {isLoading ? '...' : (pendingCount < 10 ? `0${pendingCount}` : pendingCount)}
                         </span>
-                        <span className="text-xs font-semibold text-slate-500">biên bản</span>
+                        <span className="text-xs font-semibold text-slate-500">{t('biên bản')}</span>
                     </div>
                     <p className="text-xs font-semibold text-indigo-600 mt-1">
-                        {pendingCount > 0 ? 'Cần Quản trị viên thẩm tra & ký số' : 'Toàn bộ hồ sơ đã được thẩm định'}
+                        {pendingCount > 0 ? t('Cần Quản trị viên thẩm tra & ký số') : t('Toàn bộ hồ sơ đã được thẩm định')}
                     </p>
                 </div>
 
                 {/* KPI 4: Tỷ lệ bàn giao */}
                 <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
                     <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
-                        <span>TỶ LỆ BÀN GIAO LẠI KHÁCH</span>
+                        <span>{t('TỶ LỆ BÀN GIAO LẠI KHÁCH')}</span>
                         <CheckCircle2 className="w-4 h-4 text-emerald-500" />
                     </div>
                     <div className="mt-2 flex items-baseline gap-1.5">
                         <span className="text-2xl font-extrabold text-emerald-600 font-mono">
                             {isLoading ? '...' : returnedRate}
                         </span>
-                        <span className="text-xs font-semibold text-slate-500">hoàn tất</span>
+                        <span className="text-xs font-semibold text-slate-500">{t('hoàn tất')}</span>
                     </div>
                     <p className="text-xs font-semibold text-slate-500 mt-1">
-                        {returnedCount} đã trả khách · {disposedCount} đã xuất kho / thanh lý
+                        {t('{returned} đã trả khách · {disposed} đã xuất kho / thanh lý', {
+                            returned: returnedCount,
+                            disposed: disposedCount,
+                        })}
                     </p>
                 </div>
             </div>
@@ -735,21 +774,21 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                 {/* Tabs */}
                 <div className="flex gap-1.5 flex-wrap" role="tablist">
                     {[
-                        { key: 'ALL', label: 'Tất cả hồ sơ', count: totalRecordsCount },
+                        { key: 'ALL', label: t('Tất cả hồ sơ'), count: totalRecordsCount },
                         {
                             key: 'PENDING_APPROVAL',
-                            label: 'Chờ Admin duyệt (4-Eyes)',
+                            label: t('Chờ Admin duyệt (4-Eyes)'),
                             count: pendingCount,
                             highlight: pendingCount > 0,
                         },
                         {
                             key: 'APPROVED',
-                            label: 'Đã duyệt chờ xuất / trả',
+                            label: t('Đã duyệt chờ xuất / trả'),
                             count: approvedCount,
                         },
                         {
                             key: 'RESOLVED',
-                            label: 'Đã hoàn tất',
+                            label: t('Đã hoàn tất'),
                             count: resolvedCount,
                         },
                     ].map((tab) => (
@@ -787,7 +826,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Mã tủ / Biên bản / Khách hàng..."
+                            placeholder={t('Mã tủ / Biên bản / Khách hàng...')}
                             className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500 transition"
                         />
                     </div>
@@ -797,7 +836,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                         onChange={(e) => setSelectedStation(e.target.value)}
                         className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white font-semibold text-slate-700 cursor-pointer focus:outline-none focus:ring-1 focus:ring-indigo-500"
                     >
-                        <option value="ALL">Tất cả trạm ({availableStations.length})</option>
+                        <option value="ALL">{t('Tất cả trạm ({n})', { n: availableStations.length })}</option>
                         {availableStations.map((st) => (
                             <option key={st} value={st}>
                                 {st}
@@ -811,7 +850,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
             {filteredRecords.length > 1 && (
                 <div className="space-y-2">
                     <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-                        <span className="text-slate-500 text-xs font-bold uppercase shrink-0">Chọn hồ sơ:</span>
+                        <span className="text-slate-500 text-xs font-bold uppercase shrink-0">{t('Chọn hồ sơ:')}</span>
                         {pgRecords.pageItems.map((r) => {
                             const isPending =
                                 (r.status || '').toUpperCase() === 'PENDING_APPROVAL' ||
@@ -826,7 +865,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                     onClick={() => setSelectedRecordId(r.id)}
                                     className={`px-3 py-1 rounded-xl font-mono text-xs font-bold transition shrink-0 cursor-pointer flex items-center gap-1.5 border ${
                                         activeRecord?.id === r.id
-                                            ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                                            ? 'bg-slate-900 dark:bg-blue-600 text-white border-slate-900 dark:border-blue-500 shadow-xs'
                                             : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                                     }`}
                                 >
@@ -847,8 +886,8 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                 <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-900 flex items-start gap-2.5 shadow-xs">
                     <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
                     <div>
-                        <p className="font-extrabold text-sm text-rose-950">Lỗi kết nối dữ liệu</p>
-                        <p className="mt-0.5 leading-relaxed">{loadError}</p>
+                        <p className="font-extrabold text-sm text-rose-950">{t('Lỗi kết nối dữ liệu')}</p>
+                        <p className="mt-0.5 leading-relaxed">{t(loadError)}</p>
                     </div>
                 </div>
             )}
@@ -856,7 +895,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                 <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-2.5 shadow-xs">
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                     <div>
-                        <p className="font-extrabold text-sm text-emerald-950">Thao tác nghiệp vụ hoàn tất!</p>
+                        <p className="font-extrabold text-sm text-emerald-950">{t('Thao tác nghiệp vụ hoàn tất!')}</p>
                         <p className="mt-0.5 leading-relaxed">{approvalSuccessMsg}</p>
                     </div>
                 </div>
@@ -865,7 +904,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                 <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-900 flex items-start gap-2.5 shadow-xs">
                     <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
                     <div>
-                        <p className="font-extrabold text-sm text-rose-950">Thông báo từ hệ thống</p>
+                        <p className="font-extrabold text-sm text-rose-950">{t('Thông báo từ hệ thống')}</p>
                         <p className="mt-0.5 leading-relaxed">{approvalErrorMsg}</p>
                     </div>
                 </div>
@@ -875,9 +914,9 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
             {!activeRecord ? (
                 <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500">
                     <Package className="w-10 h-10 mx-auto text-slate-300 mb-2" />
-                    <p className="font-bold text-sm text-slate-700">Không tìm thấy biên bản phù hợp</p>
+                    <p className="font-bold text-sm text-slate-700">{t('Không tìm thấy biên bản phù hợp')}</p>
                     <p className="text-xs text-slate-500 mt-1">
-                        Hãy thử đổi bộ lọc hoặc bấm &quot;Lập biên bản 72h&quot; để ghi nhận đồ bỏ quên mới.
+                        {t('Hãy thử đổi bộ lọc hoặc bấm "Lập biên bản 72h" để ghi nhận đồ bỏ quên mới.')}
                     </p>
                 </div>
             ) : (
@@ -891,20 +930,20 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                             <div className="flex items-start justify-between gap-3">
                                 <div className="flex items-start gap-3">
                                     <div className="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex flex-col items-center justify-center font-mono font-extrabold shadow-md shadow-indigo-500/25 shrink-0">
-                                        <span className="text-xs uppercase font-bold opacity-80">Ô TỦ</span>
+                                        <span className="text-xs uppercase font-bold opacity-80">{t('Ô TỦ')}</span>
                                         <span className="text-base tracking-tighter">{activeRecord.lockerCode}</span>
                                     </div>
                                     <div>
                                         <div className="flex items-center gap-2 flex-wrap">
                                             <h2 className="text-base font-extrabold text-slate-900 tracking-tight">
-                                                Khoang Tủ {activeRecord.lockerCode}
+                                                {t('Khoang Tủ {code}', { code: activeRecord.lockerCode })}
                                             </h2>
                                             <StatusBadge status={activeRecord.status} />
                                         </div>
                                         <p className="text-xs text-slate-600 mt-1 flex items-center gap-1.5 flex-wrap">
                                             <span className="font-semibold text-indigo-700">{activeRecord.stationName}</span>
                                             <span className="text-slate-300">·</span>
-                                            <span className="font-mono text-slate-500">Đơn #{activeRecord.bookingCode}</span>
+                                            <span className="font-mono text-slate-500">{t('Đơn #{code}', { code: activeRecord.bookingCode })}</span>
                                             <span className="text-slate-300">·</span>
                                             <span className="font-mono text-slate-500">{activeRecord.recordCode}</span>
                                         </p>
@@ -913,13 +952,13 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
 
                                 <div className="text-right shrink-0">
                                     <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                                        Đơn quá hạn khi lập BB
+                                        {t('Đơn quá hạn khi lập BB')}
                                     </p>
                                     <p className="text-base font-extrabold text-rose-600 font-mono">
-                                        {overdueDisplay(activeRecord.overdueHours)}
+                                        {overdueDisplay(activeRecord.overdueHours, t)}
                                     </p>
                                     <p className="text-xs text-slate-500 mt-0.5">
-                                        Lập BB: {new Date(activeRecord.reportedAt).toLocaleDateString('vi-VN')}
+                                        {t('Lập BB: {date}', { date: new Date(activeRecord.reportedAt).toLocaleDateString('vi-VN') })}
                                     </p>
                                 </div>
                             </div>
@@ -928,13 +967,13 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-slate-100 text-xs">
                                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                                     <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                                        Khách thuê &amp; Liên hệ
+                                        {t('Khách thuê & Liên hệ')}
                                     </p>
                                     <p className="font-bold text-slate-900 text-sm">
-                                        {activeRecord.customerName || `Khách hàng đơn #${activeRecord.bookingCode}`}
+                                        {activeRecord.customerName || t('Khách hàng đơn #{code}', { code: activeRecord.bookingCode })}
                                     </p>
                                     <p className="text-slate-600">
-                                        SĐT: <span className="font-mono font-semibold">{activeRecord.customerPhone || 'Chưa cung cấp'}</span>
+                                        {t('SĐT:')} <span className="font-mono font-semibold">{activeRecord.customerPhone || t('Chưa cung cấp')}</span>
                                     </p>
                                     <p className="text-slate-500 truncate" title={activeRecord.customerEmail || ''}>
                                         Email: <span className="font-mono">{activeRecord.customerEmail || '—'}</span>
@@ -943,7 +982,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
 
                                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                                     <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                                        Tình trạng công nợ quá hạn
+                                        {t('Tình trạng công nợ quá hạn')}
                                     </p>
                                     <div className="flex items-baseline gap-1 mt-0.5">
                                         <span className="text-lg font-extrabold font-mono text-slate-900">
@@ -956,11 +995,11 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                     <p className="text-xs leading-relaxed">
                                         {activeRecord.overdueDebt && activeRecord.overdueDebt > 0 ? (
                                             <span className="text-rose-600 font-semibold">
-                                                Tạm khóa quyền đặt tủ mới cho đến khi thu nợ tại quầy/bàn giao.
+                                                {t('Tạm khóa quyền đặt tủ mới cho đến khi thu nợ tại quầy/bàn giao.')}
                                             </span>
                                         ) : (
                                             <span className="text-emerald-600 font-semibold">
-                                                Sạch nợ quá hạn · Không có khoản phạt tồn đọng.
+                                                {t('Sạch nợ quá hạn · Không có khoản phạt tồn đọng.')}
                                             </span>
                                         )}
                                     </p>
@@ -977,15 +1016,15 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                     </span>
                                     <div>
                                         <h3 className="text-sm font-extrabold text-slate-900">
-                                            Biên Bản Kiểm Kê Hiện Trường (Mắt 1)
+                                            {t('Biên Bản Kiểm Kê Hiện Trường (Mắt 1)')}
                                         </h3>
                                         <p className="text-xs text-slate-500">
-                                            Lập bởi Nhân viên hiện trường · Bước 1/2 của quy trình 4-Eyes
+                                            {t('Lập bởi Nhân viên hiện trường · Bước 1/2 của quy trình 4-Eyes')}
                                         </p>
                                     </div>
                                 </div>
                                 <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    ✓ KTV ĐÃ KÝ SỐ
+                                    {t('✓ KTV ĐÃ KÝ SỐ')}
                                 </span>
                             </div>
 
@@ -997,15 +1036,15 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                     </div>
                                     <div>
                                         <p className="font-bold text-slate-900">
-                                            {activeRecord.staffWitnessName || 'Nhân viên vận hành'}
+                                            {activeRecord.staffWitnessName || t('Nhân viên vận hành')}
                                         </p>
                                         <p className="text-xs text-slate-500">
-                                            Nhân viên tiếp nhận hiện trường · {activeRecord.stationName}
+                                            {t('Nhân viên tiếp nhận hiện trường · {station}', { station: activeRecord.stationName })}
                                         </p>
                                     </div>
                                 </div>
                                 <div className="text-right text-xs text-slate-500">
-                                    <p>Thời điểm lập biên bản</p>
+                                    <p>{t('Thời điểm lập biên bản')}</p>
                                     <p className="font-mono text-slate-700 font-semibold">
                                         {new Date(activeRecord.reportedAt).toLocaleString('vi-VN')}
                                     </p>
@@ -1016,29 +1055,29 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
                                     <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                                        Mã tem niêm phong vật lý
+                                        {t('Mã tem niêm phong vật lý')}
                                     </p>
                                     <p className="text-sm font-mono font-extrabold text-indigo-700 mt-1 flex items-center gap-1.5">
                                         <span>{parsedInspection.sealCode || activeRecord.recordCode}</span>
                                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                                     </p>
                                     <p className="text-xs text-slate-500 mt-0.5">
-                                        Tem hologram niêm phong chống can thiệp vật lý
+                                        {t('Tem hologram niêm phong chống can thiệp vật lý')}
                                     </p>
                                 </div>
 
                                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
                                     <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                                        Tải trọng cân thực địa
+                                        {t('Tải trọng cân thực địa')}
                                     </p>
                                     <p className="text-sm font-extrabold text-slate-900 mt-1 flex items-center gap-1.5">
-                                        <span className="font-mono">{parsedInspection.measuredWeight || 'Ghi nhận theo biên bản'}</span>
+                                        <span className="font-mono">{parsedInspection.measuredWeight || t('Ghi nhận theo biên bản')}</span>
                                         <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">
-                                            Đã xác nhận
+                                            {t('Đã xác nhận')}
                                         </span>
                                     </p>
                                     <p className="text-xs text-slate-500 mt-0.5">
-                                        Tình trạng an toàn: {parsedInspection.safetyVerified !== false ? 'Không chất cấm / cháy nổ' : 'Chưa kiểm tra'}
+                                        {t('Tình trạng an toàn:')} {parsedInspection.safetyVerified !== false ? t('Không chất cấm / cháy nổ') : t('Chưa kiểm tra')}
                                     </p>
                                 </div>
                             </div>
@@ -1046,7 +1085,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                             {/* Item description & Parsed item list */}
                             <div>
                                 <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
-                                    Danh mục tài sản &amp; Mô tả hiện trường:
+                                    {t('Danh mục tài sản & Mô tả hiện trường:')}
                                 </p>
 
                                 {parsedInspection.items && parsedInspection.items.length > 0 ? (
@@ -1055,17 +1094,17 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                             <table className="w-full text-left text-xs">
                                                 <thead className="bg-slate-50 text-xs font-bold text-slate-500 uppercase border-b border-slate-200">
                                                     <tr>
-                                                        <th className="py-2 px-3">Danh mục</th>
-                                                        <th className="py-2 px-3">Mô tả vật phẩm</th>
-                                                        <th className="py-2 px-3 text-center">SL</th>
-                                                        <th className="py-2 px-3">Tình trạng</th>
+                                                        <th className="py-2 px-3">{t('Danh mục')}</th>
+                                                        <th className="py-2 px-3">{t('Mô tả vật phẩm')}</th>
+                                                        <th className="py-2 px-3 text-center">{t('SL')}</th>
+                                                        <th className="py-2 px-3">{t('Tình trạng')}</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody className="divide-y divide-slate-100">
                                                     {parsedInspection.items.map((item, idx) => (
                                                         <tr key={idx} className="hover:bg-slate-50/50">
                                                             <td className="py-2 px-3 font-semibold text-slate-900">
-                                                                {item.category}
+                                                                {t(item.category)}
                                                             </td>
                                                             <td className="py-2 px-3 text-slate-700">
                                                                 <p>{item.description}</p>
@@ -1078,7 +1117,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                                             </td>
                                                             <td className="py-2 px-3 text-slate-600">
                                                                 <span className="px-2 py-0.5 rounded-md bg-slate-100 text-xs font-medium">
-                                                                    {item.condition || 'Bình thường'}
+                                                                    {t(item.condition || 'Bình thường')}
                                                                 </span>
                                                             </td>
                                                         </tr>
@@ -1089,13 +1128,13 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                     </div>
                                 ) : (
                                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700 leading-relaxed whitespace-pre-wrap font-sans">
-                                        {activeRecord.itemDescription || 'Chưa có mô tả chi tiết tài sản.'}
+                                        {activeRecord.itemDescription || t('Chưa có mô tả chi tiết tài sản.')}
                                     </div>
                                 )}
 
                                 {activeRecord.notes && (
                                     <div className="mt-2.5 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium">
-                                        <strong>Ghi chú xử lý / Phản hồi:</strong> {activeRecord.notes}
+                                        <strong>{t('Ghi chú xử lý / Phản hồi:')}</strong> {activeRecord.notes}
                                     </div>
                                 )}
                             </div>
@@ -1106,16 +1145,17 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                     <span className="flex items-center gap-1.5">
                                         <Camera className="w-3.5 h-3.5 text-indigo-600" />
                                         <span>
-                                            Ảnh bằng chứng hiện trường (
-                                            {activeRecord.photos && activeRecord.photos.length > 0
-                                                ? `${activeRecord.photos.length} ảnh đính kèm`
-                                                : 'Chưa có ảnh'}
-                                            )
+                                            {t('Ảnh bằng chứng hiện trường ({detail})', {
+                                                detail:
+                                                    activeRecord.photos && activeRecord.photos.length > 0
+                                                        ? t('{n} ảnh đính kèm', { n: activeRecord.photos.length })
+                                                        : t('Chưa có ảnh'),
+                                            })}
                                         </span>
                                     </span>
                                     {activeRecord.photos && activeRecord.photos.length > 0 && (
                                         <span className="text-xs text-slate-500 font-normal">
-                                            Bấm vào ảnh để xem kích thước lớn
+                                            {t('Bấm vào ảnh để xem kích thước lớn')}
                                         </span>
                                     )}
                                 </p>
@@ -1130,7 +1170,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                             >
                                                 <img loading="lazy" decoding="async"
                                                     src={photoUrl}
-                                                    alt={`Bằng chứng #${idx + 1}`}
+                                                    alt={t('Bằng chứng #{n}', { n: idx + 1 })}
                                                     className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
                                                     onError={(e) => {
                                                         // Fallback display if URL cannot load as image
@@ -1144,7 +1184,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                                     </span>
                                                 </div>
                                                 <span className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/60 text-white font-mono text-xs font-bold">
-                                                    Ảnh #{idx + 1}
+                                                    {t('Ảnh #{n}', { n: idx + 1 })}
                                                 </span>
                                             </div>
                                         ))}
@@ -1152,7 +1192,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                 ) : (
                                     <div className="p-4 rounded-xl border border-dashed border-slate-200 text-center text-slate-500 text-xs">
                                         <Camera className="w-6 h-6 mx-auto mb-1 text-slate-300" />
-                                        <span>Chưa có ảnh bằng chứng đính kèm trong biên bản này.</span>
+                                        <span>{t('Chưa có ảnh bằng chứng đính kèm trong biên bản này.')}</span>
                                     </div>
                                 )}
                             </div>
@@ -1172,10 +1212,10 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                     </span>
                                     <div>
                                         <h3 className="text-sm font-extrabold text-slate-900">
-                                            Phê Duyệt Kép Quản Trị Viên (4-Eyes)
+                                            {t('Phê Duyệt Kép Quản Trị Viên (4-Eyes)')}
                                         </h3>
                                         <p className="text-xs text-slate-500">
-                                            Four-Eyes Sign-Off · Thẩm định biên bản quá hạn 72h
+                                            {t('Four-Eyes Sign-Off · Thẩm định biên bản quá hạn 72h')}
                                         </p>
                                     </div>
                                 </div>
@@ -1189,12 +1229,12 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                     }`}
                                 >
                                     {activeRecord.status.toUpperCase() === 'RETURNED'
-                                        ? 'ĐÃ TRẢ KHÁCH'
+                                        ? t('ĐÃ TRẢ KHÁCH')
                                         : activeRecord.status.toUpperCase() === 'DISPOSED'
-                                        ? 'ĐÃ THANH LÝ'
+                                        ? t('ĐÃ THANH LÝ')
                                         : activeRecord.status.toUpperCase() === 'APPROVED'
-                                        ? 'ĐÃ PHÊ DUYỆT'
-                                        : 'CHỜ ADMIN DUYỆT (STEP 2/2)'}
+                                        ? t('ĐÃ PHÊ DUYỆT')
+                                        : t('CHỜ ADMIN DUYỆT (STEP 2/2)')}
                                 </span>
                             </div>
 
@@ -1208,15 +1248,17 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                         <p className="font-bold text-slate-900">
                                             {activeRecord.adminApprovalName ||
                                                 (isAdmin
-                                                    ? currentUser?.fullName || 'Quản trị viên (Bạn)'
-                                                    : 'Chờ Quản trị viên thẩm tra')}
+                                                    ? currentUser?.fullName || t('Quản trị viên (Bạn)')
+                                                    : t('Chờ Quản trị viên thẩm tra'))}
                                         </p>
                                         <p className="text-xs text-slate-500">
                                             {activeRecord.approvedAt
-                                                ? `Đã duyệt lúc ${new Date(activeRecord.approvedAt).toLocaleString('vi-VN')}`
+                                                ? t('Đã duyệt lúc {time}', {
+                                                      time: new Date(activeRecord.approvedAt).toLocaleString('vi-VN'),
+                                                  })
                                                 : isAdmin
-                                                ? 'Tài khoản Quản trị viên có quyền ký duyệt'
-                                                : 'Chỉ tài khoản Admin mới có thẩm quyền'}
+                                                ? t('Tài khoản Quản trị viên có quyền ký duyệt')
+                                                : t('Chỉ tài khoản Admin mới có thẩm quyền')}
                                         </p>
                                     </div>
                                 </div>
@@ -1229,14 +1271,14 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                             <div>
                                 <div className="flex items-center justify-between mb-2">
                                     <p className="text-xs font-bold text-slate-800">
-                                        Checklist Thẩm Tra An Toàn 72h (Bắt buộc đủ 4 tiêu chí):
+                                        {t('Checklist Thẩm Tra An Toàn 72h (Bắt buộc đủ 4 tiêu chí):')}
                                     </p>
                                     <span
                                         className={`text-xs font-bold ${
                                             isChecklistComplete ? 'text-emerald-600' : 'text-rose-600'
                                         }`}
                                     >
-                                        {Object.values(checklist).filter(Boolean).length}/4 tiêu chí
+                                        {t('{n}/4 tiêu chí', { n: Object.values(checklist).filter(Boolean).length })}
                                     </span>
                                 </div>
 
@@ -1252,7 +1294,9 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                             className="mt-0.5 accent-indigo-600 w-4 h-4 rounded"
                                         />
                                         <span className="text-slate-700 leading-tight">
-                                            Thời gian quá hạn thực tế ({activeRecord.overdueHours} giờ) đã vượt ngưỡng niêm phong trạm 72h.
+                                            {t('Thời gian quá hạn thực tế ({hours} giờ) đã vượt ngưỡng niêm phong trạm 72h.', {
+                                                hours: activeRecord.overdueHours,
+                                            })}
                                         </span>
                                     </label>
 
@@ -1267,7 +1311,10 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                             className="mt-0.5 accent-indigo-600 w-4 h-4 rounded"
                                         />
                                         <span className="text-slate-700 leading-tight">
-                                            Đã đối chiếu thông tin khách thuê ({activeRecord.customerName || 'Khách hàng'} - {activeRecord.customerPhone || 'Chưa có SĐT'}).
+                                            {t('Đã đối chiếu thông tin khách thuê ({name} - {phone}).', {
+                                                name: activeRecord.customerName || t('Khách hàng'),
+                                                phone: activeRecord.customerPhone || t('Chưa có SĐT'),
+                                            })}
                                         </span>
                                     </label>
 
@@ -1282,7 +1329,9 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                             className="mt-0.5 accent-indigo-600 w-4 h-4 rounded"
                                         />
                                         <span className="text-slate-700 leading-tight">
-                                            Đã kiểm tra sơ bộ an toàn vật thể và tải trọng thực địa ({parsedInspection.measuredWeight || 'đã ghi nhận'}).
+                                            {t('Đã kiểm tra sơ bộ an toàn vật thể và tải trọng thực địa ({weight}).', {
+                                                weight: parsedInspection.measuredWeight || t('đã ghi nhận'),
+                                            })}
                                         </span>
                                     </label>
 
@@ -1297,7 +1346,9 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                             className="mt-0.5 accent-indigo-600 w-4 h-4 rounded"
                                         />
                                         <span className="text-slate-700 leading-tight">
-                                            Hình ảnh và mã tem niêm phong ({parsedInspection.sealCode || activeRecord.recordCode}) hợp lệ, không có dấu hiệu bóc tách.
+                                            {t('Hình ảnh và mã tem niêm phong ({seal}) hợp lệ, không có dấu hiệu bóc tách.', {
+                                                seal: parsedInspection.sealCode || activeRecord.recordCode,
+                                            })}
                                         </span>
                                     </label>
                                 </div>
@@ -1306,7 +1357,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                             {/* Hướng xử lý tài sản niêm phong */}
                             <div>
                                 <p className="text-xs font-bold text-slate-800 mb-2">
-                                    Hướng xử lý tài sản niêm phong (Disposal Direction):
+                                    {t('Hướng xử lý tài sản niêm phong (Disposal Direction):')}
                                 </p>
                                 <div className="space-y-2 text-xs">
                                     <label className="flex items-start gap-2.5 p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/50 cursor-pointer">
@@ -1321,10 +1372,10 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                         />
                                         <div>
                                             <p className="font-bold text-slate-900">
-                                                Chuyển về Kho lưu giữ trung tâm (Central Warehouse)
+                                                {t('Chuyển về Kho lưu giữ trung tâm (Central Warehouse)')}
                                             </p>
                                             <p className="text-xs text-slate-500 mt-0.5">
-                                                Lưu giữ bảo vệ nghiêm ngặt 30 ngày chờ khách đến nhận diện theo quy chế dịch vụ.
+                                                {t('Lưu giữ bảo vệ nghiêm ngặt 30 ngày chờ khách đến nhận diện theo quy chế dịch vụ.')}
                                             </p>
                                         </div>
                                     </label>
@@ -1341,10 +1392,10 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                         />
                                         <div>
                                             <p className="font-bold text-slate-900">
-                                                Bàn giao trả lại cho Khách hàng / Chủ sở hữu
+                                                {t('Bàn giao trả lại cho Khách hàng / Chủ sở hữu')}
                                             </p>
                                             <p className="text-xs text-slate-500 mt-0.5">
-                                                Áp dụng khi khách đã liên hệ đối chiếu CCCD và có mặt tại trạm/kho nhận lại.
+                                                {t('Áp dụng khi khách đã liên hệ đối chiếu CCCD và có mặt tại trạm/kho nhận lại.')}
                                             </p>
                                         </div>
                                     </label>
@@ -1361,10 +1412,10 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                         />
                                         <div>
                                             <p className="font-bold text-slate-900">
-                                                Chuyển diện thanh lý / tiêu hủy tài sản
+                                                {t('Chuyển diện thanh lý / tiêu hủy tài sản')}
                                             </p>
                                             <p className="text-xs text-slate-500 mt-0.5">
-                                                Phê duyệt thanh lý đồ bỏ quên quá hạn theo biên bản thẩm định pháp lý 4 mắt.
+                                                {t('Phê duyệt thanh lý đồ bỏ quên quá hạn theo biên bản thẩm định pháp lý 4 mắt.')}
                                             </p>
                                         </div>
                                     </label>
@@ -1378,7 +1429,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                 activeRecord.status.toUpperCase() === 'DISPOSED' ? (
                                     <div className="w-full py-3 px-4 rounded-xl bg-emerald-600 text-white font-bold text-xs text-center flex items-center justify-center gap-2 shadow-sm">
                                         <CheckCircle2 className="w-4 h-4" />
-                                        <span>ĐÃ PHÊ DUYỆT 4-EYES &amp; MỞ KHÓA NIÊM PHONG THÀNH CÔNG</span>
+                                        <span>{t('ĐÃ PHÊ DUYỆT 4-EYES & MỞ KHÓA NIÊM PHONG THÀNH CÔNG')}</span>
                                     </div>
                                 ) : !isAdmin ? (
                                     <div className="space-y-1.5">
@@ -1388,10 +1439,10 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                             className="w-full py-3 px-4 rounded-xl bg-slate-200 text-slate-500 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed"
                                         >
                                             <Lock className="w-4 h-4" />
-                                            <span>TÀI KHOẢN STAFF KHÔNG ĐƯỢC PHÉP PHÊ DUYỆT (FOUR-EYES)</span>
+                                            <span>{t('TÀI KHOẢN STAFF KHÔNG ĐƯỢC PHÉP PHÊ DUYỆT (FOUR-EYES)')}</span>
                                         </button>
                                         <p className="text-xs text-center text-slate-500">
-                                            Hồ sơ đang ở trạng thái PENDING_APPROVAL. Cần tài khoản Admin đăng nhập để thẩm tra.
+                                            {t('Hồ sơ đang ở trạng thái PENDING_APPROVAL. Cần tài khoản Admin đăng nhập để thẩm tra.')}
                                         </p>
                                     </div>
                                 ) : (
@@ -1408,12 +1459,12 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                         {isSubmittingApproval ? (
                                             <>
                                                 <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                                ĐANG GỬI LỆNH PHÊ DUYỆT...
+                                                {t('ĐANG GỬI LỆNH PHÊ DUYỆT...')}
                                             </>
                                         ) : (
                                             <>
                                                 <Lock className="w-4 h-4" />
-                                                PHÊ DUYỆT &amp; KÍCH HOẠT MỞ TỦ NIÊM PHONG (4-EYES SIGN-OFF)
+                                                {t('PHÊ DUYỆT & KÍCH HOẠT MỞ TỦ NIÊM PHONG (4-EYES SIGN-OFF)')}
                                             </>
                                         )}
                                     </button>
@@ -1429,18 +1480,18 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                                 onClick={() => setShowRejectModal(true)}
                                                 className="py-2 px-3 rounded-xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 transition cursor-pointer"
                                             >
-                                                Yêu cầu KTV bổ sung
+                                                {t('Yêu cầu KTV bổ sung')}
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => {
                                                     setApprovalErrorMsg(
-                                                        'Đã gia hạn tạm hoãn xử lý thêm 24h để chờ người thân / khách hàng liên hệ.'
+                                                        t('Đã gia hạn tạm hoãn xử lý thêm 24h để chờ người thân / khách hàng liên hệ.')
                                                     );
                                                 }}
                                                 className="py-2 px-3 rounded-xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 transition cursor-pointer"
                                             >
-                                                Tạm hoãn 24h
+                                                {t('Tạm hoãn 24h')}
                                             </button>
                                         </div>
                                     )}
@@ -1449,7 +1500,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                             {/* UC-S11 & UC-A07: Post-Inspection Handover & Liquidation Actions */}
                             <div className="pt-3 border-t border-slate-100 space-y-2">
                                 <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                                    Thủ tục Bàn giao lại Khách &amp; Hoàn tất Thanh lý:
+                                    {t('Thủ tục Bàn giao lại Khách & Hoàn tất Thanh lý:')}
                                 </p>
                                 <div className="grid grid-cols-1 gap-2">
                                     <button
@@ -1463,7 +1514,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                         className="w-full py-2.5 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-500 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition cursor-pointer disabled:cursor-not-allowed"
                                     >
                                         <UserCheck className="w-4 h-4" />
-                                        <span>Thực Hiện Thủ Tục Bàn Giao Lại Đồ Cho Khách</span>
+                                        <span>{t('Thực Hiện Thủ Tục Bàn Giao Lại Đồ Cho Khách')}</span>
                                     </button>
 
                                     {activeRecord.status.toUpperCase() === 'APPROVED' && (
@@ -1474,7 +1525,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                             className="w-full py-2.5 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition cursor-pointer"
                                         >
                                             <Archive className="w-4 h-4" />
-                                            <span>Hoàn Tất Xuất Kho / Thanh Lý Tài Sản</span>
+                                            <span>{t('Hoàn Tất Xuất Kho / Thanh Lý Tài Sản')}</span>
                                         </button>
                                     )}
                                 </div>
@@ -1486,9 +1537,9 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                             <div className="flex items-center justify-between pb-2 border-b border-slate-100 text-xs">
                                 <span className="font-bold text-slate-900 flex items-center gap-1.5">
                                     <Clock className="w-3.5 h-3.5 text-indigo-600" />
-                                    TIẾN TRÌNH VÒNG ĐỜI HỒ SƠ 72H
+                                    {t('TIẾN TRÌNH VÒNG ĐỜI HỒ SƠ 72H')}
                                 </span>
-                                <span className="font-mono text-xs text-slate-500">Quy tắc 4 Mắt</span>
+                                <span className="font-mono text-xs text-slate-500">{t('Quy tắc 4 Mắt')}</span>
                             </div>
 
                             <div className="space-y-3 text-xs">
@@ -1499,13 +1550,16 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                     </div>
                                     <div className="flex-1">
                                         <div className="flex items-center justify-between">
-                                            <p className="font-bold text-slate-900">1. Lập biên bản niêm phong</p>
+                                            <p className="font-bold text-slate-900">{t('1. Lập biên bản niêm phong')}</p>
                                             <span className="font-mono text-xs text-slate-500">
                                                 {new Date(activeRecord.reportedAt).toLocaleDateString('vi-VN')}
                                             </span>
                                         </div>
                                         <p className="text-slate-600 mt-0.5">
-                                            KTV {activeRecord.staffWitnessName || 'Hiện trường'} đã kiểm kê và dán tem niêm phong ô {activeRecord.lockerCode}.
+                                            {t('KTV {name} đã kiểm kê và dán tem niêm phong ô {code}.', {
+                                                name: activeRecord.staffWitnessName || t('Hiện trường'),
+                                                code: activeRecord.lockerCode,
+                                            })}
                                         </p>
                                     </div>
                                 </div>
@@ -1523,17 +1577,20 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                     </div>
                                     <div className="flex-1">
                                         <div className="flex items-center justify-between">
-                                            <p className="font-bold text-slate-900">2. Thẩm tra &amp; Ký duyệt 4-Eyes</p>
+                                            <p className="font-bold text-slate-900">{t('2. Thẩm tra & Ký duyệt 4-Eyes')}</p>
                                             <span className="font-mono text-xs text-slate-500">
                                                 {activeRecord.approvedAt
                                                     ? new Date(activeRecord.approvedAt).toLocaleDateString('vi-VN')
-                                                    : 'Chờ duyệt'}
+                                                    : t('Chờ duyệt')}
                                             </span>
                                         </div>
                                         <p className="text-slate-600 mt-0.5">
                                             {activeRecord.approvedAt
-                                                ? `Admin ${activeRecord.adminApprovalName || 'Quản trị viên'} đã phê duyệt hướng xử lý ${disposalLabel(activeRecord.disposalAction)}.`
-                                                : 'Hồ sơ đang chờ Quản trị viên đối chiếu checklist và phát lệnh mở tủ.'}
+                                                ? t('Admin {name} đã phê duyệt hướng xử lý {action}.', {
+                                                      name: activeRecord.adminApprovalName || t('Quản trị viên'),
+                                                      action: t(disposalLabel(activeRecord.disposalAction)),
+                                                  })
+                                                : t('Hồ sơ đang chờ Quản trị viên đối chiếu checklist và phát lệnh mở tủ.')}
                                         </p>
                                     </div>
                                 </div>
@@ -1551,19 +1608,19 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                     </div>
                                     <div className="flex-1">
                                         <div className="flex items-center justify-between">
-                                            <p className="font-bold text-slate-900">3. Bàn giao hoặc Thanh lý</p>
+                                            <p className="font-bold text-slate-900">{t('3. Bàn giao hoặc Thanh lý')}</p>
                                             <span className="font-mono text-xs text-slate-500">
                                                 {activeRecord.resolvedAt
                                                     ? new Date(activeRecord.resolvedAt).toLocaleDateString('vi-VN')
-                                                    : 'Chưa thực hiện'}
+                                                    : t('Chưa thực hiện')}
                                             </span>
                                         </div>
                                         <p className="text-slate-600 mt-0.5">
                                             {activeRecord.status.toUpperCase() === 'RETURNED'
-                                                ? 'Đã hoàn tất bàn giao đồ cho khách hàng và xóa nợ cước.'
+                                                ? t('Đã hoàn tất bàn giao đồ cho khách hàng và xóa nợ cước.')
                                                 : activeRecord.status.toUpperCase() === 'DISPOSED'
-                                                ? 'Đã hoàn tất thủ tục xuất kho / thanh lý tài sản.'
-                                                : 'Sẵn sàng thực hiện thủ tục khi khách đến nhận diện hoặc hết thời hạn lưu kho.'}
+                                                ? t('Đã hoàn tất thủ tục xuất kho / thanh lý tài sản.')
+                                                : t('Sẵn sàng thực hiện thủ tục khi khách đến nhận diện hoặc hết thời hạn lưu kho.')}
                                         </p>
                                     </div>
                                 </div>
@@ -1597,7 +1654,9 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                             setRecords((prev) => [newRec, ...prev]);
                             setSelectedRecordId(newRec.id);
                             setApprovalSuccessMsg(
-                                `Đã tạo biên bản niêm phong 72h ${newRec.recordCode} thành công! Biên bản đang chờ Quản trị viên phê duyệt (4-Eyes).`
+                                t('Đã tạo biên bản niêm phong 72h {code} thành công! Biên bản đang chờ Quản trị viên phê duyệt (4-Eyes).', {
+                                    code: newRec.recordCode,
+                                })
                             );
                         }}
                         onCancel={() => setShowCreateModal(false)}
@@ -1616,10 +1675,10 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                 </span>
                                 <div>
                                     <h3 className="text-base font-extrabold text-slate-900">
-                                        Thủ Tục Bàn Giao Lại Đồ Thất Lạc
+                                        {t('Thủ Tục Bàn Giao Lại Đồ Thất Lạc')}
                                     </h3>
                                     <p className="text-xs text-slate-500">
-                                        Biên bản <strong className="font-mono">{activeRecord.recordCode}</strong> · Ô tủ{' '}
+                                        {t('Biên bản')} <strong className="font-mono">{activeRecord.recordCode}</strong> · {t('Ô tủ')}{' '}
                                         <strong className="font-mono">{activeRecord.lockerCode}</strong>
                                     </p>
                                 </div>
@@ -1637,19 +1696,19 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label className="block font-semibold text-slate-700 mb-1">
-                                        Họ tên khách nhận đồ *
+                                        {t('Họ tên khách nhận đồ *')}
                                     </label>
                                     <input
                                         type="text"
                                         value={handoverReceiverName}
                                         onChange={(e) => setHandoverReceiverName(e.target.value)}
-                                        placeholder="VD: Nguyễn Văn A"
+                                        placeholder={t('VD: Nguyễn Văn A')}
                                         className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                                     />
                                 </div>
                                 <div>
                                     <label className="block font-semibold text-slate-700 mb-1">
-                                        Số CCCD / Passport đối chiếu *
+                                        {t('Số CCCD / Passport đối chiếu *')}
                                     </label>
                                     <input
                                         type="text"
@@ -1664,7 +1723,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                             {/* Real Image Upload for Handover Proof */}
                             <div>
                                 <label className="block font-semibold text-slate-700 mb-1">
-                                    Ảnh chụp CCCD đối chiếu hoặc Biên bản ký nhận
+                                    {t('Ảnh chụp CCCD đối chiếu hoặc Biên bản ký nhận')}
                                 </label>
                                 <div className="space-y-2">
                                     <div className="flex items-center gap-2">
@@ -1674,7 +1733,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                             className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-1.5 cursor-pointer"
                                         >
                                             <Upload className="w-3.5 h-3.5 text-emerald-600" />
-                                            <span>Tải ảnh lên từ máy</span>
+                                            <span>{t('Tải ảnh lên từ máy')}</span>
                                         </button>
                                         <input
                                             ref={handoverFileInputRef}
@@ -1683,20 +1742,20 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                             onChange={handleHandoverFileUpload}
                                             className="hidden"
                                         />
-                                        <span className="text-xs text-slate-500">hoặc nhập link URL ảnh:</span>
+                                        <span className="text-xs text-slate-500">{t('hoặc nhập link URL ảnh:')}</span>
                                     </div>
                                     <input
                                         type="text"
                                         value={handoverProofUrl}
                                         onChange={(e) => setHandoverProofUrl(e.target.value)}
-                                        placeholder="https://... hoặc data:image/..."
+                                        placeholder={t('https://... hoặc data:image/...')}
                                         className="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
                                     />
                                     {handoverProofUrl && (
                                         <div className="relative w-20 h-20 rounded-xl overflow-hidden border border-slate-200">
                                             <img loading="lazy" decoding="async"
                                                 src={handoverProofUrl}
-                                                alt="Bằng chứng bàn giao"
+                                                alt={t('Bằng chứng bàn giao')}
                                                 className="w-full h-full object-cover"
                                             />
                                             <button
@@ -1721,18 +1780,18 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                 />
                                 <div>
                                     <span className="text-emerald-950 font-semibold leading-relaxed">
-                                        Đã thu đủ phí phạt quá hạn{' '}
+                                        {t('Đã thu đủ phí phạt quá hạn')}{' '}
                                         {activeRecord.overdueDebt ? `(${activeRecord.overdueDebt.toLocaleString('vi-VN')} đ)` : ''}
                                     </span>
                                     <p className="text-xs text-emerald-800 mt-0.5">
-                                        Hệ thống sẽ cập nhật số nợ về 0 đ và mở khóa quyền đặt tủ cho tài khoản khách hàng.
+                                        {t('Hệ thống sẽ cập nhật số nợ về 0 đ và mở khóa quyền đặt tủ cho tài khoản khách hàng.')}
                                     </p>
                                 </div>
                             </label>
 
                             <div>
                                 <label className="block font-semibold text-slate-700 mb-1">
-                                    Ghi chú xác minh &amp; bàn giao
+                                    {t('Ghi chú xác minh & bàn giao')}
                                 </label>
                                 <textarea
                                     value={handoverNotes}
@@ -1749,7 +1808,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                 onClick={() => setShowHandoverModal(false)}
                                 className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                             >
-                                Hủy
+                                {t('Hủy')}
                             </button>
                             <button
                                 type="button"
@@ -1764,8 +1823,8 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                 <CheckCircle2 className="w-4 h-4" />
                                 <span>
                                     {isSubmittingResolve
-                                        ? 'Đang lưu biên bản bàn giao...'
-                                        : 'Xác nhận bàn giao & Trả đồ'}
+                                        ? t('Đang lưu biên bản bàn giao...')
+                                        : t('Xác nhận bàn giao & Trả đồ')}
                                 </span>
                             </button>
                         </div>
@@ -1779,7 +1838,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                     <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl border border-slate-200 space-y-4">
                         <div className="flex items-start justify-between">
                             <h3 className="text-base font-extrabold text-slate-900">
-                                Yêu cầu KTV bổ sung biên bản
+                                {t('Yêu cầu KTV bổ sung biên bản')}
                             </h3>
                             <button
                                 type="button"
@@ -1790,17 +1849,17 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                             </button>
                         </div>
                         <p className="text-xs text-slate-600">
-                            Vui lòng nhập lý do từ chối để Kỹ thuật viên (Staff) kiểm tra lại hiện trường hoặc chụp lại ảnh tem niêm phong.
+                            {t('Vui lòng nhập lý do từ chối để Kỹ thuật viên (Staff) kiểm tra lại hiện trường hoặc chụp lại ảnh tem niêm phong.')}
                         </p>
                         <div>
                             <label className="block text-xs font-semibold text-slate-700 mb-1">
-                                Lý do yêu cầu bổ sung *
+                                {t('Lý do yêu cầu bổ sung *')}
                             </label>
                             <textarea
                                 value={rejectReason}
                                 onChange={(e) => setRejectReason(e.target.value)}
                                 rows={3}
-                                placeholder="VD: Ảnh chụp tem niêm phong mờ, cần chụp lại rõ nét mã số barcode..."
+                                placeholder={t('VD: Ảnh chụp tem niêm phong mờ, cần chụp lại rõ nét mã số barcode...')}
                                 className="w-full p-2.5 text-xs rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/30"
                             />
                         </div>
@@ -1810,7 +1869,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                 onClick={() => setShowRejectModal(false)}
                                 className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                             >
-                                Hủy
+                                {t('Hủy')}
                             </button>
                             <button
                                 type="button"
@@ -1818,7 +1877,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                 disabled={!rejectReason.trim() || isSubmittingReject}
                                 className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
                             >
-                                {isSubmittingReject ? 'Đang gửi...' : 'Xác nhận gửi'}
+                                {isSubmittingReject ? t('Đang gửi...') : t('Xác nhận gửi')}
                             </button>
                         </div>
                     </div>
@@ -1833,7 +1892,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                             <div className="flex items-center gap-2">
                                 <Shield className="w-5 h-5 text-indigo-600" />
                                 <h3 className="text-base font-extrabold text-slate-900">
-                                    Quy Chế Pháp Lý Xử Lý Hành Lý Bỏ Quên Quá Hạn 72h
+                                    {t('Quy Chế Pháp Lý Xử Lý Hành Lý Bỏ Quên Quá Hạn 72h')}
                                 </h3>
                             </div>
                             <button
@@ -1847,16 +1906,16 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
 
                         <div className="text-xs text-slate-600 space-y-2.5 max-h-[60vh] overflow-y-auto pr-1">
                             <p>
-                                <strong>1. Căn cứ Bộ luật Dân sự 2015 (Điều 230):</strong> Quy định về việc xác lập quyền sở hữu đối với tài sản do người khác bỏ quên, đánh rơi trong không gian dịch vụ công cộng.
+                                <strong>{t('1. Căn cứ Bộ luật Dân sự 2015 (Điều 230):')}</strong> {t('Quy định về việc xác lập quyền sở hữu đối với tài sản do người khác bỏ quên, đánh rơi trong không gian dịch vụ công cộng.')}
                             </p>
                             <p>
-                                <strong>2. Thời hạn lưu giữ trạm (72 giờ):</strong> Sau 72 giờ kể từ thời điểm hết hạn đặt tủ, nếu khách hàng không phản hồi, hệ thống chuyển sang quy trình lập biên bản niêm phong và chuyển về Kho lưu giữ trung tâm.
+                                <strong>{t('2. Thời hạn lưu giữ trạm (72 giờ):')}</strong> {t('Sau 72 giờ kể từ thời điểm hết hạn đặt tủ, nếu khách hàng không phản hồi, hệ thống chuyển sang quy trình lập biên bản niêm phong và chuyển về Kho lưu giữ trung tâm.')}
                             </p>
                             <p>
-                                <strong>3. Nguyên tắc 4 Mắt (Dual-Control):</strong> Mọi thao tác mở khoang tủ chứa đồ quá hạn 72h bắt buộc phải có sự chứng kiến và ký số của ít nhất 02 nhân sự (KTV hiện trường lập biên bản và Quản trị viên phê duyệt).
+                                <strong>{t('3. Nguyên tắc 4 Mắt (Dual-Control):')}</strong> {t('Mọi thao tác mở khoang tủ chứa đồ quá hạn 72h bắt buộc phải có sự chứng kiến và ký số của ít nhất 02 nhân sự (KTV hiện trường lập biên bản và Quản trị viên phê duyệt).')}
                             </p>
                             <p>
-                                <strong>4. Thủ tục nhận diện &amp; bàn giao lại:</strong> Khi khách hàng đến nhận lại đồ thất lạc, nhân viên đối chiếu CCCD/Passport, thu phí phạt quá hạn (nếu có) và lập biên bản bàn giao có chữ ký xác nhận của khách hàng.
+                                <strong>{t('4. Thủ tục nhận diện & bàn giao lại:')}</strong> {t('Khi khách hàng đến nhận lại đồ thất lạc, nhân viên đối chiếu CCCD/Passport, thu phí phạt quá hạn (nếu có) và lập biên bản bàn giao có chữ ký xác nhận của khách hàng.')}
                             </p>
                         </div>
 
@@ -1866,7 +1925,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                                 onClick={() => setShowLawModal(false)}
                                 className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
                             >
-                                Đã hiểu
+                                {t('Đã hiểu')}
                             </button>
                         </div>
                     </div>
@@ -1889,7 +1948,7 @@ export default function AbandonedPropertyView({ userRole, currentUser }: Abandon
                         </button>
                         <img loading="lazy" decoding="async"
                             src={lightboxUrl}
-                            alt="Ảnh bằng chứng kích thước đầy đủ"
+                            alt={t('Ảnh bằng chứng kích thước đầy đủ')}
                             className="max-w-full max-h-[85vh] object-contain mx-auto"
                         />
                     </div>
