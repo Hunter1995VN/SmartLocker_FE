@@ -3,6 +3,7 @@ import CustomerFooter from '../components/layout/CustomerFooter';
 import PickupDelegationPanel from '../components/booking/PickupDelegationPanel';
 import StationReviewPanel from '../components/booking/StationReviewPanel';
 import LostItemPanel from '../components/booking/LostItemPanel';
+import RefundStatusPanel from '../components/booking/RefundStatusPanel';
 import BrandLoader from '../components/ui/BrandLoader';
 import { parseServerTime } from '../utils/serverTime';
 import React, { useState, useEffect, useRef } from 'react';
@@ -467,6 +468,9 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
 
         {/* Station rating: shown first once the booking is completed (renders nothing otherwise) */}
         {booking && <StationReviewPanel bookingId={booking.id} status={booking.status} stationName={stationName} />}
+
+        {/* Hoàn tiền đơn đã hủy: tiến trình + khai báo tài khoản nhận tiền */}
+        {booking && booking.status === 'CANCELLED' && <RefundStatusPanel bookingId={booking.id} />}
 
         {/* TWO-COLUMN WORKSPACE: LEFT MAIN PASS (or Completed Summary) & RIGHT TELEMETRY/MAP */}
         {(() => {

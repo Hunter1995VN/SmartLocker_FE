@@ -28,8 +28,45 @@ export interface ExtendBookingRequest {
   newEndAt: string;   // ISO 8601 datetime — mốc kết thúc mới
 }
 
+/** Tài khoản ngân hàng nhận tiền hoàn khi hủy đơn (chuyển khoản thủ công qua VietQR). */
+export interface RefundDestinationInput {
+  bankBin: string;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  saveForNextTime?: boolean;
+}
+
 export interface CancelBookingRequest {
   reason?: string;
+  refundDestination?: RefundDestinationInput;
+}
+
+/** Các bước xử lý phiếu hoàn tiền. */
+export type RefundStage = 'AWAITING_INFO' | 'AWAITING_APPROVAL' | 'AWAITING_TRANSFER' | 'TRANSFERRED' | 'REJECTED';
+
+export interface CustomerRefundStatusDto {
+  paymentId: string;
+  bookingId: string;
+  bookingCode: string;
+  amount: number;
+  stage: RefundStage;
+  bankBin?: string;
+  bankName?: string;
+  accountNumberMasked?: string;
+  accountHolder?: string;
+  transferReference?: string;
+  transferredAt?: string;
+  adminNote?: string;
+  canEditDestination: boolean;
+  requestedAt: string;
+}
+
+export interface SavedRefundAccountDto {
+  bankBin: string;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
 }
 
 // ─── Response DTOs ───────────────────────────────────────────────────────────
@@ -310,6 +347,29 @@ export const cancelBooking = async (
   data?: CancelBookingRequest
 ): Promise<ApiResponse<CancelBookingResponse>> => {
   const response = await apiClient.post<ApiResponse<CancelBookingResponse>>(`/api/Bookings/${id}/cancel`, data ?? {});
+  return response.data;
+};
+
+/** GET /api/bookings/{id}/refund — tình trạng hoàn tiền của đơn đã hủy (null nếu không có phiếu hoàn tiền). */
+export const getRefundStatus = async (
+  bookingId: string
+): Promise<ApiResponse<CustomerRefundStatusDto | null>> => {
+  const response = await apiClient.get<ApiResponse<CustomerRefundStatusDto | null>>(`/api/bookings/${bookingId}/refund`);
+  return response.data;
+};
+
+/** PUT /api/bookings/{id}/refund/destination — khai báo hoặc bổ sung tài khoản nhận tiền hoàn. */
+export const submitRefundDestination = async (
+  bookingId: string,
+  data: RefundDestinationInput
+): Promise<ApiResponse<CustomerRefundStatusDto>> => {
+  const response = await apiClient.put<ApiResponse<CustomerRefundStatusDto>>(`/api/bookings/${bookingId}/refund/destination`, data);
+  return response.data;
+};
+
+/** GET /api/bookings/refund-account — tài khoản nhận tiền đã lưu của chính khách. */
+export const getSavedRefundAccount = async (): Promise<ApiResponse<SavedRefundAccountDto | null>> => {
+  const response = await apiClient.get<ApiResponse<SavedRefundAccountDto | null>>('/api/bookings/refund-account');
   return response.data;
 };
 
