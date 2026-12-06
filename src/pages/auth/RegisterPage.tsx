@@ -71,17 +71,17 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
                     localStorage.setItem('smartlocker_user', JSON.stringify(result.data));
                     onLoginSuccess?.();
                 } else {
-                    setError(result.message || t('Đăng ký Google thất bại'));
+                    setError(result.message ? t(result.message) : t('Đăng ký Google thất bại'));
                 }
             } catch (err: unknown) {
                 const { getApiErrorMessage } = await import('../../api/client');
-                setError(getApiErrorMessage(err, t('Không thể đăng nhập bằng Google')));
+                setError(t(getApiErrorMessage(err, 'Không thể đăng nhập bằng Google')));
             } finally {
                 setIsLoading(false);
             }
         },
-        onError: (err) => setError(describeGoogleOAuthError(err)),
-        onNonOAuthError: (err) => setError(describeGoogleNonOAuthError(err)),
+        onError: (err) => setError(t(describeGoogleOAuthError(err))),
+        onNonOAuthError: (err) => setError(t(describeGoogleNonOAuthError(err))),
     });
 
     // Real-time password strength check
@@ -129,12 +129,12 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
             if (response.success && response.data) {
                 onNavigate('verify-otp', { email });
             } else {
-                setError(response.message || t('Đăng ký thất bại. Vui lòng thử lại.'));
+                setError(response.message ? t(response.message) : t('Đăng ký thất bại. Vui lòng thử lại.'));
             }
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string; code?: string } } };
-            const msg = axiosErr.response?.data?.message || t('Không thể kết nối tới máy chủ');
-            setError(msg);
+            const msg = axiosErr.response?.data?.message;
+            setError(msg ? t(msg) : t('Không thể kết nối tới máy chủ'));
         } finally {
             setIsLoading(false);
         }
