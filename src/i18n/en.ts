@@ -4181,4 +4181,11 @@ export const EN: Record<string, string> = {
   "{n} trạm hoạt động": "{n} active stations",
   "Đang kết nối trạm": "Connecting to stations",
   "ƯU ĐÃI": "PROMO",
+  "Đăng ký": "Sign up",
+  "Xác thực OTP": "Verify OTP",
+  "Quên mật khẩu": "Reset Password",
+  "Chi tiết đơn": "Booking Details",
+  "Lịch sử đặt tủ": "My Bookings",
+  "Hồ sơ cá nhân": "Profile",
+  "Đặt tủ tại trạm": "Walk-in Kiosk",
 };
