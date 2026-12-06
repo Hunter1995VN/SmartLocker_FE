@@ -9,6 +9,7 @@ import SensorPhotoConfirmation from '../../components/kiosk/SensorPhotoConfirmat
 import KioskLockerStatus from '../../components/kiosk/KioskLockerStatus';
 import ProhibitedItemsNotice from '../../components/kiosk/ProhibitedItemsNotice';
 import KioskTempOpenPanel from '../../components/kiosk/KioskTempOpenPanel';
+import { TempOpenIcon3D } from '../../components/kiosk/TempOpenIcon3D';
 import { tempOpenText } from '../../utils/kioskTempOpenMessages';
 import { sounds } from '../../utils/soundEffects';
 import { CONTACT } from '../../utils/contact';
@@ -32,7 +33,22 @@ import {
 type KioskStep = 'WELCOME' | 'IDLE' | 'SAFETY_CONSENT' | 'AUTH' | 'LOCKER_ACTIVE' | 'OVERDUE' | 'SUCCESS' | 'REVIEW_PENDING' | 'WALK_IN' | 'TEMP_OPEN_ACTIVE';
 // TEMP_OPEN: mở tạm giữa chừng (lấy / bỏ thêm đồ, đơn vẫn tiếp tục)
 type OperationMode = 'CHECK_IN' | 'CHECK_OUT' | 'TEMP_OPEN';
-const TEMP_OPEN_MAX = 3;
+
+// Màu cho 3 ô chức năng ở màn hình chính kiosk
+const MODE_TONES = {
+  sky: {
+    card: ['bg-white border-slate-200 hover:border-sky-500 shadow-md hover:shadow-xl focus-visible:ring-sky-400/60', 'bg-[#141b27] border-slate-800 hover:border-sky-500 focus-visible:ring-sky-400/40'],
+    bar: 'bg-sky-500/70', iconBg: 'bg-sky-500/10', hoverText: 'group-hover:text-sky-600',
+  },
+  emerald: {
+    card: ['bg-white border-slate-200 hover:border-emerald-500 shadow-md hover:shadow-xl focus-visible:ring-emerald-400/60', 'bg-[#141b27] border-slate-800 hover:border-emerald-500 focus-visible:ring-emerald-400/40'],
+    bar: 'bg-emerald-500/70', iconBg: 'bg-emerald-500/10', hoverText: 'group-hover:text-emerald-600',
+  },
+  amber: {
+    card: ['bg-white border-slate-200 hover:border-amber-500 shadow-md hover:shadow-xl focus-visible:ring-amber-400/60', 'bg-[#141b27] border-slate-800 hover:border-amber-500 focus-visible:ring-amber-400/40'],
+    bar: 'bg-amber-500/70', iconBg: 'bg-amber-500/10', hoverText: 'group-hover:text-amber-600',
+  },
+} as const;
 type AuthMethod = 'QR' | 'ACCESS_CODE';
 
 export default function KioskPage() {
@@ -782,10 +798,11 @@ export default function KioskPage() {
                 </button>
               </div>
 
-              <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4 min-h-0">
+              <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-4 min-h-0">
                 {([
                   { mode: 'CHECK_IN', title: t.depositTitle, Icon: CheckInIcon3D, tone: 'sky' },
                   { mode: 'CHECK_OUT', title: t.retrieveTitle, Icon: CheckOutIcon3D, tone: 'emerald' },
+                  { mode: 'TEMP_OPEN', title: tx('tempOpenTitle'), Icon: TempOpenIcon3D, tone: 'amber' },
                 ] as const).map(({ mode, title, Icon, tone }, index) => (
                   <button
                     key={mode}
@@ -799,18 +816,16 @@ export default function KioskPage() {
                     }}
                     style={{ animationDelay: `${index * 80}ms` }}
                     className={`kiosk-enter group relative overflow-hidden p-6 rounded-[28px] border-2 transition-all duration-200 flex flex-col items-start justify-center gap-6 text-left cursor-pointer active:scale-[0.98] hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-4 ${
-                      tone === 'sky'
-                        ? (outdoorMode ? 'bg-white border-slate-200 hover:border-sky-500 shadow-md hover:shadow-xl focus-visible:ring-sky-400/60' : 'bg-[#141b27] border-slate-800 hover:border-sky-500 focus-visible:ring-sky-400/40')
-                        : (outdoorMode ? 'bg-white border-slate-200 hover:border-emerald-500 shadow-md hover:shadow-xl focus-visible:ring-emerald-400/60' : 'bg-[#141b27] border-slate-800 hover:border-emerald-500 focus-visible:ring-emerald-400/40')
+                      MODE_TONES[tone].card[outdoorMode ? 0 : 1]
                     }`}
                   >
                     {/* Door seam: a thin handle bar that slides on hover, like pulling a locker door */}
-                    <span aria-hidden="true" className={`absolute right-6 top-1/2 -translate-y-1/2 h-16 w-1.5 rounded-full transition-transform duration-300 group-hover:translate-x-1 ${tone === 'sky' ? 'bg-sky-500/70' : 'bg-emerald-500/70'}`} />
-                    <span className={`p-3 rounded-2xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3 ${tone === 'sky' ? 'bg-sky-500/10' : 'bg-emerald-500/10'}`}>
+                    <span aria-hidden="true" className={`absolute right-6 top-1/2 -translate-y-1/2 h-16 w-1.5 rounded-full transition-transform duration-300 group-hover:translate-x-1 ${MODE_TONES[tone].bar}`} />
+                    <span className={`p-3 rounded-2xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3 ${MODE_TONES[tone].iconBg}`}>
                       <Icon className="w-14 h-14 md:w-16 md:h-16" />
                     </span>
                     <span className="space-y-1.5 pr-8">
-                      <span className={`block text-3xl md:text-4xl font-extrabold tracking-tight transition-colors ${outdoorMode ? 'text-slate-950' : 'text-white'} ${tone === 'sky' ? 'group-hover:text-sky-600' : 'group-hover:text-emerald-600'}`}>
+                      <span className={`block text-3xl 2xl:text-4xl font-extrabold leading-tight tracking-tight transition-colors ${outdoorMode ? 'text-slate-950' : 'text-white'} ${MODE_TONES[tone].hoverText}`}>
                         {title}
                       </span>
                       <span className={`block text-sm ${outdoorMode ? 'text-slate-500' : 'text-slate-400'}`}>{x('authHint')}</span>
@@ -818,37 +833,6 @@ export default function KioskPage() {
                   </button>
                 ))}
               </div>
-
-              {/* Mở tạm: lấy / bỏ thêm đồ giữa chừng, đơn vẫn tiếp tục */}
-              <button
-                type="button"
-                onClick={() => {
-                  if (soundEnabled) sounds.playKeypadTap();
-                  setOpMode('TEMP_OPEN');
-                  setErrorMessage('');
-                  setAuthMethod('ACCESS_CODE');
-                  setStep('AUTH');
-                }}
-                className={`w-full px-5 py-3.5 rounded-2xl border-2 flex items-center justify-between gap-4 text-left transition-all cursor-pointer active:scale-[0.99] ${
-                  outdoorMode
-                    ? 'bg-amber-50/90 hover:bg-amber-100 border-amber-200 hover:border-amber-400 text-slate-900'
-                    : 'bg-amber-950/30 hover:bg-amber-950/50 border-amber-800/70 hover:border-amber-500 text-white'
-                }`}
-              >
-                <div className="min-w-0">
-                  <div className={`text-base font-extrabold ${outdoorMode ? 'text-amber-900' : 'text-amber-300'}`}>
-                    {tx('tempOpenButton')}
-                  </div>
-                  <div className={`text-xs truncate ${outdoorMode ? 'text-slate-600' : 'text-slate-400'}`}>
-                    {tx('tempOpenDesc', { max: TEMP_OPEN_MAX })}
-                  </div>
-                </div>
-                <span className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold ${
-                  outdoorMode ? 'bg-amber-500 text-white' : 'bg-amber-400 text-slate-950'
-                }`}>
-                  →
-                </span>
-              </button>
 
               {/* Walk-in Booking Entry Point */}
               <button
