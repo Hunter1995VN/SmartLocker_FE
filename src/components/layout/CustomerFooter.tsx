@@ -18,7 +18,7 @@ export default function CustomerFooter({ onNavigate, className = 'mt-12' }: Cust
             <div className="w-full max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
                 <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3">
                     <div className="inline-flex items-center gap-2">
-                        <img src="/logo-mark.svg" alt="SmartLocker" className="w-5 h-5 rounded-md object-cover shrink-0" />
+                        <img src="/logo-mark.svg?v=20261206" alt="SmartLocker" className="w-5 h-5 rounded-md object-cover shrink-0" />
                         <span className="text-sm font-bold text-primary tracking-tight">SmartLocker</span>
                     </div>
                     <span className="hidden sm:inline text-outline-variant" aria-hidden="true">•</span>
