@@ -1112,8 +1112,8 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
           isOpen={showCancelModal}
           onClose={() => setShowCancelModal(false)}
           bookingId={selectedBooking.id}
-          onSuccess={async (reason, _refundAmount) => {
-            const res = await cancelBooking(selectedBooking.id, { reason });
+          onSuccess={async (reason, _refundAmount, refundDestination) => {
+            const res = await cancelBooking(selectedBooking.id, { reason, refundDestination });
             if (res.success) {
               showToast(t('Đã hủy đơn {code} thành công.', { code: selectedBooking.bookingCode }));
               setShowCancelModal(false);
