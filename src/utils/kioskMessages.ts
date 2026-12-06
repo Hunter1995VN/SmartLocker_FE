@@ -542,6 +542,18 @@ const messages = {
   latchSafe: ['Chốt điện an toàn', 'Safe electric latch', '安全な電気ロック', '안전 전기 걸쇠', '安全电控锁'],
   scratchCushion: ['Đệm chống trầy xước', 'Scratch-proof cushion', '傷防止クッション', '스크래치 방지 쿠션', '防刮垫'],
   shockAssist: ['Trợ lực giảm chấn', 'Shock-absorbing assist', '衝撃吸収アシスト', '충격 흡수 보조', '缓冲助力'],
+  stationAddressLabel: ['Địa chỉ trạm', 'Station address', 'ステーション住所', '보관소 주소', '站点地址'],
+  stationHotline: ['Hotline nhân viên trạm', 'Station staff hotline', '店舗スタッフ直通電話', '보관소 직원 연락처', '站点工作人员热线'],
+  supportCenter: ['Tổng đài hỗ trợ hệ thống', 'System support center', 'システムサポート窓口', '시스템 고객센터', '系统客服热线'],
+  supportHoursLabel: ['Giờ trực hỗ trợ', 'Support hours', 'サポート時間', '지원 시간', '服务时间'],
+  supportHoursValue: ['24/7 (kể cả ngày lễ)', '24/7 (including holidays)', '24時間年中無休', '연중무휴 24시간', '24小时全天候（含节假日）'],
+  supportEmailLabel: ['Email hỗ trợ', 'Support email', 'サポートメール', '지원 이메일', '客服邮箱'],
+  activeBookingLabel: ['Mã đơn đang thao tác', 'Active booking code', '操作中の予約番号', '진행 중인 예약 번호', '当前订单编号'],
+  activeLockerLabel: ['Ngăn tủ đang thao tác', 'Active compartment', '操作中のロッカー', '진행 중인 보관함', '当前柜号'],
+  supportCasesTitle: ['Khi gọi nhân viên, vui lòng cung cấp:', 'When contacting staff, please provide:', 'スタッフへ連絡する際にお伝えください：', '직원 문의 시 다음 정보를 알려주세요:', '联系工作人员时请提供：'],
+  supportCase1: ['Tên trạm và mã đơn (dạng BK…) hoặc số điện thoại đặt tủ.', 'Station name, booking code (BK…), or phone number used.', 'ステーション名、予約番号（BK…）、または登録電話番号。', '보관소 이름、예약 번호(BK…) 또는 등록된 전화번호.', '站点名称、订单编号（BK…）或下单手机号。'],
+  supportCase2: ['Trường hợp cửa không mở / kẹt chốt: nhân viên có thể mở khóa khẩn cấp từ xa.', 'Door jammed / won’t open: staff can trigger remote emergency unlock.', '扉が開かない場合：スタッフが遠隔で緊急解錠できます。', '문이 열리지 않는 경우: 직원이 원격으로 긴급 잠금 해제를 진행합니다.', '若柜门卡住无法打开：工作人员可远程紧急开锁。'],
+  supportCase3: ['Trường hợp quên mã PIN / mất vé: giữ màn hình và gọi hotline để xác minh.', 'Forgot PIN / lost ticket: stay at the kiosk and call the hotline.', 'PIN忘れ・チケット紛失時：キオスク前で窓口へお電話ください。', 'PIN 분실 시: 키오스크 앞에서 고객센터로 연락해 주세요.', '忘记PIN或遗失票据：请在自助机前拨打热线核实。'],
 } as const;
 
 export const kioskLocales: Record<KioskLanguage, string> = { VI: 'vi-VN', EN: 'en-US', JA: 'ja-JP', KO: 'ko-KR', ZH: 'zh-CN' };
