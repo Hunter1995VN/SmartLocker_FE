@@ -4,6 +4,7 @@ import PickupDelegationPanel from '../components/booking/PickupDelegationPanel';
 import StationReviewPanel from '../components/booking/StationReviewPanel';
 import LostItemPanel from '../components/booking/LostItemPanel';
 import RefundStatusPanel from '../components/booking/RefundStatusPanel';
+import TempOpenInfo from '../components/booking/TempOpenInfo';
 import BrandLoader from '../components/ui/BrandLoader';
 import { parseServerTime } from '../utils/serverTime';
 import React, { useState, useEffect, useRef } from 'react';
@@ -776,6 +777,7 @@ const BookingDetailPage: React.FC<BookingDetailPageProps> = ({ onNavigate, booki
                     </div>
 
                     <p className="text-sm font-semibold text-blue-900 bg-blue-50 border border-blue-200 p-3 rounded-xl">{t('Tại Kiosk của trạm, chọn Lấy đồ rồi quét QR hoặc nhập PIN. Thanh toán phụ phí nếu có, lấy hết hành lý và đóng chặt cửa để hoàn tất.')}</p>
+                    {booking && <TempOpenInfo key={booking.id} bookingId={booking.id} />}
                   </div>
                 )}
               </div>

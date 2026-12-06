@@ -8,6 +8,8 @@ import WalkInBooking from '../../components/kiosk/WalkInBooking';
 import SensorPhotoConfirmation from '../../components/kiosk/SensorPhotoConfirmation';
 import KioskLockerStatus from '../../components/kiosk/KioskLockerStatus';
 import ProhibitedItemsNotice from '../../components/kiosk/ProhibitedItemsNotice';
+import KioskTempOpenPanel from '../../components/kiosk/KioskTempOpenPanel';
+import { tempOpenText } from '../../utils/kioskTempOpenMessages';
 import { sounds } from '../../utils/soundEffects';
 import { CONTACT } from '../../utils/contact';
 import { QRCodeSVG } from 'qrcode.react';
@@ -27,8 +29,10 @@ import {
   type KioskLanguage
 } from '../../utils/kioskI18n';
 
-type KioskStep = 'WELCOME' | 'IDLE' | 'SAFETY_CONSENT' | 'AUTH' | 'LOCKER_ACTIVE' | 'OVERDUE' | 'SUCCESS' | 'REVIEW_PENDING' | 'WALK_IN';
-type OperationMode = 'CHECK_IN' | 'CHECK_OUT';
+type KioskStep = 'WELCOME' | 'IDLE' | 'SAFETY_CONSENT' | 'AUTH' | 'LOCKER_ACTIVE' | 'OVERDUE' | 'SUCCESS' | 'REVIEW_PENDING' | 'WALK_IN' | 'TEMP_OPEN_ACTIVE';
+// TEMP_OPEN: mở tạm giữa chừng (lấy / bỏ thêm đồ, đơn vẫn tiếp tục)
+type OperationMode = 'CHECK_IN' | 'CHECK_OUT' | 'TEMP_OPEN';
+const TEMP_OPEN_MAX = 3;
 type AuthMethod = 'QR' | 'ACCESS_CODE';
 
 export default function KioskPage() {
@@ -43,6 +47,8 @@ export default function KioskPage() {
   const [walkInPin, setWalkInPin] = useState('');
   const [lang, setLang] = useState<KioskLanguage>('VI');
   const x = kioskText(lang);
+  const tx = tempOpenText(lang);
+  const [tempOpen, setTempOpen] = useState<{ usedCount: number; maxCount: number; endAt: string }>();
 
   // Outdoor Sunlight Anti-Glare Mode (default true for outdoor tablet kiosk)
   const [outdoorMode, setOutdoorMode] = useState<boolean>(() => {
@@ -353,6 +359,7 @@ export default function KioskPage() {
     setActiveBookingId('');
     setActiveLockerId('');
     setActiveLockerCode('');
+    setTempOpen(undefined);
   };
 
   // Process QR or PIN
@@ -420,6 +427,24 @@ export default function KioskPage() {
           setActiveLockerSize(res.data.lockerSize);
           setActiveDoorState(res.data.doorState || 'UNKNOWN');
           setStep('LOCKER_ACTIVE');
+        } else {
+          setErrorMessage(rejection(res.message));
+          if (soundEnabled) sounds.playWarningAlert();
+        }
+      } else if (opMode === 'TEMP_OPEN') {
+        const res = await kioskApi.tempOpen({ stationId: targetStationId, credentialType: type, payload: rawValue });
+        if (res.success && res.data) {
+          accessGrantedRef.current = true;
+          if (soundEnabled) sounds.playUnlockSuccess();
+          sessionTokenRef.current = res.data.sessionToken;
+          setActiveBookingId(res.data.bookingId);
+          setActiveBookingCode(res.data.bookingCode);
+          setActiveLockerId(res.data.lockerId);
+          setActiveLockerCode(res.data.lockerCode);
+          setActiveLockerSize(res.data.lockerSize);
+          setActiveDoorState(res.data.doorState || 'UNKNOWN');
+          setTempOpen({ usedCount: res.data.usedCount, maxCount: res.data.maxCount, endAt: res.data.endAt });
+          setStep('TEMP_OPEN_ACTIVE');
         } else {
           setErrorMessage(rejection(res.message));
           if (soundEnabled) sounds.playWarningAlert();
@@ -794,6 +819,37 @@ export default function KioskPage() {
                 ))}
               </div>
 
+              {/* Mở tạm: lấy / bỏ thêm đồ giữa chừng, đơn vẫn tiếp tục */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (soundEnabled) sounds.playKeypadTap();
+                  setOpMode('TEMP_OPEN');
+                  setErrorMessage('');
+                  setAuthMethod('ACCESS_CODE');
+                  setStep('AUTH');
+                }}
+                className={`w-full px-5 py-3.5 rounded-2xl border-2 flex items-center justify-between gap-4 text-left transition-all cursor-pointer active:scale-[0.99] ${
+                  outdoorMode
+                    ? 'bg-amber-50/90 hover:bg-amber-100 border-amber-200 hover:border-amber-400 text-slate-900'
+                    : 'bg-amber-950/30 hover:bg-amber-950/50 border-amber-800/70 hover:border-amber-500 text-white'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className={`text-base font-extrabold ${outdoorMode ? 'text-amber-900' : 'text-amber-300'}`}>
+                    {tx('tempOpenButton')}
+                  </div>
+                  <div className={`text-xs truncate ${outdoorMode ? 'text-slate-600' : 'text-slate-400'}`}>
+                    {tx('tempOpenDesc', { max: TEMP_OPEN_MAX })}
+                  </div>
+                </div>
+                <span className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold ${
+                  outdoorMode ? 'bg-amber-500 text-white' : 'bg-amber-400 text-slate-950'
+                }`}>
+                  →
+                </span>
+              </button>
+
               {/* Walk-in Booking Entry Point */}
               <button
                 type="button"
@@ -887,7 +943,7 @@ export default function KioskPage() {
                   ? (outdoorMode ? 'text-sky-700' : 'text-sky-400')
                   : (outdoorMode ? 'text-emerald-700' : 'text-emerald-400')
               }`}>
-                {opMode === 'CHECK_IN' ? t.depositTitle : t.retrieveTitle}
+                {opMode === 'CHECK_IN' ? t.depositTitle : opMode === 'TEMP_OPEN' ? tx('tempOpenTitle') : t.retrieveTitle}
               </h2>
             </div>
 
@@ -1014,6 +1070,24 @@ export default function KioskPage() {
               </div>
             )}
           </div>
+        )}
+
+        {step === 'TEMP_OPEN_ACTIVE' && tempOpen && sessionTokenRef.current && (
+          <KioskTempOpenPanel
+            lang={lang}
+            outdoorMode={outdoorMode}
+            stationId={stationId}
+            bookingId={activeBookingId}
+            bookingCode={activeBookingCode}
+            sessionToken={sessionTokenRef.current}
+            lockerCode={activeLockerCode}
+            usedCount={tempOpen.usedCount}
+            maxCount={tempOpen.maxCount}
+            endAt={tempOpen.endAt}
+            initialDoorState={activeDoorState}
+            onDone={handleReturnToWelcome}
+            onHelp={() => setShowHelpModal(true)}
+          />
         )}
 
         {step === 'LOCKER_ACTIVE' && (
