@@ -4269,4 +4269,7 @@ export const EN: Record<string, string> = {
   "(6 chữ số từ email)": "(6 digits from email)",
   "Mã có hiệu lực trong 5 phút": "Code expires in 5 minutes",
   "Xóa mã": "Clear code",
+  "Ảnh minh họa JPG / PNG (tối đa 500 KB)": "Illustration photo JPG / PNG (up to 500 KB)",
+  "Hỗ trợ ảnh .JPG, .JPEG, .PNG (≤ 500 KB)": "Supports .JPG, .JPEG, .PNG images (≤ 500 KB)",
+  "Chọn ảnh JPG hoặc PNG tối đa 500 KB, hoặc bỏ chọn ảnh để tiếp tục.": "Choose a JPG or PNG image up to 500 KB, or clear the photo to continue.",
 };
