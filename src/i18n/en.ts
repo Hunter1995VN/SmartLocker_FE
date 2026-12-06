@@ -4272,4 +4272,9 @@ export const EN: Record<string, string> = {
   "Ảnh minh họa JPG / PNG (tối đa 500 KB)": "Illustration photo JPG / PNG (up to 500 KB)",
   "Hỗ trợ ảnh .JPG, .JPEG, .PNG (≤ 500 KB)": "Supports .JPG, .JPEG, .PNG images (≤ 500 KB)",
   "Chọn ảnh JPG hoặc PNG tối đa 500 KB, hoặc bỏ chọn ảnh để tiếp tục.": "Choose a JPG or PNG image up to 500 KB, or clear the photo to continue.",
+  "Đang chờ kiểm tra": "Pending inspection",
+  "Đã tìm thấy đồ": "Item found",
+  "Đã bàn giao lại": "Returned to customer",
+  "Không tìm thấy": "Not found",
+  "Đã đóng yêu cầu": "Request closed",
 };
