@@ -120,9 +120,7 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                 <div className="relative z-10 flex flex-col justify-between p-12 xl:p-16 w-full">
                     {/* Logo */}
                     <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-2xl flex items-center justify-center" style={{background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.25)'}}>
-                            <Lock className="w-5 h-5 text-white" />
-                        </div>
+                        <img src="/logo-mark.svg" alt="SmartLocker" className="w-11 h-11 rounded-2xl object-cover shadow-lg ring-1 ring-white/25" />
                         <div>
                             <span className="text-lg font-extrabold text-white tracking-tight">SmartLocker</span>
                             <p className="text-xs text-white/60 uppercase tracking-widest">{t('Tủ hành lý thông minh')}</p>
