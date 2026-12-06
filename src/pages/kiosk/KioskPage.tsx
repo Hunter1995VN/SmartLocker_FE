@@ -107,6 +107,7 @@ export default function KioskPage() {
   const INACTIVITY_TIMEOUT_SEC = 75;
   const lastActivityRef = useRef<number>(Date.now());
   const [inactivitySecondsLeft, setInactivitySecondsLeft] = useState<number>(INACTIVITY_TIMEOUT_SEC);
+  const [walkInSessionActive, setWalkInSessionActive] = useState<boolean>(false);
 
   // Real-time clock
   const [currentTime, setCurrentTime] = useState<string>('');
@@ -291,10 +292,10 @@ export default function KioskPage() {
     setStep('IDLE');
   };
 
-  // Inactivity auto-reset for public kiosk screens (IDLE / SAFETY_CONSENT / AUTH / OVERDUE / WALK_IN)
+  // Inactivity auto-reset for public kiosk screens (paused while a Walk-in QR/PIN session is live)
   useEffect(() => {
     const resetSteps: KioskStep[] = ['IDLE', 'SAFETY_CONSENT', 'AUTH', 'OVERDUE', 'WALK_IN'];
-    if (!resetSteps.includes(step)) {
+    if (!resetSteps.includes(step) || (step === 'WALK_IN' && walkInSessionActive)) {
       setInactivitySecondsLeft(INACTIVITY_TIMEOUT_SEC);
       return;
     }
@@ -323,7 +324,7 @@ export default function KioskPage() {
       window.removeEventListener('keydown', markActive);
       window.clearInterval(timer);
     };
-  }, [step]);
+  }, [step, walkInSessionActive]);
 
   // Return to Welcome (Language Select) after completing transaction
   const handleReturnToWelcome = () => {
@@ -336,6 +337,7 @@ export default function KioskPage() {
     activeLockerIdRef.current = '';
     activeLockerCodeRef.current = '';
     setWalkInPin('');
+    setWalkInSessionActive(false);
     setOfflineNotice('');
     setDepositConsentAccepted(false);
     setLang('VI');
@@ -688,7 +690,7 @@ export default function KioskPage() {
           2. MAIN VIEWPORT WORKSPACE (STRICTLY FITS 100VH WITHOUT SCROLLBAR)
          ========================================================================= */}
       <main className="flex-1 min-h-0 flex flex-col items-center justify-center p-3 md:p-5 max-w-6xl mx-auto w-full z-10 overflow-hidden">
-                {step === 'WALK_IN' && <div className="w-full max-h-full overflow-y-auto"><WalkInBooking lang={lang} stationId={stationId} onCancel={handleReturnToWelcome} onReady={async pin => { setWalkInPin(pin); setDepositConsentAccepted(true); await handleProcessCredential('ACCESS_CODE', pin, true); }}/></div>}
+                {step === 'WALK_IN' && <div className="w-full max-h-full overflow-y-auto"><WalkInBooking lang={lang} stationId={stationId} onCancel={handleReturnToWelcome} onSessionActiveChange={setWalkInSessionActive} onReady={async pin => { setWalkInPin(pin); setWalkInSessionActive(false); setDepositConsentAccepted(true); await handleProcessCredential('ACCESS_CODE', pin, true); }}/></div>}
         {walkInPin && step === 'LOCKER_ACTIVE' && <section className="rounded-xl bg-blue-50 p-3 text-center text-slate-900"><p>{x('savePin')}</p><strong className="text-2xl font-mono">{walkInPin.slice(0,4)} {walkInPin.slice(4)}</strong></section>}
 
 
@@ -1341,7 +1343,7 @@ export default function KioskPage() {
           : 'bg-[#101622] border-slate-800/80 text-slate-400'
       }`}>
         <span>SmartLocker</span>
-        {['IDLE', 'SAFETY_CONSENT', 'AUTH', 'OVERDUE', 'WALK_IN'].includes(step) && inactivitySecondsLeft <= 20 && (
+        {(['IDLE', 'SAFETY_CONSENT', 'AUTH', 'OVERDUE'].includes(step) || (step === 'WALK_IN' && !walkInSessionActive)) && inactivitySecondsLeft <= 20 && (
           <span className="font-mono font-bold text-amber-600">
             {x('autoResetIn').replace('{s}', String(inactivitySecondsLeft))}
           </span>
