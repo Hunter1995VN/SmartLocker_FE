@@ -22,7 +22,8 @@ import {
   ExternalLink,
   Zap,
   X,
-  Star
+  Star,
+  PackageSearch
 } from 'lucide-react';
 import { ExtendBookingModal } from '../components/booking/ExtendBookingModal';
 import { CancelBookingModal } from '../components/booking/CancelBookingModal';
@@ -184,6 +185,14 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
     (historyStatusFilter !== 'ALL' ? 1 : 0) +
     (historySizeFilter !== 'ALL' ? 1 : 0) +
     (historySort !== 'newest' ? 1 : 0);
+
+  const isWithinLostItemWindow = (item: BookingListItemDto) => {
+    if (!['COMPLETED', 'COMPLETED_MANUAL'].includes(item.status)) return false;
+    const raw = item.checkedOutAt || item.endAt;
+    if (!raw) return false;
+    const checkoutMs = parseServerTime(raw);
+    return Number.isFinite(checkoutMs) && Date.now() >= checkoutMs && Date.now() - checkoutMs <= 7 * 86400000;
+  };
 
   const resetHistoryFilters = () => {
     setSearchQuery('');
@@ -874,7 +883,13 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                           }`}>
                             {item.status}
                           </span>
-                          <span className="font-mono text-xs text-slate-900 font-bold">{item.bookingCode}</span>
+                          <button
+                            type="button"
+                            onClick={() => onNavigate('booking-detail', { bookingId: item.id })}
+                            className="font-mono text-xs text-slate-900 font-bold hover:text-blue-600 hover:underline cursor-pointer"
+                          >
+                            {item.bookingCode}
+                          </button>
                           <span className="text-xs text-slate-500">·</span>
                           <span className="text-xs text-secondary">{new Date(parseServerTime(item.startAt)).toLocaleDateString('vi-VN')}</span>
                         </div>
@@ -894,6 +909,23 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                       <div className="flex flex-wrap items-center gap-2">
                         {['COMPLETED', 'COMPLETED_MANUAL'].includes(item.status) && (
                           <>
+                            <button
+                              type="button"
+                              onClick={() => onNavigate('booking-detail', { bookingId: item.id })}
+                              className="px-3 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                            >
+                              {t('Chi tiết')}
+                            </button>
+                            {isWithinLostItemWindow(item) && (
+                              <button
+                                type="button"
+                                onClick={() => onNavigate('booking-detail', { bookingId: item.id })}
+                                className="px-3 py-2 bg-orange-50 border border-orange-200 text-orange-800 hover:bg-orange-100 text-xs font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <PackageSearch className="w-3.5 h-3.5 text-orange-600" />
+                                <span>{t('Gửi báo quên đồ')}</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => setReviewBooking(item)}
@@ -931,11 +963,29 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                           </>
                         )}
                         {item.status === 'CANCELLED' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => onNavigate('booking-detail', { bookingId: item.id })}
+                              className="px-3 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                            >
+                              {t('Chi tiết')}
+                            </button>
+                            <button
+                              onClick={() => setCancelledDetailBooking(item)}
+                              className="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                            >
+                              {t('Chi tiết hủy đơn')}
+                            </button>
+                          </>
+                        )}
+                        {!['COMPLETED', 'COMPLETED_MANUAL', 'CANCELLED'].includes(item.status) && (
                           <button
-                            onClick={() => setCancelledDetailBooking(item)}
-                            className="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                            type="button"
+                            onClick={() => onNavigate('booking-detail', { bookingId: item.id })}
+                            className="px-3 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
                           >
-                            {t('Chi tiết hủy đơn')}
+                            {t('Chi tiết')}
                           </button>
                         )}
                       </div>
