@@ -68,7 +68,7 @@ export default function AdminSidebar({
         <aside className="w-64 sticky top-0 h-screen bg-white border-r border-slate-200/90 flex flex-col shrink-0 select-none print:hidden">
             {/* Top Logo & App Title */}
             <div className="p-5 border-b border-slate-100 flex items-center gap-3 shrink-0">
-                <img src="/logo-mark.svg" alt="SmartLocker" className="w-9 h-9 rounded-xl object-cover shadow-md shadow-blue-500/20 shrink-0" />
+                <img src="/logo-mark.svg?v=20261206" alt="SmartLocker" className="w-9 h-9 rounded-xl object-cover shadow-md shadow-blue-500/20 shrink-0" />
                 <div>
                     <div className="flex items-center gap-1.5">
                         <span className="text-base font-extrabold text-slate-900 tracking-tight">SmartLocker</span>

@@ -150,7 +150,7 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
                 <div className="relative z-10 flex flex-col justify-between p-10 xl:p-14 w-full">
                     {/* Logo */}
                     <div className="flex items-center gap-3">
-                        <img src="/logo-mark.svg" alt="SmartLocker" className="w-11 h-11 rounded-2xl object-cover shadow-lg ring-1 ring-white/25" />
+                        <img src="/logo-mark.svg?v=20261206" alt="SmartLocker" className="w-11 h-11 rounded-2xl object-cover shadow-lg ring-1 ring-white/25" />
                         <div>
                             <span className="text-lg font-extrabold text-white tracking-tight">SmartLocker</span>
                             <p className="text-xs text-white/60 uppercase tracking-widest">{t('Tủ hành lý thông minh')}</p>

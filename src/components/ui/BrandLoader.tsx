@@ -1,4 +1,3 @@
-import { Lock } from 'lucide-react';
 import { useT } from '../../i18n';
 
 interface BrandLoaderProps {
@@ -69,9 +68,9 @@ export default function BrandLoader({
                     <circle cx="70" cy="40" r="2.75" className="fill-primary" />
                 </svg>
 
-                {/* Central circular badge with crisp Lock icon */}
-                <div className="relative w-11 h-11 rounded-full bg-primary/12 dark:bg-primary/20 border border-primary/30 flex items-center justify-center shadow-xs">
-                    <Lock className="w-[18px] h-[18px] text-primary" strokeWidth={2.2} />
+                {/* Central circular badge with SmartLocker brand logo */}
+                <div className="relative w-11 h-11 rounded-2xl bg-white dark:bg-slate-900 border border-primary/20 flex items-center justify-center shadow-xs overflow-hidden p-0.5">
+                    <img src="/logo-mark.svg?v=20261206" alt="SmartLocker" className="w-full h-full rounded-xl object-cover" />
                 </div>
             </div>
 

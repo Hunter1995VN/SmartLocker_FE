@@ -149,7 +149,7 @@ export default function AdminHeader({
                         className="flex items-center gap-2.5 transition-transform active:scale-[0.98] cursor-pointer shrink-0"
                         title={t('Về trang tổng quan')}
                     >
-                        <img src="/logo-mark.svg" alt="SmartLocker" className="w-9 h-9 rounded-xl object-cover shadow-sm" />
+                        <img src="/logo-mark.svg?v=20261206" alt="SmartLocker" className="w-9 h-9 rounded-xl object-cover shadow-sm" />
                         <div className="flex items-center gap-1.5">
                             <span className="font-bold text-base sm:text-lg tracking-tight text-on-surface">
                                 Smart<span className="text-primary-container">Locker</span>
