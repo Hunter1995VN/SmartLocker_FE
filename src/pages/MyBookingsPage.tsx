@@ -28,9 +28,10 @@ import {
 import { ExtendBookingModal } from '../components/booking/ExtendBookingModal';
 import { CancelBookingModal } from '../components/booking/CancelBookingModal';
 import { OfflineTicketModal } from '../components/booking/OfflineTicketModal';
+import { OverdueQrPaymentModal } from '../components/booking/OverdueQrPaymentModal';
 import StationReviewPanel from '../components/booking/StationReviewPanel';
 import { ReceiptVatModal } from '../components/booking/ReceiptVatModal';
-import { getMyBookings, cancelBooking, payOverdueFee, getOfflineTicket, type BookingListItemDto, type OfflineTicketDto } from '../api/bookingService';
+import { getMyBookings, cancelBooking, payOverdueFee, getOfflineTicket, type BookingListItemDto, type CreateBookingResponse, type OfflineTicketDto } from '../api/bookingService';
 import { offlineTicketStore } from '../utils/offlineTicketStore';
 import {
   buildGoogleMapsDirectionsUrl,
@@ -69,6 +70,8 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
   // Modals state
   const [showOverdueModal, setShowOverdueModal] = useState<boolean>(false);
   const [isPayingOverdue, setIsPayingOverdue] = useState<boolean>(false);
+  const [overdueQrPayment, setOverdueQrPayment] = useState<CreateBookingResponse | null>(null);
+  const [showOverdueQrModal, setShowOverdueQrModal] = useState<boolean>(false);
   const [showExtendModal, setShowExtendModal] = useState<boolean>(false);
   const [quickExtendHours, setQuickExtendHours] = useState<number>(3);
   const [autoStartExtendPayment, setAutoStartExtendPayment] = useState<boolean>(false);
@@ -1115,9 +1118,10 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                   setIsPayingOverdue(true);
                   try {
                     const res = await payOverdueFee(selectedBooking.id);
-                    if (res.success && res.data?.paymentUrl) {
-                      showToast(t('Đang chuyển hướng đến trang thanh toán...'));
-                      window.location.href = res.data.paymentUrl;
+                    if (res.success && res.data) {
+                      setShowOverdueModal(false);
+                      setOverdueQrPayment(res.data);
+                      setShowOverdueQrModal(true);
                     } else {
                       showToast(res.message || t('Có lỗi xảy ra khi tạo thanh toán phí phạt.'));
                       setShowOverdueModal(false);
@@ -1141,6 +1145,24 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
         </div>
         );
       })()}
+
+      {/* IN-APP OVERDUE VIETQR MODAL */}
+      {selectedBooking && (
+        <OverdueQrPaymentModal
+          isOpen={showOverdueQrModal}
+          onClose={() => setShowOverdueQrModal(false)}
+          paymentData={overdueQrPayment}
+          bookingId={selectedBooking.id}
+          bookingCode={selectedBooking.bookingCode}
+          stationName={selectedBooking.stationName}
+          lockerCode={selectedBooking.lockerCode}
+          onPaid={async () => {
+            showToast(t('Thanh toán phụ phí quá hạn thành công!'));
+            await fetchBookings();
+          }}
+          onViewTicket={(id) => onNavigate('booking-detail', { bookingId: id })}
+        />
+      )}
 
       {/* OFFLINE TICKET PASS MODAL */}
       <OfflineTicketModal
