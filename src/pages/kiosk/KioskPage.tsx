@@ -112,7 +112,6 @@ export default function KioskPage() {
 
   // UC-T13: Offline Retreival State (HMAC-SHA256 Token)
   const [isOfflineMode, setIsOfflineMode] = useState<boolean>(false);
-  const [offlineNotice, setOfflineNotice] = useState<string>('');
 
   // UC-C27: Sensor anomaly modal
   const [showSensorModal, setShowSensorModal] = useState<boolean>(false);
@@ -360,7 +359,6 @@ export default function KioskPage() {
     activeLockerCodeRef.current = '';
     setWalkInPin('');
     setWalkInSessionActive(false);
-    setOfflineNotice('');
     setDepositConsentAccepted(false);
     setLang('VI');
     setStep('WELCOME');
@@ -466,25 +464,15 @@ export default function KioskPage() {
           if (soundEnabled) sounds.playWarningAlert();
         }
       } else {
-        // UC-T13: Kiểm tra chế độ ngoại tuyến hoặc mã vé HMAC-SHA256
-        let res: any;
-        if (isOfflineMode || rawValue.includes('.')) {
-          res = await kioskApi.offlineCheckOut({
-            stationId: targetStationId,
-            credentialType: type,
-            payload: rawValue,
-          });
-          if (res.success && res.data) {
-            setOfflineNotice(res.data.message || '[XÁC THỰC NGOẠI TUYẾN] HMAC-SHA256 hợp lệ.');
-          }
-        } else {
-          res = await kioskApi.checkOut({
-            sessionToken: sessionTokenRef.current,
-            stationId: targetStationId,
-            credentialType: type,
-            payload: rawValue,
-          });
-        }
+        const checkoutRequest = {
+          sessionToken: sessionTokenRef.current,
+          stationId: targetStationId,
+          credentialType: type,
+          payload: rawValue,
+        };
+        const res = type === 'QR' && rawValue.includes('.')
+          ? await kioskApi.offlineCheckOut(checkoutRequest)
+          : await kioskApi.checkOut(checkoutRequest);
 
         if (res.success && res.data) {
           if (res.data.isOverdue) {
@@ -504,7 +492,7 @@ export default function KioskPage() {
             setActiveLockerId(res.data.lockerId || '');
             setActiveLockerCode(res.data.lockerCode || '');
             setActiveLockerSize(res.data.lockerSize || '');
-            setActiveDoorState(res.data.doorState || 'OPEN');
+            setActiveDoorState(res.data.doorState || 'UNKNOWN');
             setStep('LOCKER_ACTIVE');
           }
         } else {
@@ -513,33 +501,6 @@ export default function KioskPage() {
         }
       }
     } catch (err: any) {
-      // UC-T13: Nếu gặp lỗi mạng khi CHECK_OUT hoặc quét vé có chữ ký số HMAC, tự động fallback sang xác thực ngoại tuyến
-      if (opMode === 'CHECK_OUT' && (err.code === 'ERR_NETWORK' || !err.response || rawValue.includes('.'))) {
-        try {
-          const offlineRes = await kioskApi.offlineCheckOut({
-            stationId: targetStationId,
-            credentialType: type,
-            payload: rawValue,
-          });
-          if (offlineRes.success && offlineRes.data) {
-            accessGrantedRef.current = true;
-            if (soundEnabled) sounds.playUnlockSuccess();
-            setOfflineNotice(offlineRes.data.message || '[XÁC THỰC NGOẠI TUYẾN] HMAC-SHA256 hợp lệ. Chốt tủ đã mở.');
-            setActiveBookingId(offlineRes.data.bookingId || '');
-            setActiveBookingCode(offlineRes.data.bookingCode || '');
-            setActiveLockerId(offlineRes.data.lockerId || '');
-            setActiveLockerCode(offlineRes.data.lockerCode || '');
-            setActiveLockerSize(offlineRes.data.lockerSize || '');
-            setActiveDoorState(offlineRes.data.doorState || 'OPEN');
-            setStep('LOCKER_ACTIVE');
-            return;
-          }
-        } catch (offlineErr: any) {
-          setErrorMessage(offlineErr.response?.data?.message || 'Mất kết nối mạng và xác thực ngoại tuyến không thành công.');
-          if (soundEnabled) sounds.playWarningAlert();
-          return;
-        }
-      }
       if (err.code === 'ERR_NETWORK' || !err.response) {
         setErrorMessage(x('networkError'));
       } else {
@@ -1138,32 +1099,6 @@ export default function KioskPage() {
                   mode="reminder"
                   outdoorMode={outdoorMode}
                 />
-              )}
-
-              {/* UC-T13: Offline Notice & Confirm Pickup moved cleanly into LOCKER_ACTIVE */}
-              {offlineNotice && (
-                <div className={`p-3 rounded-xl text-xs flex items-center gap-2 border ${
-                  outdoorMode
-                    ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
-                    : 'bg-emerald-950/70 border-emerald-500/50 text-emerald-300'
-                }`}>
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-                  <span>{offlineNotice}</span>
-                </div>
-              )}
-
-              {(offlineNotice || (isOfflineMode && opMode === 'CHECK_OUT')) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    accessGrantedRef.current = false;
-                    setStep('SUCCESS');
-                  }}
-                  className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <span>✓</span>
-                  <span>{x('confirmPickupOffline')}</span>
-                </button>
               )}
 
               <div className="flex items-center justify-between text-sm">
