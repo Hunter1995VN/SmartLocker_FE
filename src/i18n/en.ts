@@ -4461,4 +4461,10 @@ export const EN: Record<string, string> = {
   "Đã xác nhận bàn giao đồ cho khách.": "Handover to the customer confirmed.",
   "Đã xác nhận. Nhân viên sẽ cất đồ vào tủ và gửi mã PIN cho bạn.": "Confirmed. Staff will place the item in a locker and send you a PIN.",
   "Đã xác nhận. Đọc mã bàn giao cho nhân viên khi đến quầy.": "Confirmed. Read the handover code to staff at the counter.",
+  // Mở tạm ô tủ tại kiosk
+  "Mở tạm tại kiosk": "Temporary open at kiosk",
+  "Còn {left}/{max} lần": "{left}/{max} left",
+  "Quên đồ trong tủ? Tại kiosk chọn \"Mở tạm\", nhập PIN hoặc quét QR để lấy / bỏ thêm đồ. Đơn vẫn tiếp tục, không tính thêm tiền.": "Forgot something in the locker? At the kiosk choose \"Open temporarily\" and enter your PIN or scan the QR to take or add items. Your booking continues at no extra cost.",
+  "Đơn hiện không thể mở tạm (đã dùng hết lượt hoặc đã hết giờ). Chọn \"Lấy đồ\" tại kiosk để kết thúc đơn.": "This booking can no longer be opened temporarily (no opens left or time is up). Choose \"Pick up\" at the kiosk to finish the booking.",
+  "Đã mở tạm lúc: {times}": "Opened temporarily at: {times}",
 };
