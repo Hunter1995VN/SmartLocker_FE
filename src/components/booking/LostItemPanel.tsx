@@ -409,7 +409,7 @@ export default function LostItemPanel({
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${statusInfo.cls}`}
                       >
-                        {statusInfo.label}
+                        {t(statusInfo.label)}
                       </span>
                     </div>
 
