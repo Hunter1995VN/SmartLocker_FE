@@ -68,6 +68,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
 
   // Modals state
   const [showOverdueModal, setShowOverdueModal] = useState<boolean>(false);
+  const [isPayingOverdue, setIsPayingOverdue] = useState<boolean>(false);
   const [showExtendModal, setShowExtendModal] = useState<boolean>(false);
   const [quickExtendHours, setQuickExtendHours] = useState<number>(3);
   const [autoStartExtendPayment, setAutoStartExtendPayment] = useState<boolean>(false);
@@ -113,6 +114,33 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
 
   const formatCurrency = (val: number) => {
     return new Intl.NumberFormat('vi-VN').format(val);
+  };
+
+  const getEffectiveOverdueInfo = (b: BookingListItemDto) => {
+    const grace = b.gracePeriodMinutes ?? 15;
+    const defaultRate = b.size === 'L' ? 30000 : b.size === 'M' ? 22500 : 15000;
+    const rate =
+      b.overdueFeePerHour && b.overdueFeePerHour > 0
+        ? b.overdueFeePerHour
+        : b.hourlyRate && b.hourlyRate > 0
+          ? Math.round(b.hourlyRate * 1.5)
+          : defaultRate;
+
+    const endMs = parseServerTime(b.endAt);
+    const overdueMinutes = Number.isFinite(endMs)
+      ? Math.max(0, (Date.now() - endMs) / 60000 - grace)
+      : 0;
+    const fallbackHours = overdueMinutes > 0 ? Math.ceil(overdueMinutes / 60) : 0;
+    const hours = b.overdueHours && b.overdueHours > 0 ? b.overdueHours : fallbackHours;
+
+    const fee =
+      b.currentOverdueFee != null && b.currentOverdueFee > 0
+        ? b.currentOverdueFee
+        : b.isOverdue
+          ? hours * rate
+          : 0;
+
+    return { grace, rate, hours, fee };
   };
 
   const fetchBookings = async () => {
@@ -389,21 +417,36 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
             </div>
           ))}
 
-          {activeBookings.filter(b => b.status === 'STORED' && !b.isOverdue).map((b) => (
+          {activeBookings.filter(b => b.status === 'STORED' && !b.isOverdue).map((b) => {
+             const info = getEffectiveOverdueInfo(b);
+             return (
              <div key={`notice-${b.id}`} className="p-4 rounded-xl bg-amber-50/90 border border-amber-200/80 flex items-start gap-3.5 shadow-xs">
                <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5 shrink-0" />
                <div className="flex-1">
                  <p className="text-sm text-amber-900 font-bold">{t('Ngăn tủ {code} đang hoạt động', { code: b.lockerCode ?? '' })}</p>
                  <p className="text-sm text-amber-800 mt-0.5">{t('Có thể áp dụng thời gian ân hạn miễn phí. Xem chi tiết trong vé mở tủ.')}</p>
                </div>
-               <button onClick={() => alert(t('Chính sách lưu trữ: Miễn phí 15 phút ân hạn sau giờ kết thúc. Sau 15 phút, tính phí 15,000 VND mỗi 30 phút.'))} className="text-xs text-amber-900 underline hover:text-amber-950 self-center hidden sm:block cursor-pointer">
+               <button
+                 onClick={() =>
+                   alert(
+                     t(
+                       'Chính sách lưu trữ: Miễn phí {grace} phút ân hạn sau giờ kết thúc. Sau thời gian ân hạn, phí quá hạn là {rate} VND/giờ (làm tròn lên theo giờ).',
+                       { grace: info.grace, rate: formatCurrency(info.rate) }
+                     )
+                   )
+                 }
+                 className="text-xs text-amber-900 underline hover:text-amber-950 self-center hidden sm:block cursor-pointer"
+               >
                  {t('Xem chính sách')}
                </button>
              </div>
-          ))}
+             );
+          })}
 
           {/* Overdue Fee Notice (UC-T09) */}
-          {activeBookings.filter(b => b.isOverdue).map((b) => (
+          {activeBookings.filter(b => b.isOverdue).map((b) => {
+            const overdueInfo = getEffectiveOverdueInfo(b);
+            return (
             <div key={`overdue-${b.id}`} className="p-4 rounded-xl bg-red-50 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs animate-fade-in-up">
               <div className="flex items-start sm:items-center gap-3">
                 <div className="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center shrink-0">
@@ -414,7 +457,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                     {t('Đơn')} {b.bookingCode} {t('đã quá hạn')}
                   </p>
                   <p className="text-sm text-secondary">
-                    {t('Tủ')} {b.lockerCode} ({b.stationName}{t('). Phí phát sinh thêm:')} <span className="font-semibold text-slate-900">{formatCurrency(b.currentOverdueFee || 0)} VND</span>
+                    {t('Tủ')} {b.lockerCode} ({b.stationName}{t('). Phí phát sinh thêm:')} <span className="font-semibold text-slate-900">{formatCurrency(overdueInfo.fee)} VND</span>
                   </p>
                 </div>
               </div>
@@ -428,7 +471,8 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                 {t('Thanh toán phí quá hạn ngay')}
               </button>
             </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* NAVIGATION TABS */}
@@ -1018,7 +1062,9 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
       </main>
 
       {/* OVERDUE PAYMENT MODAL (UC-T09) */}
-      {showOverdueModal && selectedBooking && (
+      {showOverdueModal && selectedBooking && (() => {
+        const selectedOverdue = getEffectiveOverdueInfo(selectedBooking);
+        return (
         <div className="fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white w-full max-w-md rounded-2xl border border-outline-variant/30 shadow-2xl p-6 space-y-5 animate-fade-in-up">
             <div className="flex items-center justify-between border-b border-outline-variant/30 pb-3">
@@ -1026,49 +1072,75 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                 <AlertCircle className="w-5 h-5 text-rose-600" />
                 <h3 className="text-base font-bold text-on-surface">{t('Thanh toán phí phạt quá hạn')}</h3>
               </div>
-              <button onClick={() => setShowOverdueModal(false)} className="text-secondary hover:text-on-surface">✕</button>
+              <button onClick={() => !isPayingOverdue && setShowOverdueModal(false)} className="text-secondary hover:text-on-surface cursor-pointer">✕</button>
             </div>
 
             <div className="bg-rose-50 border border-rose-200 rounded-xl p-3.5 space-y-1 text-xs">
               <p className="font-bold text-rose-900">{t('Đơn hàng')} {selectedBooking.bookingCode} {t('quá hạn')}</p>
               <p className="text-rose-700">{t('Trạm')} {selectedBooking.stationName} {t('· Ô tủ')} {selectedBooking.lockerCode}</p>
-              <p className="text-rose-600">{t('Theo quy định: Phí phạt 15,000 VND cho mỗi 30 phút quá hạn.')}</p>
+              <p className="text-rose-600">
+                {t('Theo quy định: Sau {grace} phút ân hạn miễn phí, phí quá hạn là {rate} VND/giờ (làm tròn lên theo giờ).', {
+                  grace: selectedOverdue.grace,
+                  rate: formatCurrency(selectedOverdue.rate),
+                })}
+              </p>
             </div>
 
-            <div className="bg-surface-container-low p-4 rounded-xl flex justify-between items-center text-xs">
-              <span className="font-semibold text-slate-700">{t('Tổng phí cần nộp:')}</span>
-              <span className="font-mono text-xl font-extrabold text-rose-600">{formatCurrency(selectedBooking.currentOverdueFee || 0)} VND</span>
+            <div className="bg-surface-container-low p-4 rounded-xl space-y-2 text-xs">
+              {selectedOverdue.hours > 0 && (
+                <div className="flex justify-between items-center text-slate-600 pb-2 border-b border-outline-variant/30">
+                  <span>{t('Thời gian quá hạn tính phí:')}</span>
+                  <span className="font-semibold text-slate-800">
+                    {selectedOverdue.hours} {t('giờ')} × {formatCurrency(selectedOverdue.rate)} VND
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-between items-center">
+                <span className="font-semibold text-slate-700">{t('Tổng phí cần nộp:')}</span>
+                <span className="font-mono text-xl font-extrabold text-rose-600">{formatCurrency(selectedOverdue.fee)} VND</span>
+              </div>
             </div>
 
             <div className="flex gap-3 pt-2">
               <button
+                disabled={isPayingOverdue}
                 onClick={() => setShowOverdueModal(false)}
-                className="flex-1 py-2.5 rounded-xl border border-outline-variant text-xs font-semibold text-secondary hover:bg-slate-50 cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl border border-outline-variant text-xs font-semibold text-secondary hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
               >
                 {t('Để sau')}
               </button>
               <button
+                disabled={isPayingOverdue}
                 onClick={async () => {
+                  setIsPayingOverdue(true);
                   try {
                     const res = await payOverdueFee(selectedBooking.id);
                     if (res.success && res.data?.paymentUrl) {
-                      window.open(res.data.paymentUrl, '_blank');
                       showToast(t('Đang chuyển hướng đến trang thanh toán...'));
+                      window.location.href = res.data.paymentUrl;
+                    } else {
+                      showToast(res.message || t('Có lỗi xảy ra khi tạo thanh toán phí phạt.'));
+                      setShowOverdueModal(false);
+                      void fetchBookings();
                     }
-                  } catch (e) {
-                    showToast(t('Có lỗi xảy ra khi tạo thanh toán phí phạt.'));
-                  } finally {
+                  } catch (e: any) {
+                    const errMsg = e?.response?.data?.message || t('Có lỗi xảy ra khi tạo thanh toán phí phạt.');
+                    showToast(errMsg);
                     setShowOverdueModal(false);
+                    void fetchBookings();
+                  } finally {
+                    setIsPayingOverdue(false);
                   }
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
               >
-                {t('Xác nhận thanh toán')}
+                {isPayingOverdue ? t('Đang xử lý...') : t('Xác nhận thanh toán')}
               </button>
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* OFFLINE TICKET PASS MODAL */}
       <OfflineTicketModal
@@ -1096,7 +1168,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
           currentEndTime={new Date(parseServerTime(selectedBooking.endAt)).toLocaleString('vi-VN')}
           hourlyRate={selectedBooking.hourlyRate}
           maxHours={selectedBooking.maxHours}
-          overdueFee={selectedBooking.currentOverdueFee}
+          overdueFee={getEffectiveOverdueInfo(selectedBooking).fee}
           initialHours={quickExtendHours}
           autoCreatePayment={autoStartExtendPayment}
           onExtended={async () => {
