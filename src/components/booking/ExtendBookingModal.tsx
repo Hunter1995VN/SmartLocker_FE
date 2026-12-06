@@ -109,15 +109,14 @@ export const ExtendBookingModal: React.FC<ExtendBookingModalProps> = ({
           if (res.success && res.data) {
             setPaymentData(res.data);
           } else {
-            setErrorMsg(res.message || 'Không thể khởi tạo giao dịch gia hạn. Vui lòng thử lại.');
+            setErrorMsg(res.message ? t(res.message) : t('Không thể khởi tạo giao dịch gia hạn. Vui lòng thử lại.'));
           }
         })
         .catch((err: any) => {
           if (cancelled) return;
+          const rawMsg = err.response?.data?.message || err.message;
           setErrorMsg(
-            err.response?.data?.message ||
-              err.message ||
-              'Lỗi kết nối khi tạo yêu cầu gia hạn.'
+            rawMsg ? t(rawMsg) : t('Lỗi kết nối khi tạo yêu cầu gia hạn.')
           );
         })
         .finally(() => {
@@ -205,13 +204,12 @@ export const ExtendBookingModal: React.FC<ExtendBookingModalProps> = ({
       if (res.success && res.data) {
         setPaymentData(res.data);
       } else {
-        setErrorMsg(res.message || t('Không thể khởi tạo giao dịch gia hạn. Vui lòng thử lại.'));
+        setErrorMsg(res.message ? t(res.message) : t('Không thể khởi tạo giao dịch gia hạn. Vui lòng thử lại.'));
       }
     } catch (err: any) {
+      const rawMsg = err.response?.data?.message || err.message;
       setErrorMsg(
-        err.response?.data?.message ||
-          err.message ||
-          t('Lỗi kết nối khi tạo yêu cầu gia hạn.')
+        rawMsg ? t(rawMsg) : t('Lỗi kết nối khi tạo yêu cầu gia hạn.')
       );
     } finally {
       setIsSubmitting(false);
