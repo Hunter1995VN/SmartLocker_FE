@@ -62,6 +62,13 @@ export interface IoTDeviceDto {
 export interface SwapSpareLockerRequest {
     reason: string;
     openNewLocker?: boolean;
+    spareLockerId?: string;
+}
+
+export interface SpareLockerOptionDto {
+    lockerId: string;
+    lockerCode: string;
+    size: string;
 }
 
 export interface SwapSpareLockerResultDto {
@@ -70,6 +77,7 @@ export interface SwapSpareLockerResultDto {
     newLockerId: string;
     newLockerCode: string;
     size: string;
+    unlockCommandSent?: boolean | null;
     bookingId?: string | null;
     bookingCode?: string | null;
     message: string;
@@ -378,6 +386,11 @@ export const adminStationService = {
      * UC-S12: Đổi sang hộc tủ dự phòng khi ô tủ được gán bị kẹt cơ học
      * POST /api/admin/lockers/{lockerId}/swap-spare
      */
+    async getSpareLockerOptions(lockerId: string): Promise<ApiResponse<SpareLockerOptionDto[]>> {
+        const res = await apiClient.get<ApiResponse<SpareLockerOptionDto[]>>(`/api/admin/lockers/${lockerId}/swap-spare/options`);
+        return res.data;
+    },
+
     async swapSpareLocker(lockerId: string, data: SwapSpareLockerRequest): Promise<ApiResponse<SwapSpareLockerResultDto>> {
         const res = await apiClient.post<ApiResponse<SwapSpareLockerResultDto>>(`/api/admin/lockers/${lockerId}/swap-spare`, data);
         return res.data;

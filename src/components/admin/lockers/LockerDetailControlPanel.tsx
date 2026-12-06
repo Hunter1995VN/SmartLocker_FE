@@ -1,7 +1,8 @@
 import { useState, useEffect, type ReactNode } from 'react';
-import type { LockerGridItemDto, UpdateLockerStatusRequest } from '../../../api/adminStationService';
+import type { LockerGridItemDto, SpareLockerOptionDto, UpdateLockerStatusRequest } from '../../../api/adminStationService';
 import adminStationService from '../../../api/adminStationService';
 import adminIncidentService from '../../../api/adminIncidentService';
+import { getApiErrorMessage } from '../../../api/client';
 import { useLanguage, useT } from '../../../i18n';
 import { LOCKER_STATUS_CONFIG, normalizeLockerStatus } from './lockerStatusConstants';
 import { ArrowRightLeft, Wrench, AlertTriangle, CheckCircle2, Cpu, RefreshCw, XCircle, Unlock } from 'lucide-react';
@@ -45,6 +46,9 @@ export default function LockerDetailControlPanel({ locker, stationName, onUpdate
     const [showSwapModal, setShowSwapModal] = useState(false);
     const [swapReason, setSwapReason] = useState(() => t('Kẹt chốt cơ học / Solenoid không bung'));
     const [openNewLocker, setOpenNewLocker] = useState(true);
+    const [spareOptions, setSpareOptions] = useState<SpareLockerOptionDto[] | null>(null);
+    const [spareLockerId, setSpareLockerId] = useState('');
+    const [loadingSpareOptions, setLoadingSpareOptions] = useState(false);
     const [isSwapping, setIsSwapping] = useState(false);
     const [swapSuccessMsg, setSwapSuccessMsg] = useState<string | null>(null);
     const [swapErrorMsg, setSwapErrorMsg] = useState<string | null>(null);
@@ -101,20 +105,50 @@ export default function LockerDetailControlPanel({ locker, stationName, onUpdate
         }
     }
 
+    async function loadSpareOptions() {
+        if (!locker || loadingSpareOptions) return;
+        setLoadingSpareOptions(true);
+        setSpareOptions(null);
+        setSpareLockerId('');
+        setSwapErrorMsg(null);
+        try {
+            const res = await adminStationService.getSpareLockerOptions(locker.id);
+            if (res.success && res.data) {
+                setSpareOptions(res.data);
+                setSpareLockerId(res.data[0]?.lockerId ?? '');
+            } else {
+                setSwapErrorMsg(res.message || t('Không tải được hộc dự phòng.'));
+            }
+        } catch (err) {
+            setSwapErrorMsg(getApiErrorMessage(err, t('Không tải được hộc dự phòng.')));
+        } finally {
+            setLoadingSpareOptions(false);
+        }
+    }
+
     async function handleConfirmSwap() {
-        if (!locker || isSwapping) return;
+        if (!locker || isSwapping || !spareLockerId || swapReason.trim().length < 5) return;
         setIsSwapping(true); setSwapSuccessMsg(null); setSwapErrorMsg(null);
         try {
-            const res = await adminStationService.swapSpareLocker(locker.id, { reason: swapReason.trim(), openNewLocker });
+            const res = await adminStationService.swapSpareLocker(locker.id, { reason: swapReason.trim(), openNewLocker, spareLockerId });
             if (res.success && res.data) {
-                setSwapSuccessMsg(res.data.message || t('Đã đổi thành công sang ô dự phòng {code}!', { code: res.data.newLockerCode }));
+                setSwapSuccessMsg(t('Đã đổi sang hộc {code} (cỡ {size}).', {
+                    code: res.data.newLockerCode,
+                    size: res.data.size,
+                }));
+                if (res.data.unlockCommandSent === false)
+                    setSwapErrorMsg(t('Đã đổi hộc nhưng chưa gửi được lệnh mở hộc mới.'));
                 setShowSwapModal(false);
                 onRefreshLockerTelemetry();
             } else {
+                setSpareOptions(null);
+                setSpareLockerId('');
                 setSwapErrorMsg(res.message || t('Không thể đổi hộc dự phòng.'));
             }
-        } catch (err: unknown) {
-            setSwapErrorMsg(err instanceof Error ? err.message : t('Lỗi kết nối máy chủ.'));
+        } catch (err) {
+            setSpareOptions(null);
+            setSpareLockerId('');
+            setSwapErrorMsg(getApiErrorMessage(err, t('Không thể đổi hộc dự phòng.')));
         } finally {
             setIsSwapping(false);
         }
@@ -178,7 +212,7 @@ export default function LockerDetailControlPanel({ locker, stationName, onUpdate
 
             <div className="p-5 space-y-5">
                 {swapSuccessMsg && <p className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-semibold flex items-center gap-2"><CheckCircle2 className="w-4 h-4 shrink-0" />{swapSuccessMsg}</p>}
-                {swapErrorMsg && <p className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 font-semibold flex items-center gap-2"><AlertTriangle className="w-4 h-4 shrink-0" />{swapErrorMsg}</p>}
+                {!showSwapModal && swapErrorMsg && <p role="alert" className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 font-semibold flex items-center gap-2"><AlertTriangle className="w-4 h-4 shrink-0" />{swapErrorMsg}</p>}
 
                 <div>
                     <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
@@ -255,8 +289,12 @@ export default function LockerDetailControlPanel({ locker, stationName, onUpdate
                 {/* UC-S12 */}
                 <div className="space-y-2 border-t border-slate-100 pt-4">
                     <h4 className={sectionTitle}><ArrowRightLeft className="w-3.5 h-3.5 text-amber-600" />{t('Kẹt cơ học')}</h4>
-                    <p className="text-xs text-slate-500">{t('Chốt kẹt hoặc cửa không bật: chuyển khách sang ngăn trống cùng cỡ {size}.', { size: locker.size })}</p>
-                    <button type="button" onClick={() => setShowSwapModal(true)}
+                    <p className="text-xs text-slate-500">{t('Ưu tiên hộc trống cùng cỡ. Khi hết hộc cùng cỡ, chọn hộc lớn hơn.')}</p>
+                    <button type="button" onClick={() => {
+                        setSwapSuccessMsg(null);
+                        setShowSwapModal(true);
+                        void loadSpareOptions();
+                    }}
                         className="w-full py-2 px-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 text-xs font-bold hover:bg-amber-100 transition flex items-center justify-center gap-1.5 cursor-pointer">
                         <ArrowRightLeft className="w-4 h-4" />{t('Đổi sang hộc dự phòng')}
                     </button>
@@ -292,7 +330,7 @@ export default function LockerDetailControlPanel({ locker, stationName, onUpdate
 
             {showSwapModal && (
                 <ModalOverlay onClose={() => { if (!isSwapping) setShowSwapModal(false); }}>
-                    <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+                    <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl max-h-[90dvh] overflow-y-auto">
                         <div className="p-5 border-b border-slate-100 flex items-center gap-3">
                             <span className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center"><ArrowRightLeft className="w-5 h-5" /></span>
                             <div>
@@ -306,18 +344,46 @@ export default function LockerDetailControlPanel({ locker, stationName, onUpdate
                                 <p className="flex justify-between"><span className="text-slate-500">{t('Trạm')}</span><b className="text-slate-800">{stationName}</b></p>
                                 <p className="flex justify-between"><span className="text-slate-500">{t('Đơn đang gắn')}</span><b className="font-mono text-blue-700">{locker.currentBooking?.bookingCode || t('Không có')}</b></p>
                             </div>
+                            <div className="space-y-2">
+                                {loadingSpareOptions && <p role="status">{t('Đang tải hộc dự phòng...')}</p>}
+                                {swapErrorMsg && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-rose-800">{swapErrorMsg}</p>}
+                                {!!spareOptions?.length && (
+                                    <label className="block">
+                                        <span className="font-semibold text-slate-700">{t('Hộc dự phòng')}</span>
+                                        <select value={spareLockerId} disabled={isSwapping} onChange={e => setSpareLockerId(e.target.value)} className={input}>
+                                            {spareOptions.map(option => (
+                                                <option key={option.lockerId} value={option.lockerId}>
+                                                    {t('{code} (cỡ {size})', { code: option.lockerCode, size: option.size })}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        {spareOptions[0].size !== locker.size && (
+                                            <p className="mt-1 text-amber-800">{t('Hết hộc cùng cỡ. Cỡ đã đặt và giá của đơn được giữ nguyên.')}</p>
+                                        )}
+                                    </label>
+                                )}
+                                {spareOptions?.length === 0 && <p>{t('Chưa có hộc trống đủ điều kiện. Hộc dự phòng cần đóng cửa, hoạt động tốt và trực tuyến.')}</p>}
+                                {!loadingSpareOptions && !spareOptions?.length && (
+                                    <button type="button" className="min-h-9 font-semibold text-blue-700 underline" onClick={() => void loadSpareOptions()}>
+                                        {t('Tải lại danh sách')}
+                                    </button>
+                                )}
+                            </div>
+                            {current === 'OCCUPIED' && (
+                                <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">{t('Với đơn đang lưu đồ, nhân viên cần chuyển hành lý sang hộc mới.')}</p>
+                            )}
                             <label className="block">
                                 <span className="font-semibold text-slate-700">{t('Lý do')}</span>
-                                <textarea value={swapReason} onChange={e => setSwapReason(e.target.value)} rows={2} className={input} placeholder={t('Mô tả nguyên nhân kẹt...')} />
+                                <textarea value={swapReason} onChange={e => setSwapReason(e.target.value)} maxLength={500} disabled={isSwapping} rows={2} className={input} placeholder={t('Mô tả nguyên nhân kẹt...')} />
                             </label>
                             <label className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
-                                <input type="checkbox" checked={openNewLocker} onChange={e => setOpenNewLocker(e.target.checked)} className="rounded text-amber-600 focus:ring-amber-500" />
+                                <input type="checkbox" checked={openNewLocker} disabled={isSwapping} onChange={e => setOpenNewLocker(e.target.checked)} className="rounded text-amber-600 focus:ring-amber-500" />
                                 <span className="font-medium text-slate-700">{t('Mở ngay hộc dự phòng mới')}</span>
                             </label>
                         </div>
                         <div className="px-5 pb-5 flex items-center justify-end gap-2">
                             <button type="button" onClick={() => setShowSwapModal(false)} disabled={isSwapping} className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">{t('Hủy')}</button>
-                            <button type="button" onClick={handleConfirmSwap} disabled={isSwapping || swapReason.trim().length < 5}
+                            <button type="button" onClick={handleConfirmSwap} disabled={isSwapping || loadingSpareOptions || !spareLockerId || swapReason.trim().length < 5}
                                 className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-amber-700 hover:bg-amber-800 shadow-xs cursor-pointer disabled:opacity-50">
                                 {isSwapping ? t('Đang điều phối...') : t('Xác nhận đổi hộc')}
                             </button>
