@@ -244,7 +244,7 @@ export async function sendSmartExpiryBrowserNotification(
       `⚠️ SmartLocker · ${stationName}`,
       {
         body: message,
-        icon: '/smartlocker_icon.jpg',
+        icon: '/smartlocker_icon.jpg?v=20261206',
         tag: `smartlocker-eta-${bookingId}`,
       }
     );

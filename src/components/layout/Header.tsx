@@ -51,7 +51,7 @@ const Header = ({ onNavigate }: HeaderProps) => {
           {/* Brand Logo */}
           <a href="#" className="flex items-center gap-2.5 group shrink-0">
             <div className="relative w-10 h-10 rounded-xl shadow-elevation-1 group-hover:scale-105 group-hover:shadow-elevation-2 transition-all duration-200">
-              <img src="/logo-mark.svg" alt="SmartLocker" className="w-10 h-10 rounded-xl object-cover" />
+              <img src="/logo-mark.svg?v=20261206" alt="SmartLocker" className="w-10 h-10 rounded-xl object-cover" />
               <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white dark:border-slate-900 animate-pulse"></div>
             </div>
             <div className="flex flex-col">

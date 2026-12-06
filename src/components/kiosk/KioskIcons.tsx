@@ -5,7 +5,7 @@
 
 export function SmartLockerLogo3D({ className = "w-10 h-10" }: { className?: string }) {
   return (
-    <img src="/logo-mark.svg" alt="SmartLocker" className={`${className} rounded-xl object-cover`} />
+    <img src="/logo-mark.svg?v=20261206" alt="SmartLocker" className={`${className} rounded-xl object-cover`} />
   );
 }
 

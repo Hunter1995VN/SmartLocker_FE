@@ -467,7 +467,7 @@ export default function AdminPortalPage({ onLogout }: AdminPortalPageProps) {
                 <footer className="w-full border-t border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 mt-auto print:hidden">
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-7 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                         <div className="flex items-center gap-2 min-w-0">
-                            <img src="/logo-mark.svg" alt="SmartLocker" className="w-4 h-4 rounded-sm object-cover shrink-0" />
+                            <img src="/logo-mark.svg?v=20261206" alt="SmartLocker" className="w-4 h-4 rounded-sm object-cover shrink-0" />
                             <span className="font-semibold text-slate-700 dark:text-slate-200 shrink-0">SmartLocker SLMS</span>
                             <span className="text-slate-300 dark:text-slate-700 hidden sm:inline" aria-hidden="true">·</span>
                             <span className="truncate hidden sm:inline">{t('Hệ thống điều hành & giám sát mạng lưới tủ')}</span>
