@@ -83,7 +83,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
 
     return (
         <>
-            <header className="h-16 bg-white border-b border-surface-container sticky top-0 z-40 shrink-0 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+            <header className="h-16 bg-white border-b border-surface-container sticky top-0 z-50 shrink-0 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
                 <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between">
                     {/* 1. Brand Logo & Primary Nav */}
                     <div className="flex items-center gap-6 lg:gap-8">
