@@ -4506,4 +4506,9 @@ export const EN: Record<string, string> = {
   "Với đơn đang lưu đồ, nhân viên cần chuyển hành lý sang hộc mới.": "For active storage, staff must move the luggage to the new compartment.",
   "Đã đổi sang hộc {code} (cỡ {size}).": "Swapped to compartment {code} (size {size}).",
   "Đã đổi hộc nhưng chưa gửi được lệnh mở hộc mới.": "The compartment was swapped, but the unlock command could not be sent.",
+  "Quét VietQR thanh toán phí quá hạn": "Scan VietQR to Pay Overdue Fee",
+  "Đã thanh toán {amount} VND": "Paid {amount} VND",
+  "Hiệu lực mã QR": "QR Code Expiry",
+  "Quét bằng ứng dụng ngân hàng bất kỳ · Tự động xác nhận sau vài giây": "Scan with any banking app · Auto-verified within seconds",
+  "Nội dung CK:": "Transfer Note:",
 };
