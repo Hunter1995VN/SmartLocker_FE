@@ -137,7 +137,8 @@ export const CancelBookingModal: React.FC<CancelBookingModalProps> = ({
       if (onConfirm) await onConfirm(finalReason);
       else if (onSuccess) await onSuccess(finalReason, preview?.refundAmount);
     } catch (err: any) {
-      setErrorMsg(err?.response?.data?.message || err?.message || 'Failed to cancel booking. Please try again.');
+      const rawMsg = err?.response?.data?.message || err?.message;
+      setErrorMsg(rawMsg ? t(rawMsg) : 'Failed to cancel booking. Please try again.');
     } finally {
       setIsSubmitting(false);
     }

@@ -177,7 +177,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
                 setProfileErrorMsg(res.message || t('Không tải được ảnh lên.'));
             }
         } catch (err) {
-            setProfileErrorMsg(getApiErrorMessage(err, t('Không tải được ảnh lên. Vui lòng thử lại.')));
+            setProfileErrorMsg(t(getApiErrorMessage(err, 'Không tải được ảnh lên. Vui lòng thử lại.')));
         } finally {
             setUploadingAvatar(false);
         }
@@ -198,7 +198,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
                 setProfileErrorMsg(res.message || t('Không xóa được ảnh.'));
             }
         } catch (err) {
-            setProfileErrorMsg(getApiErrorMessage(err, t('Không xóa được ảnh. Vui lòng thử lại.')));
+            setProfileErrorMsg(t(getApiErrorMessage(err, 'Không xóa được ảnh. Vui lòng thử lại.')));
         } finally {
             setUploadingAvatar(false);
         }

@@ -86,7 +86,7 @@ export default function VerifyOtpPage({ onNavigate, email }: VerifyOtpPageProps)
     const handleVerify = async (fullCode?: string) => {
         const verifyCode = fullCode || code.join('');
         if (verifyCode.length < 6) {
-            setError('Vui lòng nhập đủ 6 số mã OTP');
+            setError(t('Vui lòng nhập đủ 6 số mã OTP'));
             return;
         }
 
@@ -102,11 +102,12 @@ export default function VerifyOtpPage({ onNavigate, email }: VerifyOtpPageProps)
                 // Redirect về home sau 2 giây
                 setTimeout(() => { window.location.href = '/'; }, 2000);
             } else {
-                setError(response.message || 'Mã OTP không chính xác. Vui lòng thử lại.');
+                setError(response.message ? t(response.message) : t('Mã OTP không chính xác. Vui lòng thử lại.'));
             }
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string } } };
-            setError(axiosErr.response?.data?.message || 'Không thể kết nối tới máy chủ');
+            const apiMsg = axiosErr.response?.data?.message;
+            setError(apiMsg ? t(apiMsg) : t('Không thể kết nối tới máy chủ'));
         } finally {
             setIsLoading(false);
         }
@@ -123,7 +124,7 @@ export default function VerifyOtpPage({ onNavigate, email }: VerifyOtpPageProps)
             setError('');
             inputRefs.current[0]?.focus();
         } catch {
-            setError('Không thể gửi lại mã OTP. Vui lòng thử sau.');
+            setError(t('Không thể gửi lại mã OTP. Vui lòng thử sau.'));
         }
     };
 

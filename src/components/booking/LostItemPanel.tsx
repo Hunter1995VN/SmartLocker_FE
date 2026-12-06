@@ -120,10 +120,8 @@ export default function LostItemPanel({
     } catch (error) {
       if (activeBase.current === requestedBase) {
         setIsSuccessMsg(false);
-        setMessage(
-          (error as { response?: { data?: { message?: string } } }).response?.data?.message ||
-            t('Không lưu được yêu cầu. Vui lòng thử lại.')
-        );
+        const apiMsg = (error as { response?: { data?: { message?: string } } }).response?.data?.message;
+        setMessage(apiMsg ? t(apiMsg) : t('Không lưu được yêu cầu. Vui lòng thử lại.'));
       }
     } finally {
       if (activeBase.current === requestedBase) setBusy(false);

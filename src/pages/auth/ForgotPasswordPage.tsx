@@ -43,7 +43,7 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                 setSuccess(t('Mã OTP đã được gửi tới email của bạn'));
                 setStep('reset');
             } else {
-                setError(response.message || t('Không thể gửi OTP'));
+                setError(response.message ? t(response.message) : t('Không thể gửi OTP'));
             }
         } catch {
             setError(t('Không thể kết nối tới máy chủ'));
@@ -80,11 +80,12 @@ export default function ForgotPasswordPage({ onNavigate }: ForgotPasswordPagePro
                 alert(t('✅ Đặt lại mật khẩu thành công! Đang chuyển về trang chủ...'));
                 window.location.href = '/';
             } else {
-                setError(response.message || t('Không thể đặt lại mật khẩu'));
+                setError(response.message ? t(response.message) : t('Không thể đặt lại mật khẩu'));
             }
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string } } };
-            setError(axiosErr.response?.data?.message || t('Không thể kết nối tới máy chủ'));
+            const apiMsg = axiosErr.response?.data?.message;
+            setError(apiMsg ? t(apiMsg) : t('Không thể kết nối tới máy chủ'));
         } finally {
             setIsLoading(false);
         }
