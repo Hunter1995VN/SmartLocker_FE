@@ -10,8 +10,13 @@ import {
   X,
   Search,
   RotateCcw,
+  Landmark,
+  MessageSquareWarning,
+  Copy,
 } from 'lucide-react';
-import adminRefundService, { type AdminRefundDto } from '../../../api/adminRefundService';
+import { QRCodeSVG } from 'qrcode.react';
+import adminRefundService, { type AdminRefundDto, type AdminRefundTransferInfoDto } from '../../../api/adminRefundService';
+import { buildVietQrPayload } from '../../../utils/vietQr';
 import ModalOverlay from '../../ui/ModalOverlay';
 import Pagination from '../Pagination';
 import { useT } from '../../../i18n';
@@ -22,7 +27,17 @@ interface AdminRefundsManagementViewProps {
 
 type ModalAction =
   | { type: 'approve'; item: AdminRefundDto }
-  | { type: 'reject'; item: AdminRefundDto };
+  | { type: 'reject'; item: AdminRefundDto }
+  | { type: 'requestInfo'; item: AdminRefundDto };
+
+/** Nhãn và màu cho từng bước xử lý phiếu hoàn tiền. */
+const STAGE_META: Record<AdminRefundDto['stage'], { label: string; cls: string }> = {
+  AWAITING_INFO: { label: 'Chờ khách bổ sung STK', cls: 'bg-orange-50 text-orange-700 border-orange-200' },
+  AWAITING_APPROVAL: { label: 'Chờ duyệt', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+  AWAITING_TRANSFER: { label: 'Chờ chuyển khoản', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
+  TRANSFERRED: { label: 'Đã hoàn tiền', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  REJECTED: { label: 'Đã từ chối', cls: 'bg-slate-100 text-slate-600 border-slate-300' },
+};
 
 export default function AdminRefundsManagementView({ onRefundsChanged }: AdminRefundsManagementViewProps) {
   const t = useT();
@@ -36,6 +51,12 @@ export default function AdminRefundsManagementView({ onRefundsChanged }: AdminRe
   const [modalAction, setModalAction] = useState<ModalAction | null>(null);
   const [actionNote, setActionNote] = useState<string>('');
   const [toastMsg, setToastMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  // Hộp thoại chuyển khoản (VietQR + mã giao dịch)
+  const [transferItem, setTransferItem] = useState<AdminRefundDto | null>(null);
+  const [transferInfo, setTransferInfo] = useState<AdminRefundTransferInfoDto | null>(null);
+  const [transferError, setTransferError] = useState<string | null>(null);
+  const [transferRef, setTransferRef] = useState<string>('');
+  const [transferLoading, setTransferLoading] = useState<boolean>(false);
 
   const formatVnd = (val: number) => {
     return new Intl.NumberFormat('vi-VN').format(Math.round(val)) + ' VND';
@@ -92,13 +113,66 @@ export default function AdminRefundsManagementView({ onRefundsChanged }: AdminRe
     setModalAction(action);
   };
 
+  const errorMessage = (err: unknown, fallback: string) => {
+    const e = err as { response?: { status?: number; data?: { message?: string } } };
+    if (e.response?.status === 403) return t('Chỉ tài khoản Admin được xem số tài khoản và xác nhận chuyển khoản.');
+    return e.response?.data?.message || fallback;
+  };
+
+  const openTransfer = async (item: AdminRefundDto) => {
+    setTransferItem(item);
+    setTransferInfo(null);
+    setTransferError(null);
+    setTransferRef('');
+    setTransferLoading(true);
+    try {
+      const res = await adminRefundService.getTransferInfo(item.paymentId);
+      if (res.success && res.data) setTransferInfo(res.data);
+      else setTransferError(res.message || t('Không tải được thông tin chuyển khoản.'));
+    } catch (err) {
+      setTransferError(errorMessage(err, t('Không tải được thông tin chuyển khoản.')));
+    } finally {
+      setTransferLoading(false);
+    }
+  };
+
+  const handleConfirmTransfer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!transferItem) return;
+    const ref = transferRef.trim();
+    if (ref.length < 4) {
+      setTransferError(t('Vui lòng nhập mã giao dịch trên biên lai chuyển khoản.'));
+      return;
+    }
+    setActionInProgressId(transferItem.paymentId);
+    try {
+      const res = await adminRefundService.confirmTransfer(transferItem.paymentId, ref);
+      if (res.success) {
+        showToast(t('Đã xác nhận chuyển khoản hoàn tiền cho đơn #{code}', { code: transferItem.bookingCode }));
+        setTransferItem(null);
+        await fetchRefunds();
+        onRefundsChanged?.();
+      } else {
+        setTransferError(res.message || t('Không xác nhận được chuyển khoản.'));
+      }
+    } catch (err) {
+      setTransferError(errorMessage(err, t('Không xác nhận được chuyển khoản.')));
+    } finally {
+      setActionInProgressId(null);
+    }
+  };
+
+  const copyText = (text: string) => {
+    try { void navigator.clipboard.writeText(text); showToast(t('Đã sao chép')); } catch { /* clipboard bị chặn */ }
+  };
+
   const handleConfirmModal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!modalAction) return;
     const { type, item } = modalAction;
 
-    if (type === 'reject' && !actionNote.trim()) {
-      showToast(t('Vui lòng nhập lý do từ chối hoàn tiền để thông báo cho khách hàng.'), 'error');
+    if ((type === 'reject' || type === 'requestInfo') && !actionNote.trim()) {
+      showToast(t('Vui lòng nhập ghi chú để thông báo cho khách hàng.'), 'error');
       return;
     }
 
@@ -110,12 +184,22 @@ export default function AdminRefundsManagementView({ onRefundsChanged }: AdminRe
           actionNote.trim() || 'Approved by admin operator'
         );
         if (res.success) {
-          showToast(t('Đã duyệt hoàn tiền cho đơn #{code}', { code: item.bookingCode }));
+          showToast(t('Đã duyệt. Hãy chuyển khoản rồi xác nhận mã giao dịch cho đơn #{code}', { code: item.bookingCode }));
           setModalAction(null);
           await fetchRefunds();
           onRefundsChanged?.();
         } else {
           showToast(res.message || t('Không thể duyệt hoàn tiền'), 'error');
+        }
+      } else if (type === 'requestInfo') {
+        const res = await adminRefundService.requestInfo(item.paymentId, actionNote.trim());
+        if (res.success) {
+          showToast(t('Đã gửi yêu cầu bổ sung tài khoản cho khách (đơn #{code})', { code: item.bookingCode }));
+          setModalAction(null);
+          await fetchRefunds();
+          onRefundsChanged?.();
+        } else {
+          showToast(res.message || t('Không gửi được yêu cầu bổ sung'), 'error');
         }
       } else {
         const res = await adminRefundService.rejectRefund(item.paymentId, actionNote.trim());
@@ -175,12 +259,12 @@ export default function AdminRefundsManagementView({ onRefundsChanged }: AdminRe
                   </h1>
                   {pendingCount > 0 && (
                     <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold tabular-nums">
-                      {pendingCount} {t('chờ duyệt')}
+                      {pendingCount} {t('đang xử lý')}
                     </span>
                   )}
                 </div>
                 <p className="text-xs text-on-surface-muted mt-0.5">
-                  {t('Kiểm tra các yêu cầu hủy đơn của khách, duyệt hoặc từ chối yêu cầu hoàn tiền PayOS tự động.')}
+                  {t('Duyệt yêu cầu hoàn tiền, chuyển khoản bằng mã VietQR và xác nhận mã giao dịch để thông báo cho khách.')}
                 </p>
               </div>
             </div>
@@ -218,8 +302,8 @@ export default function AdminRefundsManagementView({ onRefundsChanged }: AdminRe
                 className="h-9 px-3 bg-surface-container-low dark:bg-slate-900/60 border border-outline-soft rounded-xl text-xs font-semibold text-on-surface cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500"
               >
                 <option value="">{t('Tất cả trạng thái')}</option>
-                <option value="PENDING">{t('Chờ duyệt')}</option>
-                <option value="PAID">{t('Đã duyệt & hoàn tiền')}</option>
+                <option value="PENDING">{t('Đang xử lý')}</option>
+                <option value="PAID">{t('Đã hoàn tiền')}</option>
                 <option value="FAILED">{t('Đã từ chối')}</option>
               </select>
 
@@ -294,6 +378,14 @@ export default function AdminRefundsManagementView({ onRefundsChanged }: AdminRe
                           {ref.userPhoneNumber && (
                             <span className="text-xs text-on-surface-muted block">{ref.userPhoneNumber}</span>
                           )}
+                          {ref.accountNumberMasked ? (
+                            <span className="text-xs text-on-surface-variant mt-1 flex items-center gap-1">
+                              <Landmark className="w-3 h-3 shrink-0" />
+                              <span>{ref.bankName} <span className="font-mono">{ref.accountNumberMasked}</span></span>
+                            </span>
+                          ) : ref.status === 'PENDING' ? (
+                            <span className="text-xs text-orange-600 mt-1 block">{t('Chưa có tài khoản nhận tiền')}</span>
+                          ) : null}
                         </td>
 
                         <td className="py-3.5 px-4">
@@ -327,44 +419,68 @@ export default function AdminRefundsManagementView({ onRefundsChanged }: AdminRe
 
                         <td className="py-3.5 px-4">
                           <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${
-                              isApproved
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                : isPending
-                                ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                : 'bg-slate-100 text-slate-600 border-slate-300'
-                            }`}
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${(STAGE_META[ref.stage] ?? STAGE_META.AWAITING_APPROVAL).cls}`}
                           >
-                            {isPending && <Clock className="w-3 h-3 text-amber-600" />}
-                            {isApproved && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}
-                            {!isPending && !isApproved && <XCircle className="w-3 h-3 text-slate-500" />}
-                            <span>{isApproved ? t('Đã duyệt') : isPending ? t('Chờ duyệt') : t('Đã từ chối')}</span>
+                            {isPending && <Clock className="w-3 h-3" />}
+                            {isApproved && <CheckCircle2 className="w-3 h-3" />}
+                            {!isPending && !isApproved && <XCircle className="w-3 h-3" />}
+                            <span>{t((STAGE_META[ref.stage] ?? STAGE_META.AWAITING_APPROVAL).label)}</span>
                           </span>
+                          {ref.transferReference && (
+                            <span className="text-xs text-on-surface-muted font-mono block mt-1">{t('Mã GD:')} {ref.transferReference}</span>
+                          )}
                         </td>
 
                         <td className="py-3.5 px-4 text-right">
                           {isPending ? (
-                            <div className="flex items-center justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => openModal({ type: 'approve', item: ref })}
-                                disabled={actionInProgressId === ref.paymentId}
-                                className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
-                                title={t('Duyệt hoàn tiền')}
-                              >
-                                <Check className="w-3.5 h-3.5" />
-                                <span>{t('Duyệt')}</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openModal({ type: 'reject', item: ref })}
-                                disabled={actionInProgressId === ref.paymentId}
-                                className="px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-rose-50 border border-outline-soft text-on-surface-variant hover:text-rose-700 font-bold text-xs inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
-                                title={t('Từ chối hoàn tiền')}
-                              >
-                                <X className="w-3.5 h-3.5" />
-                                <span>{t('Từ chối')}</span>
-                              </button>
+                            <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                              {ref.stage === 'AWAITING_TRANSFER' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => void openTransfer(ref)}
+                                  disabled={actionInProgressId === ref.paymentId}
+                                  className="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                                  title={t('Chuyển khoản bằng VietQR và xác nhận mã giao dịch')}
+                                >
+                                  <Landmark className="w-3.5 h-3.5" />
+                                  <span>{t('Chuyển khoản')}</span>
+                                </button>
+                              ) : (
+                                <>
+                                  {ref.stage === 'AWAITING_APPROVAL' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => openModal({ type: 'approve', item: ref })}
+                                      disabled={actionInProgressId === ref.paymentId}
+                                      className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                                      title={t('Duyệt hoàn tiền')}
+                                    >
+                                      <Check className="w-3.5 h-3.5" />
+                                      <span>{t('Duyệt')}</span>
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => openModal({ type: 'requestInfo', item: ref })}
+                                    disabled={actionInProgressId === ref.paymentId}
+                                    className="px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-orange-50 border border-outline-soft text-on-surface-variant hover:text-orange-700 font-bold text-xs inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                                    title={t('Yêu cầu khách bổ sung/sửa tài khoản nhận tiền')}
+                                  >
+                                    <MessageSquareWarning className="w-3.5 h-3.5" />
+                                    <span>{t('Yêu cầu bổ sung')}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => openModal({ type: 'reject', item: ref })}
+                                    disabled={actionInProgressId === ref.paymentId}
+                                    className="px-2.5 py-1.5 rounded-lg bg-surface-container-low hover:bg-rose-50 border border-outline-soft text-on-surface-variant hover:text-rose-700 font-bold text-xs inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50"
+                                    title={t('Từ chối hoàn tiền')}
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                    <span>{t('Từ chối')}</span>
+                                  </button>
+                                </>
+                              )}
                             </div>
                           ) : (
                             <span className="text-xs text-on-surface-muted italic">{t('Hoàn tất')}</span>
@@ -400,6 +516,8 @@ export default function AdminRefundsManagementView({ onRefundsChanged }: AdminRe
               <h2 className="text-base font-extrabold text-on-surface">
                 {modalAction.type === 'approve'
                   ? `${t('Xác nhận duyệt hoàn tiền')} #${modalAction.item.bookingCode}`
+                  : modalAction.type === 'requestInfo'
+                  ? `${t('Yêu cầu bổ sung tài khoản')} #${modalAction.item.bookingCode}`
                   : `${t('Từ chối hoàn tiền')} #${modalAction.item.bookingCode}`}
               </h2>
               <button
@@ -428,22 +546,40 @@ export default function AdminRefundsManagementView({ onRefundsChanged }: AdminRe
                     {formatVnd(modalAction.item.refundAmount)}
                   </span>
                 </div>
+                {modalAction.item.accountNumberMasked && (
+                  <div className="flex justify-between gap-2">
+                    <span className="text-on-surface-muted">{t('Tài khoản nhận')}:</span>
+                    <span className="font-bold text-on-surface text-right">
+                      {modalAction.item.bankName} <span className="font-mono">{modalAction.item.accountNumberMasked}</span>
+                      <span className="block text-xs font-medium">{modalAction.item.accountHolder}</span>
+                    </span>
+                  </div>
+                )}
               </div>
+              {modalAction.type === 'approve' && (
+                <p className="text-on-surface-muted leading-relaxed">
+                  {t('Duyệt chưa phải là đã hoàn tiền. Sau khi duyệt, bấm "Chuyển khoản" để quét mã VietQR bằng app ngân hàng và nhập mã giao dịch.')}
+                </p>
+              )}
 
               <div>
                 <label className="block font-bold text-on-surface-variant mb-1">
                   {modalAction.type === 'approve'
                     ? t('Ghi chú phê duyệt')
+                    : modalAction.type === 'requestInfo'
+                    ? t('Nội dung cần khách bổ sung (gửi cho khách hàng) *')
                     : t('Lý do từ chối (gửi cho khách hàng) *')}
                 </label>
                 <textarea
                   rows={3}
-                  required={modalAction.type === 'reject'}
+                  required={modalAction.type !== 'approve'}
                   value={actionNote}
                   onChange={(e) => setActionNote(e.target.value)}
                   placeholder={
                     modalAction.type === 'approve'
                       ? t('Nhập ghi chú xử lý hoàn tiền...')
+                      : modalAction.type === 'requestInfo'
+                      ? t('Ví dụ: Tên chủ tài khoản không khớp, vui lòng kiểm tra lại.')
                       : t('Nhập rõ lý do từ chối để thông báo tới khách hàng...')
                   }
                   className="w-full px-3 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest dark:bg-slate-900/60 text-on-surface placeholder:text-on-surface-muted focus:outline-none focus:ring-2 focus:ring-blue-500/25"
@@ -464,6 +600,8 @@ export default function AdminRefundsManagementView({ onRefundsChanged }: AdminRe
                   className={`px-4 py-2 rounded-xl font-bold text-white cursor-pointer disabled:opacity-50 ${
                     modalAction.type === 'approve'
                       ? 'bg-emerald-600 hover:bg-emerald-700'
+                      : modalAction.type === 'requestInfo'
+                      ? 'bg-orange-600 hover:bg-orange-700'
                       : 'bg-rose-600 hover:bg-rose-700'
                   }`}
                 >
@@ -471,7 +609,125 @@ export default function AdminRefundsManagementView({ onRefundsChanged }: AdminRe
                     ? t('Đang xử lý...')
                     : modalAction.type === 'approve'
                     ? t('Xác nhận duyệt hoàn tiền')
+                    : modalAction.type === 'requestInfo'
+                    ? t('Gửi yêu cầu bổ sung')
                     : t('Xác nhận từ chối')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </ModalOverlay>
+      )}
+      {/* Transfer modal: VietQR + bank transaction reference */}
+      {transferItem && (
+        <ModalOverlay onClose={() => setTransferItem(null)}>
+          <div className="bg-surface-container-lowest border border-outline-soft rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+            <div className="px-5 py-4 border-b border-outline-soft bg-surface-container-low/70 flex items-center justify-between gap-3">
+              <h2 className="text-base font-extrabold text-on-surface">
+                {t('Chuyển khoản hoàn tiền')} #{transferItem.bookingCode}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setTransferItem(null)}
+                aria-label={t('Đóng')}
+                className="p-1.5 rounded-lg text-on-surface-muted hover:text-on-surface hover:bg-surface-container-low cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmTransfer} className="p-5 space-y-4 text-xs">
+              {transferLoading && (
+                <div className="py-8 text-center text-on-surface-muted">
+                  <RefreshCw className="w-6 h-6 animate-spin mx-auto text-primary mb-2" />
+                  <p>{t('Đang tải thông tin chuyển khoản...')}</p>
+                </div>
+              )}
+
+              {transferError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-semibold">{transferError}</div>
+              )}
+
+              {transferInfo && (
+                <>
+                  <div className="flex flex-col sm:flex-row gap-4 items-center">
+                    <div className="p-3 bg-white rounded-xl border border-outline-soft shrink-0">
+                      {(() => {
+                        try {
+                          return (
+                            <QRCodeSVG
+                              value={buildVietQrPayload({
+                                bankBin: transferInfo.bankBin,
+                                accountNumber: transferInfo.accountNumber,
+                                amount: transferInfo.amount,
+                                description: transferInfo.transferContent,
+                              })}
+                              size={176}
+                              level="M"
+                              aria-label={t('Mã VietQR chuyển khoản hoàn tiền')}
+                            />
+                          );
+                        } catch {
+                          return <p className="w-44 text-rose-700">{t('Không tạo được mã VietQR từ tài khoản này.')}</p>;
+                        }
+                      })()}
+                    </div>
+                    <div className="w-full space-y-1.5">
+                      {[
+                        [t('Ngân hàng'), transferInfo.bankName],
+                        [t('Số tài khoản'), transferInfo.accountNumber],
+                        [t('Chủ tài khoản'), transferInfo.accountHolder],
+                        [t('Số tiền'), formatVnd(transferInfo.amount)],
+                        [t('Nội dung'), transferInfo.transferContent],
+                      ].map(([label, value]) => (
+                        <div key={label} className="flex justify-between items-center gap-2">
+                          <span className="text-on-surface-muted">{label}:</span>
+                          <span className="font-bold text-on-surface font-mono text-right inline-flex items-center gap-1">
+                            {value}
+                            <button type="button" onClick={() => copyText(String(value))} aria-label={t('Sao chép')}
+                              className="p-0.5 rounded text-on-surface-muted hover:text-primary cursor-pointer">
+                              <Copy className="w-3 h-3" />
+                            </button>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <p className="text-on-surface-muted leading-relaxed">
+                    {t('Mở app ngân hàng của SmartLocker, quét mã VietQR (số tiền và nội dung đã điền sẵn), chuyển khoản rồi nhập mã giao dịch trên biên lai.')}
+                  </p>
+
+                  <div>
+                    <label htmlFor="refund-transfer-ref" className="block font-bold text-on-surface-variant mb-1">
+                      {t('Mã giao dịch ngân hàng *')}
+                    </label>
+                    <input
+                      id="refund-transfer-ref"
+                      value={transferRef}
+                      onChange={(e) => setTransferRef(e.target.value)}
+                      placeholder="FT26340123456789"
+                      autoComplete="off"
+                      className="w-full h-10 px-3 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/25"
+                    />
+                  </div>
+                </>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-outline-soft">
+                <button
+                  type="button"
+                  onClick={() => setTransferItem(null)}
+                  className="px-4 py-2 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-semibold hover:bg-surface-container-low cursor-pointer"
+                >
+                  {t('Đóng')}
+                </button>
+                <button
+                  type="submit"
+                  disabled={!transferInfo || actionInProgressId === transferItem.paymentId}
+                  className="px-4 py-2 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 cursor-pointer disabled:opacity-50"
+                >
+                  {actionInProgressId === transferItem.paymentId ? t('Đang xử lý...') : t('Xác nhận đã chuyển khoản')}
                 </button>
               </div>
             </form>

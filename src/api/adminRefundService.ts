@@ -19,6 +19,29 @@ export interface AdminRefundDto {
   cancelPolicyRate?: number;
   requestedAt: string;
   processedAt?: string;
+  /** AWAITING_INFO | AWAITING_APPROVAL | AWAITING_TRANSFER | TRANSFERRED | REJECTED */
+  stage: 'AWAITING_INFO' | 'AWAITING_APPROVAL' | 'AWAITING_TRANSFER' | 'TRANSFERRED' | 'REJECTED';
+  bankName?: string;
+  bankBin?: string;
+  /** Số tài khoản đã che (••••1234). Số đầy đủ lấy qua getTransferInfo (chỉ ADMIN). */
+  accountNumberMasked?: string;
+  accountHolder?: string;
+  transferReference?: string;
+  transferredAt?: string;
+  adminNote?: string;
+}
+
+/** Thông tin đầy đủ để tạo mã VietQR chuyển khoản hoàn tiền (chỉ ADMIN). */
+export interface AdminRefundTransferInfoDto {
+  paymentId: string;
+  bookingCode: string;
+  amount: number;
+  stage: string;
+  bankBin: string;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  transferContent: string;
 }
 
 export interface PagedResult<T> {
@@ -45,6 +68,29 @@ export const adminRefundService = {
     const response = await apiClient.post<ApiResponse<AdminRefundDto>>(
       `/api/admin/refunds/${paymentId}/approve`,
       { note }
+    );
+    return response.data;
+  },
+
+  requestInfo: async (paymentId: string, note?: string) => {
+    const response = await apiClient.post<ApiResponse<AdminRefundDto>>(
+      `/api/admin/refunds/${paymentId}/request-info`,
+      { note }
+    );
+    return response.data;
+  },
+
+  getTransferInfo: async (paymentId: string) => {
+    const response = await apiClient.get<ApiResponse<AdminRefundTransferInfoDto>>(
+      `/api/admin/refunds/${paymentId}/transfer-info`
+    );
+    return response.data;
+  },
+
+  confirmTransfer: async (paymentId: string, transferReference: string, note?: string) => {
+    const response = await apiClient.post<ApiResponse<AdminRefundDto>>(
+      `/api/admin/refunds/${paymentId}/confirm-transfer`,
+      { transferReference, note }
     );
     return response.data;
   },
