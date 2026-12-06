@@ -426,7 +426,7 @@ export default function InteractiveStationMap({
     }
 
     return (
-        <div className={`w-full h-full relative overflow-hidden bg-[#e8f0fe] ${pickLocationMode ? 'cursor-crosshair' : ''}`}>
+        <div className={`w-full h-full relative isolate z-0 overflow-hidden bg-[#e8f0fe] ${pickLocationMode ? 'cursor-crosshair' : ''}`}>
             {/* Map Canvas */}
             <div ref={mapContainerRef} className="w-full h-full z-0" />
 

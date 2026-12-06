@@ -128,7 +128,7 @@ export default function AdminHeader({
     return (
         <header
             ref={headerRef}
-            className="h-16 bg-white border-b border-surface-container sticky top-0 z-40 shrink-0 shadow-[0_1px_3px_rgba(15,23,42,0.05)] print:hidden"
+            className="h-16 bg-white border-b border-surface-container sticky top-0 z-50 shrink-0 shadow-[0_1px_3px_rgba(15,23,42,0.05)] print:hidden"
         >
             <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-2 sm:gap-3">
                 {/* 1. Left: Mobile Menu Toggle + Brand Logo + Desktop Nav Groups */}
