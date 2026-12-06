@@ -23,6 +23,7 @@ const WalkInTabletPage = lazy(() => import('./pages/kiosk/WalkInTabletPage'));
 import GlobalDialogs from './components/support/GlobalDialogs';
 import SupportChatWidget from './components/chat/SupportChatWidget';
 import BrandLoader from './components/ui/BrandLoader';
+import { useT } from './i18n';
 
 /** Hiển thị khi một trang được tải theo yêu cầu (chia gói JS theo trang). */
 function PageFallback() {
@@ -148,7 +149,30 @@ const CUSTOMER_PROTECTED_PAGES: Page[] = [
     'booking-detail',
 ];
 
+const PAGE_TITLE_KEYS: Record<Page, string> = {
+    home: 'Trang chủ',
+    login: 'Đăng nhập',
+    register: 'Đăng ký',
+    'verify-otp': 'Xác thực OTP',
+    'forgot-password': 'Quên mật khẩu',
+    dashboard: 'Bảng điều khiển',
+    map: 'Tìm trạm & Đặt tủ',
+    'find-station': 'Tìm trạm & Đặt tủ',
+    'station-detail': 'Đặt tủ',
+    'station-booking': 'Đặt tủ',
+    'booking-payment': 'Thanh toán',
+    'booking-detail': 'Chi tiết đơn',
+    'my-bookings': 'Lịch sử đặt tủ',
+    profile: 'Hồ sơ cá nhân',
+    'overdue-debt': 'Phụ phí quá hạn',
+    'admin-login': 'Đăng nhập Quản trị',
+    admin: 'Quản trị hệ thống',
+    kiosk: 'Kiosk',
+    'walk-in': 'Đặt tủ tại trạm',
+};
+
 function App() {
+    const t = useT();
     const savedUser = localStorage.getItem('smartlocker_user');
 
     // Xác định trang khởi tạo trực tiếp từ URL trên thanh địa chỉ trình duyệt
@@ -186,6 +210,11 @@ function App() {
 
     const [currentPage, setCurrentPage] = useState<Page>(getInitialPage);
     const [pageData, setPageData] = useState<PageData>(parseQueryAndState);
+
+    useEffect(() => {
+        const pageLabel = t(PAGE_TITLE_KEYS[currentPage] ?? 'Trang chủ');
+        document.title = `SmartLocker | ${pageLabel}`;
+    }, [currentPage, t]);
 
     // Đồng bộ URL ngay lần đầu nếu truy cập root '/' hoặc '/dashboard' (đối với admin/staff) khi đã đăng nhập,
     // hoặc chuyển URL về '/login' nếu chưa đăng nhập mà truy cập trang cần xác thực
