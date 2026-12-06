@@ -5,8 +5,10 @@ import {
 } from 'lucide-react';
 import CustomerHeader from '../components/layout/CustomerHeader';
 import CustomerFooter from '../components/layout/CustomerFooter';
+import { OverdueQrPaymentModal } from '../components/booking/OverdueQrPaymentModal';
 import profileService from '../api/profileService';
-import type { UserOverdueDebtResponse } from '../api/profileService';
+import type { OverdueBookingDetailDto, UserOverdueDebtResponse } from '../api/profileService';
+import type { CreateBookingResponse } from '../api/bookingService';
 import { useT } from '../i18n';
 
 interface OverdueDebtPageProps {
@@ -40,6 +42,9 @@ export const OverdueDebtPage: React.FC<OverdueDebtPageProps> = ({ onLogout, onNa
     const [refreshing, setRefreshing] = useState<boolean>(false);
     const [debtData, setDebtData] = useState<UserOverdueDebtResponse | null>(null);
     const [payingBookingId, setPayingBookingId] = useState<string | null>(null);
+    const [activePayBooking, setActivePayBooking] = useState<OverdueBookingDetailDto | null>(null);
+    const [overdueQrPayment, setOverdueQrPayment] = useState<CreateBookingResponse | null>(null);
+    const [showQrModal, setShowQrModal] = useState<boolean>(false);
     const [debtActionMsg, setDebtActionMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
     const loadDebtData = async (isSilent = false) => {
@@ -68,18 +73,16 @@ export const OverdueDebtPage: React.FC<OverdueDebtPageProps> = ({ onLogout, onNa
         loadDebtData();
     }, []);
 
-    const handlePayOverdue = async (bookingId: string) => {
-        setPayingBookingId(bookingId);
+    const handlePayOverdue = async (booking: OverdueBookingDetailDto) => {
+        setPayingBookingId(booking.bookingId);
         setDebtActionMsg(null);
 
         try {
-            const res = await profileService.payOverdueDebt(bookingId);
-            if (res && res.success && res.data?.paymentUrl) {
-                setDebtActionMsg({
-                    type: 'success',
-                    text: t('Đang chuyển hướng tới cổng thanh toán PayOS...')
-                });
-                window.location.href = res.data.paymentUrl;
+            const res = await profileService.payOverdueDebt(booking.bookingId);
+            if (res && res.success && res.data) {
+                setActivePayBooking(booking);
+                setOverdueQrPayment(res.data);
+                setShowQrModal(true);
             } else {
                 setDebtActionMsg({
                     type: 'error',
@@ -316,7 +319,7 @@ export const OverdueDebtPage: React.FC<OverdueDebtPageProps> = ({ onLogout, onNa
                                                 </div>
 
                                                 <button
-                                                    onClick={() => handlePayOverdue(b.bookingId)}
+                                                    onClick={() => handlePayOverdue(b)}
                                                     disabled={payingBookingId === b.bookingId}
                                                     className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition-all shadow-md shadow-rose-600/20 disabled:opacity-60 flex items-center gap-1.5 cursor-pointer shrink-0"
                                                 >
@@ -392,6 +395,25 @@ export const OverdueDebtPage: React.FC<OverdueDebtPageProps> = ({ onLogout, onNa
                     </div>
                 )}
             </main>
+            {activePayBooking && (
+                <OverdueQrPaymentModal
+                    isOpen={showQrModal}
+                    onClose={() => setShowQrModal(false)}
+                    paymentData={overdueQrPayment}
+                    bookingId={activePayBooking.bookingId}
+                    bookingCode={activePayBooking.bookingCode}
+                    stationName={activePayBooking.stationName}
+                    lockerCode={activePayBooking.lockerCode}
+                    onPaid={async () => {
+                        setDebtActionMsg({
+                            type: 'success',
+                            text: t('Thanh toán phụ phí quá hạn thành công!')
+                        });
+                        await loadDebtData(true);
+                    }}
+                    onViewTicket={(id) => onNavigate('booking-detail', { bookingId: id })}
+                />
+            )}
             <CustomerFooter onNavigate={onNavigate} />
         </div>
     );

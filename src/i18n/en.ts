@@ -4478,4 +4478,9 @@ export const EN: Record<string, string> = {
   "Gia hạn thời gian thuê tủ thành công!": "Locker rental extended successfully!",
   "Hệ thống đã mở 15 phút ân hạn để bạn đến trạm quét QR hoặc nhập PIN nhận lại hành lý.": "A 15-minute grace window is now active for you to scan your QR or enter your PIN at the station to pick up your luggage.",
   "Giao dịch của bạn đã được xác nhận tự động trên hệ thống SmartLocker.": "Your payment has been automatically verified on SmartLocker.",
+  "Quét VietQR thanh toán phí quá hạn": "Scan VietQR to Pay Overdue Fee",
+  "Đã thanh toán {amount} VND": "Paid {amount} VND",
+  "Hiệu lực mã QR": "QR Code Expiry",
+  "Quét bằng ứng dụng ngân hàng bất kỳ · Tự động xác nhận sau vài giây": "Scan with any banking app · Auto-verified within seconds",
+  "Nội dung CK:": "Transfer Note:",
 };
