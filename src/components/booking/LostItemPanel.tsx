@@ -278,7 +278,7 @@ export default function LostItemPanel({
               {/* Photo Upload Column */}
               <div className="lg:col-span-5 flex flex-col">
                 <label className="text-xs font-bold text-slate-700 uppercase tracking-wide mb-2 block">
-                  {t('Ảnh minh họa JPEG (tối đa 500 KB)')}
+                  {t('Ảnh minh họa JPG / PNG (tối đa 500 KB)')}
                 </label>
 
                 {!photo ? (
@@ -294,11 +294,11 @@ export default function LostItemPanel({
                       {readingPhoto ? t('Đang xử lý ảnh...') : t('Nhấn để chọn ảnh minh họa')}
                     </span>
                     <span className="text-[11px] text-slate-400 mt-1">
-                      {t('Chỉ hỗ trợ ảnh .JPG / .JPEG (≤ 500 KB)')}
+                      {t('Hỗ trợ ảnh .JPG, .JPEG, .PNG (≤ 500 KB)')}
                     </span>
                     <input
                       type="file"
-                      accept="image/jpeg"
+                      accept="image/jpeg,image/png"
                       disabled={busy}
                       className="hidden"
                       onChange={(event) => {
@@ -308,9 +308,9 @@ export default function LostItemPanel({
                         setPhotoError('');
                         setReadingPhoto(false);
                         if (!file) return;
-                        if (file.type !== 'image/jpeg' || file.size > 500000) {
+                        if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 500000) {
                           setPhotoError(
-                            t('Chọn JPEG tối đa 500 KB, hoặc bỏ chọn ảnh để tiếp tục.')
+                            t('Chọn ảnh JPG hoặc PNG tối đa 500 KB, hoặc bỏ chọn ảnh để tiếp tục.')
                           );
                           return;
                         }
