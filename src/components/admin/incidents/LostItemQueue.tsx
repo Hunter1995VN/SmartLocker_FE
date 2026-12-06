@@ -17,6 +17,10 @@ import apiClient from '../../../api/client';
 import adminIncidentService from '../../../api/adminIncidentService';
 import ModalOverlay from '../../ui/ModalOverlay';
 import { useT } from '../../../i18n';
+import lostItemWorkflowService from '../../../api/lostItemWorkflowService';
+import type { LostItemCase } from '../../../api/lostItemWorkflowService';
+import { lostItemStageInfo } from '../../../utils/lostItemStages';
+import LostItemStaffWorkflow from './LostItemStaffWorkflow';
 
 interface Report {
   id: string;
@@ -69,6 +73,7 @@ export default function LostItemQueue({
 }: LostItemQueueProps) {
   const t = useT();
   const [items, setItems] = useState<Report[]>([]);
+  const [cases, setCases] = useState<Record<string, LostItemCase>>({});
   const [selected, setSelected] = useState<Report | undefined>();
   const [status, setStatus] = useState('NOT_FOUND');
   const [response, setResponse] = useState('');
@@ -124,9 +129,19 @@ export default function LostItemQueue({
     []
   );
 
+  const loadCases = useCallback(async () => {
+    try {
+      const list = await lostItemWorkflowService.getStaffCases();
+      setCases(Object.fromEntries(list.map((item) => [item.reportId, item])));
+    } catch {
+      /* Backend chưa có quy trình mới: dùng giao diện phản hồi cũ */
+    }
+  }, []);
+
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
+      await loadCases();
       const rows = (await apiClient.get<Report[]>('/api/admin/traveler-support/lost-items')).data;
       applyReports(rows);
     } catch {
@@ -135,10 +150,11 @@ export default function LostItemQueue({
     } finally {
       setLoading(false);
     }
-  }, [applyReports, t]);
+  }, [applyReports, loadCases, t]);
 
   useEffect(() => {
     let active = true;
+    void loadCases();
     apiClient
       .get<Report[]>('/api/admin/traveler-support/lost-items')
       .then((res) => {
@@ -156,7 +172,7 @@ export default function LostItemQueue({
     return () => {
       active = false;
     };
-  }, [applyReports, t]);
+  }, [applyReports, loadCases, t]);
 
   useEffect(() => {
     if (externalRefreshSignal > prevRefreshSignalRef.current) {
@@ -185,6 +201,10 @@ export default function LostItemQueue({
     if (!visibleItems.length) return undefined;
     return visibleItems.find((r) => r.id === selected?.id) ?? visibleItems[0];
   }, [visibleItems, selected]);
+
+  // Khi Backend có quy trình mới: "Đã tìm thấy"/"Đã trả khách" đi qua bảng quy trình; form cũ chỉ dùng để báo không tìm thấy.
+  const workflowCase = activeSelected ? cases[activeSelected.id] : undefined;
+  const legacyFormOpen = !workflowCase || ['SUBMITTED', 'SEARCHING'].includes(workflowCase.stage);
 
   return (
     <>
@@ -308,10 +328,11 @@ export default function LostItemQueue({
             {/* List column */}
             <div className="lg:col-span-5 space-y-2 max-h-[540px] overflow-y-auto pr-1">
               {visibleItems.map((item) => {
-                const badge = STATUS_BADGE[item.status] ?? {
-                  label: item.status,
-                  cls: 'bg-slate-100 text-slate-700 border-slate-200',
-                };
+                const badge = lostItemStageInfo(cases[item.id]?.stage) ??
+                  STATUS_BADGE[item.status] ?? {
+                    label: item.status,
+                    cls: 'bg-slate-100 text-slate-700 border-slate-200',
+                  };
                 const isSelected = activeSelected?.id === item.id;
                 return (
                   <button
@@ -350,8 +371,22 @@ export default function LostItemQueue({
 
             {/* Detail column */}
             {activeSelected && (
+              <div className="lg:col-span-7 space-y-3">
+              {cases[activeSelected.id] && (
+                <LostItemStaffWorkflow
+                  caseInfo={cases[activeSelected.id]}
+                  onChanged={async () => {
+                    await refresh();
+                    onChanged?.();
+                  }}
+                  onMessage={(text, error) => {
+                    setIsError(error);
+                    setMessage(text);
+                  }}
+                />
+              )}
               <form
-                className="lg:col-span-7 rounded-xl border border-outline-soft bg-surface-container-low/55 dark:bg-slate-900/45 p-4 space-y-3.5"
+                className="rounded-xl border border-outline-soft bg-surface-container-low/55 dark:bg-slate-900/45 p-4 space-y-3.5"
                 onSubmit={async (event) => {
                   event.preventDefault();
                   if (busy) return;
@@ -448,6 +483,13 @@ export default function LostItemQueue({
                   <p className="text-xs text-on-surface-muted italic">{t('Khách hàng không đính kèm ảnh minh họa.')}</p>
                 )}
 
+                {legacyFormOpen && (
+                <>
+                {workflowCase && (
+                  <p className="text-xs font-semibold text-on-surface-variant pt-1">
+                    {t('Không tìm thấy đồ? Gửi kết quả kiểm tra cho khách:')}
+                  </p>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                   <label className="block text-xs font-semibold text-on-surface-variant space-y-1">
                     <span>{t('Kết quả')}</span>
@@ -458,11 +500,11 @@ export default function LostItemQueue({
                       value={status}
                       onChange={(e) => setStatus(e.target.value)}
                     >
-                      <option value="FOUND">{t('Đã tìm thấy')}</option>
+                      <option value="FOUND" disabled={!!workflowCase}>{t('Đã tìm thấy')}</option>
                       <option value="NOT_FOUND">{t('Chưa tìm thấy')}</option>
                       <option
                         value="RETURNED"
-                        disabled={activeSelected.status !== 'FOUND' && activeSelected.status !== 'RETURNED'}
+                        disabled={!!workflowCase || (activeSelected.status !== 'FOUND' && activeSelected.status !== 'RETURNED')}
                       >
                         {t('Đã trả khách')}
                       </option>
@@ -488,13 +530,16 @@ export default function LostItemQueue({
                 <div className="flex justify-end">
                   <button
                     type="submit"
-                    disabled={busy || activeSelected.status === 'RETURNED'}
+                    disabled={busy || activeSelected.status === 'RETURNED' || (!!workflowCase && !legacyFormOpen)}
                     className="bg-primary-container hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl px-4 py-2 transition cursor-pointer"
                   >
                     {busy ? t('Đang lưu...') : t('Lưu kết quả')}
                   </button>
                 </div>
+                </>
+                )}
               </form>
+              </div>
             )}
           </div>
         )}

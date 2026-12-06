@@ -14,6 +14,9 @@ import {
 } from 'lucide-react';
 import apiClient from '../../api/client';
 import { useT } from '../../i18n';
+import lostItemWorkflowService, { apiErrorMessage } from '../../api/lostItemWorkflowService';
+import type { LostItemCase } from '../../api/lostItemWorkflowService';
+import LostItemCaseProgress from './LostItemCaseProgress';
 
 interface LostReportItem {
   id: string;
@@ -52,6 +55,7 @@ export default function LostItemPanel({
   const photoVersion = useRef(0);
 
   const [data, setData] = useState<State>();
+  const [cases, setCases] = useState<Record<string, LostItemCase>>({});
   const [description, setDescription] = useState('');
   const [photo, setPhoto] = useState<string>();
   const [photoError, setPhotoError] = useState('');
@@ -64,6 +68,7 @@ export default function LostItemPanel({
     let disposed = false,
       pending = false;
     setData(undefined);
+    setCases({});
     setDescription('');
     setPhoto(undefined);
     setPhotoError('');
@@ -79,6 +84,13 @@ export default function LostItemPanel({
       try {
         const response = await apiClient.get<State>(base);
         if (!disposed) setData(response.data);
+        // Bước xử lý chi tiết (ảnh đồ tìm thấy, mã PIN/mã bàn giao). Lỗi ở đây không chặn phần còn lại.
+        try {
+          const list = await lostItemWorkflowService.getCustomerCases(bookingId);
+          if (!disposed) setCases(Object.fromEntries(list.map((item) => [item.reportId, item])));
+        } catch {
+          /* Backend chưa cập nhật quy trình mới: giữ giao diện cũ */
+        }
       } catch {
         if (!disposed) {
           setIsSuccessMsg(false);
@@ -95,7 +107,7 @@ export default function LostItemPanel({
       window.clearInterval(timer);
       photoVersion.current++;
     };
-  }, [base, eligible, t]);
+  }, [base, bookingId, eligible, t]);
 
   if (!eligible) return null;
 
@@ -117,10 +129,16 @@ export default function LostItemPanel({
       await action();
       const response = await apiClient.get<State>(requestedBase);
       if (activeBase.current === requestedBase) setData(response.data);
+      try {
+        const list = await lostItemWorkflowService.getCustomerCases(bookingId);
+        if (activeBase.current === requestedBase) setCases(Object.fromEntries(list.map((item) => [item.reportId, item])));
+      } catch {
+        /* giữ trạng thái cũ */
+      }
     } catch (error) {
       if (activeBase.current === requestedBase) {
         setIsSuccessMsg(false);
-        const apiMsg = (error as { response?: { data?: { message?: string } } }).response?.data?.message;
+        const apiMsg = apiErrorMessage(error);
         setMessage(apiMsg ? t(apiMsg) : t('Không lưu được yêu cầu. Vui lòng thử lại.'));
       }
     } finally {
@@ -414,6 +432,22 @@ export default function LostItemPanel({
                     <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-line">
                       {report.description}
                     </p>
+
+                    {cases[report.id] && (
+                      <LostItemCaseProgress
+                        caseInfo={cases[report.id]}
+                        busy={busy}
+                        onDecide={(body) =>
+                          void run(async () => {
+                            const result = await lostItemWorkflowService.decide(bookingId, report.id, body);
+                            if (activeBase.current === base) {
+                              setIsSuccessMsg(true);
+                              setMessage(t(result.message));
+                            }
+                          })
+                        }
+                      />
+                    )}
 
                     {report.staffResponse && (
                       <div className="bg-white border border-blue-100 rounded-xl p-3.5 space-y-1">
