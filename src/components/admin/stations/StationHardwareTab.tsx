@@ -22,6 +22,7 @@ import adminStationService, {
     type IoTDeviceDto,
     type DoorTelemetryItemDto,
 } from '../../../api/adminStationService';
+import { getApiErrorMessage } from '../../../api/client';
 import { useLanguage, useT } from '../../../i18n';
 import DeviceLocationCard from './DeviceLocationCard';
 
@@ -215,73 +216,35 @@ export default function StationHardwareTab({ station, onShowToast }: StationHard
         }
     };
 
-    // Handle Self-Test (UC-S07)
     const handleTriggerSelfTest = async () => {
+        if (!isOnline || isTesting || isRebooting) return;
         setIsTesting(true);
-        addLog('Bắt đầu kích hoạt chu trình Self-Test phần cứng (Relay & Cảm biến)...', 'info');
+        setLastDiagnostics(null);
+        addLog('Đang chờ thiết bị phản hồi Self-Test…');
 
         try {
-            // Lấy song song lệnh triggerSelfTest và telemetry cảm biến thực tế mới nhất
-            const [testRes, teleRes] = await Promise.allSettled([
-                adminStationService.triggerSelfTest(station.id),
-                adminStationService.getDoorTelemetry(station.id)
-            ]);
-
-            const isTestOk = testRes.status === 'fulfilled' && testRes.value.success;
-            if (!isTestOk) {
-                setIsTesting(false);
-                const errMsg = testRes.status === 'fulfilled' ? testRes.value.message : t('Lỗi kết nối');
-                addLog('Không thể kích hoạt Self-Test: {msg}', 'warn', { msg: errMsg || '' });
-                if (onShowToast) onShowToast(errMsg || t('Không thể kích hoạt Self-Test'), 'error');
-                return;
+            const result = await adminStationService.triggerSelfTest(station.id);
+            setLastDiagnostics(result);
+            addLog(result.simulated ? 'Mô phỏng báo {status} sau {ms} ms.' : 'Thiết bị báo {status} sau {ms} ms.',
+                result.status === 'HEALTHY' ? 'success' : 'warn', { status: result.status, ms: result.durationMs });
+            try {
+                const doorsRes = await adminStationService.getDoorTelemetry(station.id);
+                if (doorsRes.success && doorsRes.data) {
+                    setDoorTelemetry(doorsRes.data);
+                }
+            } catch {
+                // Self-test already succeeded; ignore transient telemetry refresh failure.
             }
-
-            addLog('Đã gửi lệnh SELF_TEST tới ESP32. Đang đồng bộ kết quả chẩn đoán...', 'info');
-            if (onShowToast) onShowToast(testRes.value.data?.message || t('Đang thực hiện tự chẩn đoán...'), 'success');
-
-            // Cập nhật lại danh sách telemetry cửa nếu có dữ liệu mới
-            let latestDoors = doorTelemetry;
-            if (teleRes.status === 'fulfilled' && teleRes.value.success && teleRes.value.data) {
-                latestDoors = teleRes.value.data;
-                setDoorTelemetry(latestDoors);
-            }
-
-            const sDoor = latestDoors.find(d => d.size === 'S')?.doorState || testRes.value.data?.diagnostics?.doors?.['S'] || 'CLOSED';
-            const mDoor = latestDoors.find(d => d.size === 'M')?.doorState || testRes.value.data?.diagnostics?.doors?.['M'] || 'CLOSED';
-            const lDoor = latestDoors.find(d => d.size === 'L')?.doorState || testRes.value.data?.diagnostics?.doors?.['L'] || 'CLOSED';
-
-            const diagResult: DiagnosticsResultDto = testRes.value.data?.diagnostics || {
-                schemaVersion: 1,
-                deviceCode: deviceCode,
-                status: 'HEALTHY',
-                durationMs: 780,
-                relays: { S: 'OK (200ms)', M: 'OK (200ms)', L: 'OK (200ms)' },
-                doors: { S: sDoor, M: mDoor, L: lDoor },
-                wifiRssi: -54,
-                freeHeapBytes: 184320,
-                uptimeSeconds: 1420,
-                timestamp: new Date().toISOString(),
-            };
-
-            diagResult.doors = { S: sDoor, M: mDoor, L: lDoor };
-
-            setTimeout(() => {
-                setLastDiagnostics(diagResult);
-                setIsTesting(false);
-                addLog('Chu trình chẩn đoán hoàn tất trong {ms}ms: Đã đồng bộ trạng thái cảm biến (S={s}, M={m}, L={l})!', 'success', {
-                    ms: diagResult.durationMs,
-                    s: sDoor,
-                    m: mDoor,
-                    l: lDoor,
-                });
-            }, 800);
         } catch (err: unknown) {
+            const message = getApiErrorMessage(err, err instanceof Error ? err.message : 'Không thể chạy Self-Test.');
+            addLog(message, 'warn');
+            onShowToast?.(t(message), 'error');
+        } finally {
             setIsTesting(false);
-            const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || (err instanceof Error ? err.message : t('Lỗi kết nối'));
-            addLog('Lỗi thực hiện Self-Test: {msg}', 'warn', { msg });
-            if (onShowToast) onShowToast(msg, 'error');
         }
     };
+
+    const isHealthy = lastDiagnostics?.status === 'HEALTHY';
 
     return (
         <div className="space-y-6">
@@ -335,9 +298,11 @@ export default function StationHardwareTab({ station, onShowToast }: StationHard
                         <button
                             type="button"
                             onClick={handleTriggerSelfTest}
-                            disabled={isUnprovisioned || isTesting || isRebooting}
+                            disabled={!isOnline || isTesting || isRebooting}
                             className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                            title={isUnprovisioned ? t('Trạm chưa gắn bo mạch ESP32') : t('Kích hoạt chu trình chẩn đoán tự động (UC-S07)')}
+                            title={isUnprovisioned
+                                ? t('Trạm chưa gắn bo mạch ESP32')
+                                : t(isOnline ? 'Kích hoạt chu trình chẩn đoán tự động (UC-S07)' : 'Thiết bị cần online để chạy Self-Test')}
                         >
                             <Activity className={`w-3.5 h-3.5 ${isTesting ? 'animate-spin' : ''}`} />
                             <span>{isTesting ? t('Đang test...') : t('Chạy Self-Test')}</span>
@@ -404,7 +369,11 @@ export default function StationHardwareTab({ station, onShowToast }: StationHard
                         </h4>
                     </div>
                     <span className="text-xs font-semibold text-slate-500">
-                        {lastDiagnostics ? t('Đo lường lúc: {time}', { time: new Date(lastDiagnostics.timestamp).toLocaleTimeString(locale) }) : t('Chưa chạy lần nào')}
+                        {lastDiagnostics
+                            ? (!Number.isNaN(Date.parse(lastDiagnostics.timestamp))
+                                ? t('Đo lường lúc: {time}', { time: new Date(lastDiagnostics.timestamp).toLocaleTimeString(locale) })
+                                : t('Đã nhận kết quả'))
+                            : t('Chưa chạy lần nào')}
                     </span>
                 </div>
 
@@ -412,19 +381,15 @@ export default function StationHardwareTab({ station, onShowToast }: StationHard
                     <div className="py-8 flex flex-col items-center justify-center space-y-2">
                         <div className="w-8 h-8 rounded-full border-3 border-blue-500/20 border-t-blue-500 animate-spin" />
                         <p className="text-xs font-semibold text-slate-600">{t('Đang kích hoạt chu trình xung rơ-le và đọc công tắc hành trình...')}</p>
-                        <p className="text-xs text-slate-500">{t('Thời gian dự kiến: ~1 giây')}</p>
                     </div>
                 ) : lastDiagnostics ? (
                     <div className="space-y-4">
-                        {/* Status banner */}
-                        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-xs text-emerald-800">
+                        <div className={`p-3 border rounded-xl flex items-center justify-between text-xs ${isHealthy ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800'}`}>
                             <span className="font-bold flex items-center gap-1.5">
-                                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                                {t('Bo mạch và các thiết bị ngoại vi hoạt động hoàn hảo ({status})', { status: lastDiagnostics.status })}
+                                {isHealthy ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
+                                {t(lastDiagnostics.simulated ? 'Mô phỏng báo {status}' : 'Thiết bị báo {status}', { status: lastDiagnostics.status })}
                             </span>
-                            <span className="font-mono font-semibold text-emerald-700">
-                                {t('Thời gian test: {ms}ms', { ms: lastDiagnostics.durationMs })}
-                            </span>
+                            <span className="font-mono font-semibold">{lastDiagnostics.durationMs} ms</span>
                         </div>
 
                         {/* Relays & Sensors Grid */}
@@ -437,11 +402,11 @@ export default function StationHardwareTab({ station, onShowToast }: StationHard
                                 <div className="space-y-1.5 font-mono">
                                     {(['S', 'M', 'L'] as const).map(size => {
                                         const pin = size === 'S' ? 26 : size === 'M' ? 25 : 33;
-                                        const relayStatus = lastDiagnostics.relays?.[size] || 'OK (200ms)';
+                                        const relayStatus = lastDiagnostics.relays?.[size] || t('Chưa có dữ liệu');
                                         return (
                                             <div key={size} className="flex items-center justify-between">
                                                 <span>{t('Rơ-le Ngăn {size} (GPIO {pin}):', { size, pin })}</span>
-                                                <span className="text-emerald-600 font-bold px-1.5 py-0.5 bg-emerald-100/70 rounded">{relayStatus}</span>
+                                                <span className={`font-bold px-1.5 py-0.5 rounded ${relayStatus.startsWith('OK') ? 'text-emerald-700 bg-emerald-100/70' : 'text-amber-700 bg-amber-100'}`}>{relayStatus}</span>
                                             </div>
                                         );
                                     })}
@@ -456,7 +421,7 @@ export default function StationHardwareTab({ station, onShowToast }: StationHard
                                 <div className="space-y-1.5 font-mono">
                                     {(['S', 'M', 'L'] as const).map(size => {
                                         const pin = size === 'S' ? 27 : size === 'M' ? 32 : 23;
-                                        const state = lastDiagnostics.doors?.[size] || 'CLOSED';
+                                        const state = lastDiagnostics.doors?.[size] || t('Chưa có dữ liệu');
                                         const isOpen = state === 'OPEN';
                                         return (
                                             <div key={size} className="flex items-center justify-between">

@@ -20,6 +20,14 @@ const MAP_CENTER_HCMC = { lat: 10.7755, lng: 106.7005 };
 type CityFilter = 'ALL' | 'DANANG' | 'HCMC';
 type SizeFilter = 'ALL' | 'S' | 'M' | 'L';
 
+const controlFocus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600';
+const filterOptionClass = (selected: boolean) =>
+    `min-h-11 rounded-lg border px-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:text-slate-500 ${controlFocus} ${
+        selected
+            ? 'border-blue-700 bg-blue-700 text-white'
+            : 'border-slate-300 bg-white text-slate-700 hover:border-slate-500 disabled:border-slate-200 disabled:bg-slate-100'
+    }`;
+
 interface Props {
     onLogout: () => void;
     initialStationId?: string;
@@ -205,7 +213,8 @@ export default function FindStationPage({
 
     const filtered = stations
         .filter(s => {
-            if (s.status !== 'ACTIVE') return false;
+            if (s.status !== 'ACTIVE' && s.status !== 'MAINTENANCE') return false;
+            if (sizeFilter !== 'ALL' && s.status !== 'ACTIVE') return false;
             if (cityFilter === 'DANANG' && !isDaNangStation(s)) return false;
             if (cityFilter === 'HCMC' && isDaNangStation(s)) return false;
             if (searchQuery) {
@@ -219,6 +228,15 @@ export default function FindStationPage({
             return true;
         })
         .sort((a, b) => (a.distanceKm ?? 9999) - (b.distanceKm ?? 9999));
+    const visibleSelectedStation = filtered.find(s => s.id === selectedStation?.id) ?? null;
+    const activeFilterCount = Number(sizeFilter !== 'ALL') + Number(radiusKm != null);
+
+    const resetFilters = () => {
+        setSearchQuery('');
+        handleSelectCity('ALL');
+        setSizeFilter('ALL');
+        setRadiusKm(null);
+    };
 
     const flyToStation = (station: Station) => {
         setSelectedStation(station);
@@ -226,16 +244,22 @@ export default function FindStationPage({
         setMapZoom(15);
     };
 
+    const showStationOnMap = (station: Station) => {
+        flyToStation(station);
+        setMobileTab('map');
+        setShowDesktopMap(true);
+    };
+
     const handleViewDetail = (station: Station) => {
         if (onNavigateStationDetail) {
             onNavigateStationDetail(station.id, station);
-        } else if (onNavigateBooking) {
+        } else if (station.status === 'ACTIVE' && onNavigateBooking) {
             onNavigateBooking(station.id, { station });
         }
     };
 
     const handleBookStation = (station: Station) => {
-        if (onNavigateBooking) {
+        if (station.status === 'ACTIVE' && onNavigateBooking) {
             const initialSize = sizeFilter !== 'ALL' ? sizeFilter : undefined;
             onNavigateBooking(station.id, { station, ...(initialSize ? { size: initialSize } : {}) });
         }
@@ -247,8 +271,7 @@ export default function FindStationPage({
     };
 
     return (
-        <div className="h-screen w-screen flex flex-col overflow-hidden bg-white" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-            <h1 className="sr-only">{t('Tìm trạm gửi hành lý')}</h1>
+        <div className="flex h-dvh w-full flex-col overflow-hidden bg-white" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
             <CustomerHeader
                 currentPage="find-station"
                 onNavigate={(page, data) => {
@@ -259,111 +282,82 @@ export default function FindStationPage({
                 onLogout={handleLogout}
             />
 
-            <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
-                {/* ══ MOBILE LIST / MAP SWITCHER ══ */}
-                <div className="lg:hidden px-4 pt-3 pb-2 bg-white border-b border-slate-100 flex items-center gap-2 shrink-0">
-                    <div className="flex flex-1 bg-slate-100 p-1 rounded-xl">
-                        <button
-                            type="button"
-                            onClick={() => setMobileTab('list')}
-                            className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                                mobileTab === 'list'
-                                    ? 'bg-white text-blue-600 shadow-xs'
-                                    : 'text-slate-600 hover:text-slate-900'
-                            }`}
-                        >
-                            <List className="w-3.5 h-3.5" />
-                            <span>{t('Danh sách')} ({filtered.length})</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setMobileTab('map')}
-                            className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                                mobileTab === 'map'
-                                    ? 'bg-white text-blue-600 shadow-xs'
-                                    : 'text-slate-600 hover:text-slate-900'
-                            }`}
-                        >
-                            <MapIcon className="w-3.5 h-3.5" />
-                            <span>{t('Bản đồ')}</span>
-                        </button>
-                    </div>
-                </div>
-
-                {/* ══ LEFT SIDEBAR / FULL GRID WHEN MAP HIDDEN ══ */}
-                <aside className={`${
-                    mobileTab === 'list' ? 'flex' : 'hidden'
-                } lg:flex flex-col overflow-hidden bg-white ${
-                    showDesktopMap
-                        ? 'w-full lg:w-[420px] shrink-0 lg:border-r border-slate-100 flex-1 lg:flex-initial lg:h-full'
-                        : 'w-full flex-1 h-full'
-                }`}>
-
-                    {/* Top Search & Compact Filter Bar */}
-                    <div className="p-3.5 sm:p-4 border-b border-slate-100 space-y-2.5 bg-white">
-                        {/* Search Input + Locate + Filter Toggle + Desktop Map Toggle */}
-                        <div className="flex items-center gap-2">
-                            <div className="relative flex-1">
-                                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                                <input
-                                    id="find-station-search"
-                                    value={searchQuery}
-                                    onChange={e => setSearchQuery(e.target.value)}
-                                    className="w-full h-10 pl-10 pr-8 rounded-xl bg-slate-50 border border-slate-200/80 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all"
-                                    placeholder={t('Tìm tên trạm, đường, quận...')}
-                                    aria-label={t('Tìm trạm theo tên, đường hoặc quận')}
-                                />
-                                {searchQuery && (
-                                    <button
-                                        onClick={() => setSearchQuery('')}
-                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600 cursor-pointer"
-                                    >
-                                        <X className="w-4 h-4" />
-                                    </button>
-                                )}
-                            </div>
-                            <button
-                                id="find-station-near-me"
-                                onClick={() => fetchUserLocation()}
-                                className="h-10 w-10 shrink-0 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 flex items-center justify-center transition-colors cursor-pointer"
-                                title={t('Định vị GPS của tôi')}
-                            >
-                                <Navigation className="w-4 h-4" />
-                            </button>
+            <div className={`grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden bg-slate-50 ${showDesktopMap ? 'lg:grid-cols-[minmax(24rem,29vw)_minmax(0,1fr)] xl:grid-cols-[minmax(26rem,30vw)_minmax(0,1fr)]' : ''}`}>
+                <section aria-labelledby="find-station-heading" className="col-start-1 row-start-1 z-10 max-h-[54dvh] min-w-0 overflow-y-auto border-b border-slate-200 bg-white px-4 py-3 sm:px-5">
+                    <div className={showDesktopMap ? '' : 'mx-auto max-w-5xl'}>
+                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                            <h1 id="find-station-heading" className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                                {t('Tìm trạm gửi hành lý')}
+                            </h1>
                             <button
                                 type="button"
-                                onClick={() => setShowExtraFilters(v => !v)}
-                                className={`h-10 w-10 shrink-0 rounded-xl flex items-center justify-center transition-colors cursor-pointer border ${
-                                    showExtraFilters || sizeFilter !== 'ALL' || radiusKm !== null
-                                        ? 'bg-blue-600 text-white border-blue-600'
-                                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                                }`}
-                                title={t('Bộ lọc cỡ tủ & bán kính')}
-                            >
-                                <SlidersHorizontal className="w-4 h-4" />
-                            </button>
-                            <button
-                                type="button"
+                                aria-controls="find-station-map"
+                                aria-expanded={showDesktopMap}
                                 onClick={() => setShowDesktopMap(v => !v)}
-                                className="hidden lg:inline-flex h-10 px-3 shrink-0 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold items-center gap-1.5 transition-colors cursor-pointer"
-                                title={showDesktopMap ? t('Ẩn bản đồ') : t('Hiện bản đồ')}
+                                className={`hidden min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-blue-800 hover:bg-blue-50 lg:inline-flex ${controlFocus}`}
                             >
-                                {showDesktopMap ? <PanelRightClose className="w-4 h-4" /> : <PanelRightOpen className="w-4 h-4" />}
-                                <span>{showDesktopMap ? t('Ẩn bản đồ') : t('Hiện bản đồ')}</span>
+                                {showDesktopMap ? <PanelRightClose size={17} aria-hidden="true" /> : <PanelRightOpen size={17} aria-hidden="true" />}
+                                {showDesktopMap ? t('Ẩn bản đồ') : t('Hiện bản đồ')}
                             </button>
                         </div>
 
-                        {/* Trạng thái vị trí: nói rõ khi chưa có vị trí thật thay vì hiển thị một điểm giả */}
+                        <div className="relative mt-2">
+                            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+                            <input
+                                id="find-station-search"
+                                type="search"
+                                value={searchQuery}
+                                onChange={e => setSearchQuery(e.target.value)}
+                                className="h-12 w-full rounded-xl border border-slate-300 bg-white pl-11 pr-12 text-base text-slate-900 placeholder:text-slate-500 focus:border-blue-700 focus:outline-2 focus:outline-blue-700 [&::-webkit-search-cancel-button]:hidden"
+                                placeholder={t('Tìm tên trạm hoặc địa chỉ')}
+                                aria-label={t('Tìm trạm theo tên, đường hoặc quận')}
+                            />
+                            {searchQuery && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSearchQuery('')}
+                                    aria-label={t('Xóa tìm kiếm')}
+                                    className={`absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-slate-600 hover:bg-slate-100 ${controlFocus}`}
+                                >
+                                    <X size={18} aria-hidden="true" />
+                                </button>
+                            )}
+                        </div>
+
+                        <div className="mt-2 grid grid-cols-2 gap-2">
+                            <button
+                                id="find-station-near-me"
+                                type="button"
+                                onClick={() => fetchUserLocation()}
+                                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-2 text-sm font-semibold text-blue-900 hover:bg-blue-100 ${controlFocus}`}
+                            >
+                                <LocateFixed size={17} aria-hidden="true" />
+                                {t('Vị trí của tôi')}
+                            </button>
+                            <button
+                                type="button"
+                                aria-expanded={showExtraFilters}
+                                aria-controls="find-station-filters"
+                                onClick={() => setShowExtraFilters(v => !v)}
+                                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-2 text-sm font-semibold ${controlFocus} ${
+                                    showExtraFilters || activeFilterCount
+                                        ? 'border-blue-700 bg-blue-700 text-white'
+                                        : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                                }`}
+                            >
+                                <SlidersHorizontal size={17} aria-hidden="true" />
+                                {t('Bộ lọc')}
+                                {activeFilterCount > 0 && <span className="rounded bg-white/20 px-1.5 tabular-nums">{activeFilterCount}</span>}
+                            </button>
+                        </div>
+
                         <p
                             role="status"
-                            className={`text-xs leading-snug rounded-lg px-2.5 py-1.5 border ${
-                                locationStatus === 'granted' || locationStatus === 'manual'
-                                    ? (locationAccuracyM != null && locationAccuracyM > 3000
-                                        ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                        : 'bg-emerald-50 text-emerald-800 border-emerald-200')
-                                    : locationStatus === 'locating'
-                                        ? 'bg-slate-50 text-slate-600 border-slate-200'
-                                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                            className={`mt-2 text-xs leading-relaxed ${
+                                locationStatus === 'locating' || locationStatus === 'manual'
+                                    || (locationStatus === 'granted' && (locationAccuracyM ?? 0) <= 3000)
+                                    ? 'text-slate-600'
+                                    : 'text-amber-900'
                             }`}
                         >
                             {locationStatus === 'locating' && t('Đang xác định vị trí của bạn...')}
@@ -378,86 +372,114 @@ export default function FindStationPage({
                             {locationStatus === 'unsupported' && t('Trình duyệt không hỗ trợ định vị. Hãy tự ghim vị trí trên bản đồ.')}
                         </p>
 
-                        {/* Clean City Tabs */}
-                        <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl flex-1">
-                                {[
-                                    { key: 'ALL' as CityFilter, label: t('Tất cả') },
-                                    { key: 'DANANG' as CityFilter, label: t('Đà Nẵng') },
-                                    { key: 'HCMC' as CityFilter, label: 'TP.HCM' },
-                                ].map(tab => (
+                        <fieldset className="mt-3 min-w-0">
+                            <legend className="mb-1.5 text-xs font-semibold text-slate-700">{t('Khu vực')}</legend>
+                            <div className="grid grid-cols-3 gap-1.5">
+                                {([
+                                    { key: 'ALL', label: t('Tất cả') },
+                                    { key: 'DANANG', label: t('Đà Nẵng') },
+                                    { key: 'HCMC', label: 'TP.HCM' },
+                                ] satisfies { key: CityFilter; label: string }[]).map(tab => (
                                     <button
                                         key={tab.key}
                                         type="button"
+                                        aria-pressed={cityFilter === tab.key}
                                         onClick={() => handleSelectCity(tab.key)}
-                                        className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                                            cityFilter === tab.key
-                                                ? 'bg-white text-slate-900 shadow-xs'
-                                                : 'text-slate-500 hover:text-slate-800'
-                                        }`}
+                                        className={filterOptionClass(cityFilter === tab.key)}
                                     >
                                         {tab.label}
                                     </button>
                                 ))}
                             </div>
-                            <span className="text-xs font-medium text-slate-500 shrink-0 px-1">
-                                {filtered.length} {t('trạm')}
-                            </span>
+                        </fieldset>
+
+                        <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 lg:hidden">
+                            {([
+                                { value: 'list', label: t('Danh sách'), icon: List },
+                                { value: 'map', label: t('Bản đồ'), icon: MapIcon },
+                            ] as const).map(({ value, label, icon: Icon }) => (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    aria-pressed={mobileTab === value}
+                                    onClick={() => {
+                                        setMobileTab(value);
+                                        setShowExtraFilters(false);
+                                    }}
+                                    className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-semibold ${controlFocus} ${
+                                        mobileTab === value ? 'bg-white text-blue-800 ring-1 ring-slate-300' : 'text-slate-700'
+                                    }`}
+                                >
+                                    <Icon size={17} aria-hidden="true" />
+                                    {label}
+                                </button>
+                            ))}
                         </div>
-
-                        {/* Collapsible Extra Filters (Only shown when clicked) */}
-                        {showExtraFilters && (
-                            <div className="pt-2.5 border-t border-slate-100 flex flex-col gap-2.5 animate-fade-in-down">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="text-xs font-semibold text-slate-500 w-16 shrink-0">{t('Cỡ tủ:')}</span>
-                                    <div className="flex items-center gap-1.5 flex-wrap">
-                                        {(['ALL', 'S', 'M', 'L'] as SizeFilter[]).map(sz => (
-                                            <button
-                                                key={sz}
-                                                onClick={() => setSizeFilter(sz)}
-                                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                                                    sizeFilter === sz
-                                                        ? 'bg-blue-600 text-white shadow-2xs'
-                                                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                                                }`}
-                                            >
-                                                {sz === 'ALL' ? t('Tất cả') : `Size ${sz}`}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="text-xs font-semibold text-slate-500 w-16 shrink-0">{t('Bán kính:')}</span>
-                                    <div className="flex items-center gap-1.5 flex-wrap">
-                                        {[
-                                            { val: null, label: t('Mọi nơi') },
-                                            { val: 5, label: '< 5km' },
-                                            { val: 15, label: '< 15km' },
-                                        ].map(({ val, label }) => (
-                                            <button
-                                                key={label}
-                                                onClick={() => setRadiusKm(val)}
-                                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                                                    radiusKm === val
-                                                        ? 'bg-blue-600 text-white shadow-2xs'
-                                                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                                                }`}
-                                            >
-                                                {label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
-                        )}
                     </div>
+                </section>
 
-                    {/* Station List */}
-                    <div className={`flex-1 overflow-y-auto ${
-                        !showDesktopMap
-                            ? 'p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 content-start bg-slate-50/50'
-                            : 'divide-y divide-slate-100'
-                    }`}>
+                <section
+                    id="find-station-filters"
+                    aria-labelledby="find-station-filter-heading"
+                    className={`col-start-1 row-start-2 min-h-0 min-w-0 flex-col border-slate-200 bg-slate-50 ${showExtraFilters ? 'flex' : 'hidden'} ${showDesktopMap ? 'lg:border-r' : ''}`}
+                >
+                    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5">
+                        <h2 id="find-station-filter-heading" className="text-base font-bold text-slate-900">{t('Bộ lọc')}</h2>
+                        <fieldset className="min-w-0">
+                            <legend className="mb-1.5 text-sm font-semibold text-slate-900">{t('Cỡ tủ còn trống')}</legend>
+                            <div className="grid grid-cols-4 gap-1.5">
+                                {(['ALL', 'S', 'M', 'L'] as const).map(size => (
+                                    <button
+                                        key={size}
+                                        type="button"
+                                        aria-pressed={sizeFilter === size}
+                                        onClick={() => setSizeFilter(size)}
+                                        className={filterOptionClass(sizeFilter === size)}
+                                    >
+                                        {size === 'ALL' ? t('Tất cả') : size}
+                                    </button>
+                                ))}
+                            </div>
+                        </fieldset>
+                        <fieldset className="min-w-0">
+                            <legend className="mb-1.5 text-sm font-semibold text-slate-900">{t('Bán kính')}</legend>
+                            <div className="grid grid-cols-3 gap-1.5">
+                                {[
+                                    { value: null, label: t('Mọi nơi') },
+                                    { value: 5, label: '≤ 5 km' },
+                                    { value: 15, label: '≤ 15 km' },
+                                ].map(({ value, label }) => (
+                                    <button
+                                        key={label}
+                                        type="button"
+                                        aria-pressed={radiusKm === value}
+                                        disabled={value !== null && !userLocation}
+                                        onClick={() => setRadiusKm(value)}
+                                        className={filterOptionClass(radiusKm === value)}
+                                    >
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+                            {!userLocation && <p className="mt-1.5 text-xs text-slate-700">{t('Cần vị trí của bạn để lọc theo bán kính.')}</p>}
+                        </fieldset>
+                        <div className="grid grid-cols-2 gap-2 border-t border-slate-200 pt-3">
+                            <button type="button" onClick={resetFilters} className={filterOptionClass(false)}>
+                                {t('Xóa bộ lọc')}
+                            </button>
+                            <button type="button" onClick={() => setShowExtraFilters(false)} className={filterOptionClass(true)}>
+                                {t('Xem {n} trạm', { n: filtered.length })}
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <section aria-labelledby="find-station-results" className={`col-start-1 row-start-2 min-h-0 min-w-0 flex-col border-slate-200 ${showExtraFilters ? 'hidden' : mobileTab === 'list' ? 'flex' : 'hidden lg:flex'} ${showDesktopMap ? 'lg:border-r' : ''}`}>
+                    <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5 sm:px-5">
+                        <h2 id="find-station-results" className="text-sm font-bold text-slate-900">{t('Danh sách trạm')}</h2>
+                        <span aria-live="polite" className="text-sm font-semibold tabular-nums text-slate-700">{filtered.length} {t('trạm')}</span>
+                    </div>
+                    <div className={`grid min-h-0 flex-1 grid-cols-1 content-start gap-3 overflow-y-auto p-3 sm:px-4 ${showDesktopMap ? '' : 'lg:grid-cols-2 xl:grid-cols-3'}`}>
                         {isLoading && stations.length === 0 ? (
                             <div className="col-span-full flex flex-col items-center justify-center py-16 text-center px-6">
                                 <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mb-3" />
@@ -479,12 +501,7 @@ export default function FindStationPage({
                                 <MapPin className="w-8 h-8 text-slate-300 mb-2" />
                                 <p className="text-sm font-semibold text-slate-700">{t('Không tìm thấy trạm phù hợp')}</p>
                                 <button
-                                    onClick={() => {
-                                        setSearchQuery('');
-                                        setCityFilter('ALL');
-                                        setSizeFilter('ALL');
-                                        setRadiusKm(null);
-                                    }}
+                                    onClick={resetFilters}
                                     className="mt-2 text-xs text-blue-600 font-semibold hover:underline cursor-pointer"
                                 >
                                     {t('Xóa bộ lọc')}
@@ -497,31 +514,20 @@ export default function FindStationPage({
                                     station={station}
                                     userLocation={userLocation}
                                     isSelected={selectedStation?.id === station.id}
-                                    gridMode={!showDesktopMap}
-                                    onClick={() => flyToStation(station)}
+                                    onShowMap={() => showStationOnMap(station)}
                                     onViewDetail={() => handleViewDetail(station)}
                                     onBook={() => handleBookStation(station)}
                                 />
                             ))
                         )}
                     </div>
-                </aside>
+                </section>
 
-                {/* ══ MAP PANEL ══ */}
-                <main className={`${
-                    mobileTab === 'map' ? 'flex' : 'hidden'
-                } ${
-                    showDesktopMap ? 'lg:flex' : 'lg:hidden'
-                } flex-1 relative flex-col overflow-hidden`}>
-                    {/* Mobile quick close / back to list button */}
-                    <button
-                        type="button"
-                        onClick={() => setMobileTab('list')}
-                        className="lg:hidden absolute top-3 left-3 z-[400] bg-white/95 backdrop-blur shadow-md rounded-xl px-3 py-2 text-xs font-bold text-slate-800 border border-slate-200 flex items-center gap-1.5 cursor-pointer"
-                    >
-                        <List className="w-3.5 h-3.5 text-blue-600" />
-                        <span>{t('Danh sách')} ({filtered.length})</span>
-                    </button>
+                <main
+                    id="find-station-map"
+                    aria-label={t('Bản đồ')}
+                    className={`relative col-start-1 row-start-2 min-h-0 min-w-0 flex-col overflow-hidden ${mobileTab === 'map' && !showExtraFilters ? 'flex' : 'hidden'} ${showDesktopMap ? 'lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex' : 'lg:hidden'}`}
+                >
                     <button
                         id="find-station-gps-btn"
                         onClick={() => {
@@ -540,7 +546,7 @@ export default function FindStationPage({
 
                     <InteractiveStationMap
                         stations={filtered}
-                        selectedStation={selectedStation}
+                        selectedStation={visibleSelectedStation}
                         userLocation={userLocation}
                         center={mapCenter}
                         zoom={mapZoom}
@@ -564,20 +570,19 @@ function StationCard({
     station,
     userLocation,
     isSelected,
-    gridMode = false,
-    onClick,
+    onShowMap,
     onViewDetail,
     onBook,
 }: {
     station: Station;
     userLocation: { lat: number; lng: number } | null;
     isSelected: boolean;
-    gridMode?: boolean;
-    onClick: () => void;
+    onShowMap: () => void;
     onViewDetail: () => void;
     onBook: () => void;
 }) {
     const t = useT();
+    const isActive = station.status === 'ACTIVE';
     const availS = Math.min(station.totalS ?? 0, station.availableS ?? 0);
     const availM = Math.min(station.totalM ?? 0, station.availableM ?? 0);
     const availL = Math.min(station.totalL ?? 0, station.availableL ?? 0);
@@ -607,92 +612,88 @@ function StationCard({
     );
 
     return (
-        <div
-            onClick={onClick}
-            className={`transition-all cursor-pointer flex flex-col justify-between ${
-                gridMode
-                    ? `rounded-2xl bg-white p-4 border shadow-xs ${isSelected ? 'border-blue-600 ring-2 ring-blue-100' : 'border-slate-200 hover:border-blue-300'}`
-                    : `px-4 py-3.5 ${isSelected ? 'bg-blue-50/70 border-l-[3px] border-l-blue-600' : 'hover:bg-slate-50/80 border-l-[3px] border-l-transparent'}`
+        <article
+            className={`flex min-w-0 flex-col rounded-xl border p-3.5 sm:p-4 ${
+                isSelected ? 'border-blue-600 bg-blue-50/50' : 'border-slate-200 bg-white'
             }`}
         >
-            {/* Row 1: Title + Distance & ETA */}
-            <div className="flex items-start justify-between gap-2">
-                <h2 className="text-sm font-bold text-slate-900 leading-snug line-clamp-1">
-                    {station.name}
-                </h2>
-                {distLabel && (
-                    <span className="shrink-0 text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-md">
-                        {distLabel}{etaMinutes ? ` · ~${etaMinutes}p` : ''}
-                    </span>
-                )}
-            </div>
-
-            {/* Row 2: Clean 1-line address */}
-            <p className="text-sm text-slate-500 mt-0.5 line-clamp-1">
-                {station.address}
-            </p>
+            <h3 className="text-[0.9375rem] font-bold leading-snug text-slate-900">
+                <button
+                    type="button"
+                    onClick={onShowMap}
+                    title={t('Xem trên bản đồ')}
+                    className={`flex min-h-11 max-w-full items-center gap-2 rounded text-left hover:text-blue-800 hover:underline ${controlFocus}`}
+                >
+                    <MapPin size={16} aria-hidden="true" className="shrink-0 text-blue-800" />
+                    <span className="min-w-0 break-words">{station.name}</span>
+                </button>
+            </h3>
+            <p className="text-sm leading-relaxed text-slate-700">{station.address}</p>
+            {distLabel && (
+                <p className="mt-1 text-xs font-semibold tabular-nums text-slate-700">
+                    {distLabel}{etaMinutes ? ` · ${t('Khoảng {n} phút', { n: etaMinutes })}` : ''}
+                </p>
+            )}
 
             {/* Row 3: Minimalist Badges (Total Available + S/M/L + Price) */}
             <div className="flex items-center justify-between mt-2.5 gap-2">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className={`inline-flex items-center gap-1 text-xs font-semibold ${
-                        totalAvail > 0 ? 'text-emerald-600' : 'text-amber-600'
-                    }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${totalAvail > 0 ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-                        {totalAvail > 0 ? t('Còn {n} ô', { n: totalAvail }) : t('Hết ô')}
-                    </span>
-                    <span className="text-slate-300">·</span>
-                    <div className="flex items-center gap-1 text-xs font-medium text-slate-600">
-                        <span className="px-1.5 py-0.5 rounded bg-slate-100">S: <b>{availS}</b></span>
-                        <span className="px-1.5 py-0.5 rounded bg-slate-100">M: <b>{availM}</b></span>
-                        <span className="px-1.5 py-0.5 rounded bg-slate-100">L: <b>{availL}</b></span>
+                {isActive ? (
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className={`inline-flex items-center gap-1 text-xs font-semibold ${
+                            totalAvail > 0 ? 'text-emerald-800' : 'text-amber-900'
+                        }`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${totalAvail > 0 ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                            {totalAvail > 0 ? t('Còn {n} ô', { n: totalAvail }) : t('Hết ô')}
+                        </span>
+                        <span className="text-slate-300">·</span>
+                        <div className="flex items-center gap-1 text-xs font-medium text-slate-600">
+                            <span className="px-1.5 py-0.5 rounded bg-slate-100">S: <b>{availS}</b></span>
+                            <span className="px-1.5 py-0.5 rounded bg-slate-100">M: <b>{availM}</b></span>
+                            <span className="px-1.5 py-0.5 rounded bg-slate-100">L: <b>{availL}</b></span>
+                        </div>
                     </div>
-                </div>
+                ) : (
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                        {t('Bảo trì')}
+                    </span>
+                )}
 
-                {Number.isFinite(minPrice) && (
-                    <span className="text-xs font-bold text-blue-600 shrink-0">
+                {isActive && Number.isFinite(minPrice) && (
+                    <span className="shrink-0 text-xs font-bold text-blue-800">
                         {t('Từ')} {(minPrice / 1000).toFixed(0)}k/h
                     </span>
                 )}
             </div>
 
-            {/* Row 4: Action buttons */}
-            <div className="flex items-center gap-1.5 mt-3">
+            <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
                 <a
                     href={mapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={e => e.stopPropagation()}
-                    className="py-1.5 px-2.5 rounded-lg text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors flex items-center justify-center gap-1 shrink-0"
+                    className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-sm font-semibold text-blue-800 hover:bg-blue-50 ${controlFocus}`}
                     title={t('Mở Google Maps chỉ đường đến Kiosk')}
                 >
-                    <Navigation className="w-3.5 h-3.5" />
+                    <Navigation className="size-4 shrink-0" aria-hidden="true" />
                     <span>{t('Chỉ đường')}</span>
-                    <ExternalLink className="w-3 h-3 opacity-70" />
+                    <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
                 </a>
                 <button
                     type="button"
-                    onClick={e => {
-                        e.stopPropagation();
-                        onViewDetail();
-                    }}
-                    className="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200/80 transition-colors cursor-pointer"
+                    onClick={onViewDetail}
+                    className={`min-h-11 flex-1 whitespace-nowrap rounded-lg border border-slate-300 px-2 text-sm font-semibold text-slate-800 hover:bg-slate-100 ${controlFocus}`}
                 >
                     {t('Chi tiết')}
                 </button>
-                {totalAvail > 0 && (
+                {isActive && totalAvail > 0 && (
                     <button
                         type="button"
-                        onClick={e => {
-                            e.stopPropagation();
-                            onBook();
-                        }}
-                        className="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors flex items-center justify-center gap-1 cursor-pointer shadow-2xs"
+                        onClick={onBook}
+                        className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-blue-700 px-2 text-sm font-semibold text-white hover:bg-blue-800 ${controlFocus}`}
                     >
-                        {t('Đặt tủ')} <ArrowRight className="w-3.5 h-3.5" />
+                        {t('Đặt tủ')} <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
                     </button>
                 )}
             </div>
-        </div>
+        </article>
     );
 }

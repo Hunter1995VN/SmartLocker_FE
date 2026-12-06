@@ -20,6 +20,8 @@ export interface DeviceControlResultDto {
 export interface DiagnosticsResultDto {
     schemaVersion: number;
     deviceCode: string;
+    requestId?: string;
+    simulated?: boolean;
     status: string;
     durationMs: number;
     relays: Record<string, string>;
@@ -60,6 +62,13 @@ export interface IoTDeviceDto {
 export interface SwapSpareLockerRequest {
     reason: string;
     openNewLocker?: boolean;
+    spareLockerId?: string;
+}
+
+export interface SpareLockerOptionDto {
+    lockerId: string;
+    lockerCode: string;
+    size: string;
 }
 
 export interface SwapSpareLockerResultDto {
@@ -68,6 +77,7 @@ export interface SwapSpareLockerResultDto {
     newLockerId: string;
     newLockerCode: string;
     size: string;
+    unlockCommandSent?: boolean | null;
     bookingId?: string | null;
     bookingCode?: string | null;
     message: string;
@@ -360,15 +370,27 @@ export const adminStationService = {
      * UC-S07: Kích hoạt chu trình chẩn đoán tự động phần cứng (Self-Test Relay/Sensor)
      * POST /api/admin/stations/{stationId}/self-test
      */
-    async triggerSelfTest(stationId: string): Promise<ApiResponse<DeviceControlResultDto>> {
-        const res = await apiClient.post<ApiResponse<DeviceControlResultDto>>(`/api/admin/stations/${stationId}/self-test`);
-        return res.data;
+    async triggerSelfTest(stationId: string): Promise<DiagnosticsResultDto> {
+        const { data } = await apiClient.post<ApiResponse<DeviceControlResultDto>>(
+            `/api/admin/stations/${stationId}/self-test`,
+            undefined,
+            { timeout: 40000 },
+        );
+        if (!data.success) throw new Error(data.message || 'Không thể chạy Self-Test.');
+        const diagnostics = data.data?.diagnostics;
+        if (!diagnostics?.requestId) throw new Error('Chưa nhận được kết quả Self-Test đã xác nhận từ thiết bị.');
+        return diagnostics;
     },
 
     /**
      * UC-S12: Đổi sang hộc tủ dự phòng khi ô tủ được gán bị kẹt cơ học
      * POST /api/admin/lockers/{lockerId}/swap-spare
      */
+    async getSpareLockerOptions(lockerId: string): Promise<ApiResponse<SpareLockerOptionDto[]>> {
+        const res = await apiClient.get<ApiResponse<SpareLockerOptionDto[]>>(`/api/admin/lockers/${lockerId}/swap-spare/options`);
+        return res.data;
+    },
+
     async swapSpareLocker(lockerId: string, data: SwapSpareLockerRequest): Promise<ApiResponse<SwapSpareLockerResultDto>> {
         const res = await apiClient.post<ApiResponse<SwapSpareLockerResultDto>>(`/api/admin/lockers/${lockerId}/swap-spare`, data);
         return res.data;

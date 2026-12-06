@@ -22,6 +22,7 @@ import adminStationService, {
     type IoTDeviceDto,
     type DiagnosticsResultDto,
 } from '../../../api/adminStationService';
+import { getApiErrorMessage } from '../../../api/client';
 import ModalOverlay from '../../ui/ModalOverlay';
 import Pagination, { usePagination } from '../Pagination';
 import { useLanguage, useT } from '../../../i18n';
@@ -143,66 +144,23 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
         }
     };
 
-    // Handle Self-Test (UC-S07)
     const handleRunSelfTest = async (device: IoTDeviceDto) => {
+        if (device.connectivityStatus !== 'ONLINE' || testingDeviceId) return;
         setTestingDeviceId(device.id);
+        setDiagnosticsModal(null);
 
         try {
-            // Gửi lệnh kích hoạt Self-Test và đồng thời truy vấn telemetry cảm biến thực tế của trạm
-            const [testRes, teleRes] = await Promise.allSettled([
-                adminStationService.triggerSelfTest(device.stationId),
-                adminStationService.getDoorTelemetry(device.stationId)
-            ]);
-
-            const isTestOk = testRes.status === 'fulfilled' && testRes.value.success;
-            if (!isTestOk) {
-                const errMsg = testRes.status === 'fulfilled' ? testRes.value.message : t('Lỗi kết nối');
-                if (onShowToast) onShowToast(errMsg || t('Không thể kích hoạt Self-Test'), 'error');
-                setTestingDeviceId(null);
-                return;
-            }
-
-            if (onShowToast) onShowToast(testRes.value.data?.message || t('Đang thực hiện tự chẩn đoán...'), 'success');
-
-            // Đọc trạng thái cảm biến thực tế từ telemetry của các ô tủ (không hardcode CLOSED)
-            let doors: Record<string, string> = { S: 'CLOSED', M: 'CLOSED', L: 'CLOSED' };
-            if (teleRes.status === 'fulfilled' && teleRes.value.success && teleRes.value.data) {
-                const teleList = teleRes.value.data;
-                doors = {
-                    S: teleList.find(d => d.size === 'S')?.doorState || 'CLOSED',
-                    M: teleList.find(d => d.size === 'M')?.doorState || 'CLOSED',
-                    L: teleList.find(d => d.size === 'L')?.doorState || 'CLOSED',
-                };
-            } else if (testRes.value.data?.diagnostics?.doors) {
-                doors = testRes.value.data.diagnostics.doors;
-            }
-
-            const diagResult: DiagnosticsResultDto = testRes.value.data?.diagnostics || {
-                schemaVersion: 1,
-                deviceCode: device.deviceCode,
-                status: 'HEALTHY',
-                durationMs: 780,
-                relays: { S: 'OK (200ms)', M: 'OK (200ms)', L: 'OK (200ms)' },
-                doors,
-                wifiRssi: device.wifiRssi || -54,
-                freeHeapBytes: 184320,
-                uptimeSeconds: device.uptimeSeconds || 1420,
-                timestamp: new Date().toISOString(),
-            };
-
-            // Đảm bảo dữ liệu cảm biến phản ánh chính xác trạng thái thực tế
-            diagResult.doors = doors;
-
-            setTimeout(() => {
-                setDiagnosticsModal({ device, result: diagResult });
-                setTestingDeviceId(null);
-            }, 800);
+            const result = await adminStationService.triggerSelfTest(device.stationId);
+            setDiagnosticsModal({ device, result });
         } catch (err: unknown) {
+            const message = getApiErrorMessage(err, err instanceof Error ? err.message : 'Không thể chạy Self-Test.');
+            onShowToast?.(t(message), 'error');
+        } finally {
             setTestingDeviceId(null);
-            const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || (err instanceof Error ? err.message : t('Lỗi kết nối'));
-            if (onShowToast) onShowToast(msg, 'error');
         }
     };
+
+    const isHealthy = diagnosticsModal?.result.status === 'HEALTHY';
 
     return (
         <div className="space-y-6">
@@ -502,9 +460,9 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                                                         <button
                                                             type="button"
                                                             onClick={() => handleRunSelfTest(device)}
-                                                            disabled={testingDeviceId === device.id || isReboot}
+                                                            disabled={!isOnline || testingDeviceId !== null}
                                                             className="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200/80 font-bold text-xs transition flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                                                            title={t('Kích hoạt chu trình chẩn đoán tự động (UC-S07)')}
+                                                            title={isOnline ? t('Kích hoạt chu trình chẩn đoán tự động (UC-S07)') : t('Thiết bị cần online để chạy Self-Test')}
                                                         >
                                                             <Activity className={`w-3.5 h-3.5 ${testingDeviceId === device.id ? 'animate-spin' : ''}`} />
                                                             <span>{testingDeviceId === device.id ? 'Testing...' : 'Self-Test'}</span>
@@ -565,15 +523,12 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                             </button>
                         </div>
 
-                        {/* Status banner */}
-                        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-xs text-emerald-800">
+                        <div className={`p-3 border rounded-xl flex items-center justify-between text-xs ${isHealthy ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800'}`}>
                             <span className="font-bold flex items-center gap-1.5">
-                                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                                {t('Tự chẩn đoán hoàn tất: Bo mạch hoạt động tốt')}
+                                {isHealthy ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
+                                {t(diagnosticsModal.result.simulated ? 'Mô phỏng báo {status}' : 'Thiết bị báo {status}', { status: diagnosticsModal.result.status })}
                             </span>
-                            <span className="font-mono font-semibold text-emerald-700">
-                                {diagnosticsModal.result.durationMs}ms
-                            </span>
+                            <span className="font-mono font-semibold">{diagnosticsModal.result.durationMs} ms</span>
                         </div>
 
                         {/* Relays & Sensors Grid */}
@@ -585,11 +540,11 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                                 <div className="space-y-1 font-mono text-xs">
                                     {(['S', 'M', 'L'] as const).map(size => {
                                         const pin = size === 'S' ? 26 : size === 'M' ? 25 : 33;
-                                        const relayStatus = diagnosticsModal.result.relays?.[size] || 'OK (200ms)';
+                                        const relayStatus = diagnosticsModal.result.relays?.[size] || t('Chưa có dữ liệu');
                                         return (
                                             <div key={size} className="flex justify-between items-center">
                                                 <span>{t('Rơ-le {size} (GPIO {pin}):', { size, pin })}</span>
-                                                <span className="text-emerald-600 font-bold">{relayStatus}</span>
+                                                <span className={`font-bold ${relayStatus.startsWith('OK') ? 'text-emerald-600' : 'text-amber-700'}`}>{relayStatus}</span>
                                             </div>
                                         );
                                     })}
@@ -603,7 +558,7 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                                 <div className="space-y-1 font-mono text-xs">
                                     {(['S', 'M', 'L'] as const).map(size => {
                                         const pin = size === 'S' ? 27 : size === 'M' ? 32 : 23;
-                                        const state = diagnosticsModal.result.doors?.[size] || 'CLOSED';
+                                        const state = diagnosticsModal.result.doors?.[size] || t('Chưa có dữ liệu');
                                         const isOpen = state === 'OPEN';
                                         return (
                                             <div key={size} className="flex justify-between items-center">

@@ -109,10 +109,10 @@ export default function LoginPage({ onNavigate, onLoginSuccess }: LoginPageProps
 
                     {/* Center hero text */}
                     <div className="my-auto py-12">
-                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-6" style={{background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.2)'}}>
+                        {/* <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-6" style={{background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.2)'}}>
                             <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
                             <span className="text-xs text-white/90 font-semibold">{t('Nền tảng #1 tại Việt Nam')}</span>
-                        </div>
+                        </div> */}
                         <h1 className="text-4xl xl:text-5xl font-extrabold text-white leading-[1.1] tracking-tight mb-5">
                             {t('Chào mừng')}<br />
                             <span style={{color: '#93c5fd'}}>
