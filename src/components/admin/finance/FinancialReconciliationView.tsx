@@ -23,6 +23,7 @@ import type {
     BatchReconciliationResultDto,
 } from '../../../api/adminReconciliationService';
 import Pagination, { usePagination } from '../Pagination';
+import { useT } from '../../../i18n';
 
 const FALLBACK_ITEMS: PaymentReconciliationItemDto[] = [
     {
@@ -112,6 +113,7 @@ export default function FinancialReconciliationView({
     onNavigateManualRefunds,
     onNavigateReports,
 }: FinancialReconciliationViewProps = {}) {
+    const t = useT();
     const [dashboard, setDashboard] = useState<ReconciliationDashboardDto | null>(null);
     const [items, setItems] = useState<PaymentReconciliationItemDto[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -166,7 +168,7 @@ export default function FinancialReconciliationView({
                 newlyReconciledAmount: 0,
                 reconciledAt: new Date().toISOString(),
                 syncedOrderCodes: [],
-                summaryMessage: 'Đã hoàn tất đối soát định kỳ với cổng PayOS: 100% giao dịch khớp trạng thái CSDL.',
+                summaryMessage: t('Đã hoàn tất đối soát định kỳ với cổng PayOS: 100% giao dịch khớp trạng thái CSDL.'),
             });
         } finally {
             setIsReconcilingBatch(false);
@@ -249,10 +251,10 @@ export default function FinancialReconciliationView({
                         </div>
                         <div className="flex items-center gap-2.5 flex-wrap">
                             <h1 className="text-lg font-extrabold text-slate-900 tracking-tight">
-                                Đối Soát Tài Chính Định Kỳ PayOS &amp; Cơ Sở Dữ Liệu
+                                {t('Đối Soát Tài Chính Định Kỳ PayOS & Cơ Sở Dữ Liệu')}
                             </h1>
                             <span className="px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded-full bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
-                                ĐỐI SOÁT PAYOS NAPAS247
+                                {t('ĐỐI SOÁT PAYOS NAPAS247')}
                             </span>
                         </div>
                     </div>
@@ -266,8 +268,8 @@ export default function FinancialReconciliationView({
                         <Zap className={`w-4 h-4 ${isReconcilingBatch ? 'animate-bounce' : ''}`} />
                         <span>
                             {isReconcilingBatch
-                                ? 'Đang đối soát với cổng PayOS...'
-                                : 'Chạy Đối Soát Định Kỳ PayOS Ngay'}
+                                ? t('Đang đối soát với cổng PayOS...')
+                                : t('Chạy Đối Soát Định Kỳ PayOS Ngay')}
                         </span>
                     </button>
                 </div>
@@ -275,7 +277,7 @@ export default function FinancialReconciliationView({
                 {/* Bottom Row: Description & Secondary Tools */}
                 <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
                     <p className="text-slate-500 max-w-3xl leading-relaxed">
-                        So khớp tự động sao kê giao dịch cổng thanh toán PayOS (VietQR Napas 247) với bảng <code className="font-mono text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">Payments</code> và <code className="font-mono text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">Bookings</code> trong SQL Server để xử lý đơn trễ Webhook hoặc lệch trạng thái.
+                        {t('So khớp tự động sao kê giao dịch cổng thanh toán PayOS (VietQR Napas 247) với bảng')} <code className="font-mono text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">Payments</code> {t('và')} <code className="font-mono text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">Bookings</code> {t('trong SQL Server để xử lý đơn trễ Webhook hoặc lệch trạng thái.')}
                     </p>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -286,7 +288,7 @@ export default function FinancialReconciliationView({
                                 className="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold flex items-center gap-2 transition cursor-pointer"
                             >
                                 <BarChart3 className="w-4 h-4" />
-                                <span>Báo cáo Doanh thu &amp; Lưu lượng</span>
+                                <span>{t('Báo cáo Doanh thu & Lưu lượng')}</span>
                             </button>
                         )}
                         {onNavigateManualRefunds && (
@@ -296,7 +298,7 @@ export default function FinancialReconciliationView({
                                 className="px-3.5 py-2 rounded-xl border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-700 font-bold flex items-center gap-2 transition cursor-pointer"
                             >
                                 <RotateCcw className="w-4 h-4" />
-                                <span>Phê duyệt Hoàn tiền Ngoại lệ</span>
+                                <span>{t('Phê duyệt Hoàn tiền Ngoại lệ')}</span>
                             </button>
                         )}
                         <button
@@ -305,7 +307,7 @@ export default function FinancialReconciliationView({
                             className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-2 transition cursor-pointer"
                         >
                             <Download className="w-4 h-4 text-slate-500" />
-                            <span>Xuất Biên Bản Đối Soát (CSV)</span>
+                            <span>{t('Xuất Biên Bản Đối Soát (CSV)')}</span>
                         </button>
                     </div>
                 </div>
@@ -318,7 +320,9 @@ export default function FinancialReconciliationView({
                         <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                         <div className="text-xs">
                             <p className="font-extrabold text-emerald-900">
-                                Kết quả phiên đối soát PayOS lúc {new Date(batchResult.reconciledAt).toLocaleTimeString('vi-VN')}
+                                {t('Kết quả phiên đối soát PayOS lúc {time}', {
+                                    time: new Date(batchResult.reconciledAt).toLocaleTimeString('vi-VN'),
+                                })}
                             </p>
                             <p className="text-emerald-800 mt-0.5">{batchResult.summaryMessage}</p>
                         </div>
@@ -328,7 +332,7 @@ export default function FinancialReconciliationView({
                         onClick={() => setBatchResult(null)}
                         className="text-xs font-bold text-emerald-700 hover:underline cursor-pointer"
                     >
-                        Ẩn
+                        {t('Ẩn')}
                     </button>
                 </div>
             )}
@@ -338,7 +342,7 @@ export default function FinancialReconciliationView({
                 <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                            Tổng Thu Đã Khớp PayOS
+                            {t('Tổng Thu Đã Khớp PayOS')}
                         </span>
                         <ArrowUpRight className="w-4 h-4 text-emerald-600" />
                     </div>
@@ -346,14 +350,14 @@ export default function FinancialReconciliationView({
                         {grossRevenue.toLocaleString('vi-VN')} đ
                     </p>
                     <p className="text-xs text-emerald-600 font-semibold mt-1">
-                        {matchedCount} giao dịch khớp 100% Webhook
+                        {t('{count} giao dịch khớp 100% Webhook', { count: matchedCount })}
                     </p>
                 </div>
 
                 <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                            Doanh Thu Thực Nhận (Net)
+                            {t('Doanh Thu Thực Nhận (Net)')}
                         </span>
                         <CheckCircle2 className="w-4 h-4 text-blue-600" />
                     </div>
@@ -361,14 +365,14 @@ export default function FinancialReconciliationView({
                         {netRevenue.toLocaleString('vi-VN')} đ
                     </p>
                     <p className="text-xs text-slate-500 mt-1">
-                        Sau khi trừ hoàn tiền hủy đơn
+                        {t('Sau khi trừ hoàn tiền hủy đơn')}
                     </p>
                 </div>
 
                 <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                            Tổng Tiền Hoàn Hủy (Refund)
+                            {t('Tổng Tiền Hoàn Hủy (Refund)')}
                         </span>
                         <RotateCcw className="w-4 h-4 text-purple-600" />
                     </div>
@@ -376,20 +380,20 @@ export default function FinancialReconciliationView({
                         {refundTotal.toLocaleString('vi-VN')} đ
                     </p>
                     <p className="text-xs text-slate-500 mt-1">
-                        Áp dụng theo chính sách hoàn tiền trạm
+                        {t('Áp dụng theo chính sách hoàn tiền trạm')}
                     </p>
                 </div>
 
                 <div className="bg-white rounded-2xl border border-amber-200/90 p-4 shadow-xs">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-amber-600">
-                            Giao Dịch Chờ Đồng Bộ
+                            {t('Giao Dịch Chờ Đồng Bộ')}
                         </span>
                         <Clock className="w-4 h-4 text-amber-600" />
                     </div>
                     <p className="text-2xl font-extrabold text-amber-600 mt-1.5">{pendingCount}</p>
                     <p className="text-xs text-slate-500 mt-1">
-                        Có thể bấm đồng bộ trực tiếp từng đơn
+                        {t('Có thể bấm đồng bộ trực tiếp từng đơn')}
                     </p>
                 </div>
             </div>
@@ -402,7 +406,7 @@ export default function FinancialReconciliationView({
                         type="text"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Tìm theo mã giao dịch PayOS (OrderCode), mã đơn đặt (BK-...), tên khách hàng hoặc trạm..."
+                        placeholder={t('Tìm theo mã giao dịch PayOS (OrderCode), mã đơn đặt (BK-...), tên khách hàng hoặc trạm...')}
                         className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     />
                 </div>
@@ -413,11 +417,11 @@ export default function FinancialReconciliationView({
                         onChange={(e) => setStatusFilter(e.target.value)}
                         className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 focus:outline-none"
                     >
-                        <option value="ALL">Tất cả trạng thái thanh toán</option>
-                        <option value="PAID">Đã thanh toán (PAID)</option>
-                        <option value="PENDING">Chờ đối soát (PENDING)</option>
-                        <option value="REFUNDED">Đã hoàn tiền (REFUNDED)</option>
-                        <option value="EXPIRED">Đã hết hạn (EXPIRED)</option>
+                        <option value="ALL">{t('Tất cả trạng thái thanh toán')}</option>
+                        <option value="PAID">{t('Đã thanh toán (PAID)')}</option>
+                        <option value="PENDING">{t('Chờ đối soát (PENDING)')}</option>
+                        <option value="REFUNDED">{t('Đã hoàn tiền (REFUNDED)')}</option>
+                        <option value="EXPIRED">{t('Đã hết hạn (EXPIRED)')}</option>
                     </select>
 
                     <select
@@ -425,11 +429,11 @@ export default function FinancialReconciliationView({
                         onChange={(e) => setKindFilter(e.target.value)}
                         className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 focus:outline-none"
                     >
-                        <option value="ALL">Mọi loại giao dịch</option>
-                        <option value="BASE">Tiền thuê cơ bản (BASE)</option>
-                        <option value="EXTENSION">Gia hạn thuê (EXTENSION)</option>
-                        <option value="OVERDUE">Phụ phí quá hạn (OVERDUE)</option>
-                        <option value="REFUND">Hoàn tiền hủy đơn (REFUND)</option>
+                        <option value="ALL">{t('Mọi loại giao dịch')}</option>
+                        <option value="BASE">{t('Tiền thuê cơ bản (BASE)')}</option>
+                        <option value="EXTENSION">{t('Gia hạn thuê (EXTENSION)')}</option>
+                        <option value="OVERDUE">{t('Phụ phí quá hạn (OVERDUE)')}</option>
+                        <option value="REFUND">{t('Hoàn tiền hủy đơn (REFUND)')}</option>
                     </select>
 
                     <button
@@ -438,7 +442,7 @@ export default function FinancialReconciliationView({
                         className="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5 cursor-pointer"
                     >
                         <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-                        <span>Tải lại</span>
+                        <span>{t('Tải lại')}</span>
                     </button>
                 </div>
             </div>
@@ -449,26 +453,26 @@ export default function FinancialReconciliationView({
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="bg-slate-50/90 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
-                                <th className="py-3 px-4">Mã đơn (PayOS)</th>
-                                <th className="py-3 px-4">Đơn đặt & Khách hàng</th>
-                                <th className="py-3 px-4">Loại phí</th>
-                                <th className="py-3 px-4">Số tiền</th>
-                                <th className="py-3 px-4">Trạng thái CSDL</th>
-                                <th className="py-3 px-4">Kết quả Đối soát PayOS</th>
-                                <th className="py-3 px-4 text-right">Thao tác</th>
+                                <th className="py-3 px-4">{t('Mã đơn (PayOS)')}</th>
+                                <th className="py-3 px-4">{t('Đơn đặt & Khách hàng')}</th>
+                                <th className="py-3 px-4">{t('Loại phí')}</th>
+                                <th className="py-3 px-4">{t('Số tiền')}</th>
+                                <th className="py-3 px-4">{t('Trạng thái CSDL')}</th>
+                                <th className="py-3 px-4">{t('Kết quả Đối soát PayOS')}</th>
+                                <th className="py-3 px-4 text-right">{t('Thao tác')}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 text-xs">
                             {isLoading ? (
                                 <tr>
                                     <td colSpan={7} className="py-12 text-center text-slate-500">
-                                        Đang tải dữ liệu giao dịch và bảng đối soát PayOS...
+                                        {t('Đang tải dữ liệu giao dịch và bảng đối soát PayOS...')}
                                     </td>
                                 </tr>
                             ) : filteredItems.length === 0 ? (
                                 <tr>
                                     <td colSpan={7} className="py-12 text-center text-slate-500">
-                                        Không có giao dịch nào khớp với bộ lọc hiện tại.
+                                        {t('Không có giao dịch nào khớp với bộ lọc hiện tại.')}
                                     </td>
                                 </tr>
                             ) : (
@@ -528,25 +532,25 @@ export default function FinancialReconciliationView({
                                             {item.reconciliationState === 'MATCHED_PAID' ? (
                                                 <span className="inline-flex items-center gap-1.5 text-emerald-700 font-bold text-xs">
                                                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                                                    Khớp PayOS 100%
+                                                    {t('Khớp PayOS 100%')}
                                                 </span>
                                             ) : item.reconciliationState === 'DISCREPANCY' ? (
                                                 <span className="inline-flex items-center gap-1.5 text-rose-600 font-bold text-xs">
                                                     <AlertTriangle className="w-4 h-4" />
-                                                    Lệch trạng thái đơn
+                                                    {t('Lệch trạng thái đơn')}
                                                 </span>
                                             ) : item.reconciliationState === 'PENDING_GATEWAY' ? (
                                                 <span className="inline-flex items-center gap-1.5 text-amber-600 font-semibold text-xs">
                                                     <Clock className="w-4 h-4" />
-                                                    Chờ đối soát PayOS
+                                                    {t('Chờ đối soát PayOS')}
                                                 </span>
                                             ) : item.reconciliationState === 'REFUNDED' ? (
                                                 <span className="inline-flex items-center gap-1.5 text-purple-700 font-semibold text-xs">
                                                     <RotateCcw className="w-3.5 h-3.5" />
-                                                    Đã hoàn tiền hợp lệ
+                                                    {t('Đã hoàn tiền hợp lệ')}
                                                 </span>
                                             ) : (
-                                                <span className="text-slate-500 text-xs">Đã đóng / Hết hạn</span>
+                                                <span className="text-slate-500 text-xs">{t('Đã đóng / Hết hạn')}</span>
                                             )}
                                         </td>
 
@@ -562,7 +566,7 @@ export default function FinancialReconciliationView({
                                                         syncingOrderCode === item.orderCode ? 'animate-spin' : ''
                                                     }`}
                                                 />
-                                                <span>Đồng bộ PayOS</span>
+                                                <span>{t('Đồng bộ PayOS')}</span>
                                             </button>
                                         </td>
                                     </tr>

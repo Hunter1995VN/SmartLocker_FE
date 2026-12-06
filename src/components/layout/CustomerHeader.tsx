@@ -2,12 +2,14 @@ import { openSupport } from '../../utils/contact';
 import { resolveAssetUrl } from '../../api/client';
 import React, { useState, useRef, useEffect } from 'react';
 import {
-    Lock, LayoutDashboard, Compass, Clock, Headphones,
+    LayoutDashboard, Compass, Clock, Headphones,
     ChevronDown, LogOut, Bell, User, DollarSign
 } from 'lucide-react';
 import NotificationPreferencesModal from '../customer/NotificationPreferencesModal';
+import NotificationBell from '../customer/NotificationBell';
 import { useT } from '../../i18n';
 import LanguageSwitcher from '../ui/LanguageSwitcher';
+import ThemeSwitcher from '../ui/ThemeSwitcher';
 
 export interface CustomerHeaderProps {
     currentPage?: 'dashboard' | 'find-station' | 'my-bookings' | 'station-booking' | 'booking-payment' | 'booking-detail' | 'profile' | 'overdue-debt';
@@ -81,7 +83,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
 
     return (
         <>
-            <header className="h-16 bg-white border-b border-surface-container sticky top-0 z-40 shrink-0 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+            <header className="h-16 bg-white border-b border-surface-container sticky top-0 z-50 shrink-0 shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
                 <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between">
                     {/* 1. Brand Logo & Primary Nav */}
                     <div className="flex items-center gap-6 lg:gap-8">
@@ -90,9 +92,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                             className="flex items-center gap-2.5 transition-transform active:scale-[0.98] cursor-pointer"
                             title={t('Về trang tổng quan')}
                         >
-                            <div className="w-9 h-9 rounded-xl bg-primary-container flex items-center justify-center shadow-sm">
-                                <Lock className="w-[18px] h-[18px] text-white" />
-                            </div>
+                            <img src="/logo-mark.svg?v=20261206" alt="SmartLocker" className="w-9 h-9 rounded-xl object-cover shadow-sm" />
                             <span className="font-bold text-lg tracking-tight text-on-surface">
                                 Smart<span className="text-primary-container">Locker</span>
                             </span>
@@ -149,8 +149,16 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                     </div>
 
                     {/* 2. Trailing System Status & User Profile */}
-                    <div className="flex items-center gap-3">
-                        <LanguageSwitcher />
+                    <div className="flex items-center gap-1.5 sm:gap-2">
+                        <div className="flex items-center gap-0.5">
+                            <LanguageSwitcher />
+                            <ThemeSwitcher />
+                            <NotificationBell
+                                onNavigate={onNavigate}
+                                onOpenPreferences={() => setNotifPrefsOpen(true)}
+                            />
+                        </div>
+                        <div className="hidden sm:block h-5 w-px bg-outline-soft/70 mx-1" aria-hidden="true" />
                         {/* User Dropdown */}
                         <div className="relative" ref={dropdownRef}>
                             <button
@@ -183,7 +191,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                                 <div className="absolute right-0 top-full mt-2 w-60 bg-white rounded-2xl shadow-xl border border-surface-container py-1.5 z-50 animate-fade-in-down">
                                     <div className="px-4 py-2.5 border-b border-surface-container-low">
                                         <p className="text-sm font-bold text-on-surface truncate">{userName}</p>
-                                        <p className="text-sm text-on-surface-muted truncate">{user.email || 'traveler@smartlocker.vn'}</p>
+                                        {user.email && <p className="text-sm text-on-surface-muted truncate">{user.email}</p>}
                                     </div>
 
                                     <button

@@ -2,6 +2,7 @@ import { openSupport } from '../../utils/contact';
 import { useState, useEffect, useRef } from 'react';
 import { Mail, ArrowRight, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react';
 import { tokenStore } from '../../api/client';
+import { useT } from '../../i18n';
 
 type ViewMode = 'login' | 'register' | 'verify-otp' | 'forgot-password';
 
@@ -16,6 +17,7 @@ interface VerifyOtpPageProps {
  * Đếm ngược 5 phút + cho phép gửi lại sau 60s.
  */
 export default function VerifyOtpPage({ onNavigate, email }: VerifyOtpPageProps) {
+    const t = useT();
     const [code, setCode] = useState(['', '', '', '', '', '']);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
@@ -84,7 +86,7 @@ export default function VerifyOtpPage({ onNavigate, email }: VerifyOtpPageProps)
     const handleVerify = async (fullCode?: string) => {
         const verifyCode = fullCode || code.join('');
         if (verifyCode.length < 6) {
-            setError('Vui lòng nhập đủ 6 số mã OTP');
+            setError(t('Vui lòng nhập đủ 6 số mã OTP'));
             return;
         }
 
@@ -100,11 +102,12 @@ export default function VerifyOtpPage({ onNavigate, email }: VerifyOtpPageProps)
                 // Redirect về home sau 2 giây
                 setTimeout(() => { window.location.href = '/'; }, 2000);
             } else {
-                setError(response.message || 'Mã OTP không chính xác. Vui lòng thử lại.');
+                setError(response.message ? t(response.message) : t('Mã OTP không chính xác. Vui lòng thử lại.'));
             }
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string } } };
-            setError(axiosErr.response?.data?.message || 'Không thể kết nối tới máy chủ');
+            const apiMsg = axiosErr.response?.data?.message;
+            setError(apiMsg ? t(apiMsg) : t('Không thể kết nối tới máy chủ'));
         } finally {
             setIsLoading(false);
         }
@@ -121,7 +124,7 @@ export default function VerifyOtpPage({ onNavigate, email }: VerifyOtpPageProps)
             setError('');
             inputRefs.current[0]?.focus();
         } catch {
-            setError('Không thể gửi lại mã OTP. Vui lòng thử sau.');
+            setError(t('Không thể gửi lại mã OTP. Vui lòng thử sau.'));
         }
     };
 
@@ -132,11 +135,11 @@ export default function VerifyOtpPage({ onNavigate, email }: VerifyOtpPageProps)
                     <div className="w-20 h-20 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-6 animate-bounce-slow">
                         <CheckCircle className="w-10 h-10 text-emerald-600" />
                     </div>
-                    <h2 className="text-2xl font-bold text-on-surface mb-3">Xác thực thành công!</h2>
-                    <p className="text-secondary mb-6">Tài khoản của bạn đã được kích hoạt. Đang chuyển về trang chủ...</p>
+                    <h2 className="text-2xl font-bold text-on-surface mb-3">{t('Xác thực thành công!')}</h2>
+                    <p className="text-secondary mb-6">{t('Tài khoản của bạn đã được kích hoạt. Đang chuyển về trang chủ...')}</p>
                     <div className="flex justify-center">
                         <a href="/" className="px-6 py-3 bg-primary-container text-white rounded-xl font-bold">
-                            Về trang chủ
+                            {t('Về trang chủ')}
                         </a>
                     </div>
                 </div>
@@ -153,7 +156,7 @@ export default function VerifyOtpPage({ onNavigate, email }: VerifyOtpPageProps)
                     className="inline-flex items-center gap-1.5 text-sm font-bold text-secondary hover:text-primary mb-8 transition-colors"
                 >
                     <ArrowLeft className="w-4 h-4" />
-                    Quay lại đăng ký
+                    {t('Quay lại đăng ký')}
                 </button>
 
                 {/* Card */}
@@ -163,9 +166,9 @@ export default function VerifyOtpPage({ onNavigate, email }: VerifyOtpPageProps)
                         <div className="w-16 h-16 rounded-2xl bg-primary-container/10 flex items-center justify-center mx-auto mb-4">
                             <Mail className="w-8 h-8 text-primary" />
                         </div>
-                        <h2 className="text-2xl font-bold text-on-surface mb-2">Xác thực Email</h2>
+                        <h2 className="text-2xl font-bold text-on-surface mb-2">{t('Xác thực Email')}</h2>
                         <p className="text-sm text-secondary">
-                            Mã OTP đã được gửi tới{' '}
+                            {t('Mã OTP đã được gửi tới')}{' '}
                             <strong className="text-on-surface">{email}</strong>
                         </p>
                     </div>
@@ -175,7 +178,7 @@ export default function VerifyOtpPage({ onNavigate, email }: VerifyOtpPageProps)
                         <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold ${
                             countdown <= 60 ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-surface-container-low text-secondary'
                         }`}>
-                            ⏱ Mã có hiệu lực trong: <strong className="font-mono">{formatCountdown(countdown)}</strong>
+                            ⏱ {t('Mã có hiệu lực trong:')} <strong className="font-mono">{formatCountdown(countdown)}</strong>
                         </div>
                     </div>
 
@@ -210,7 +213,7 @@ export default function VerifyOtpPage({ onNavigate, email }: VerifyOtpPageProps)
                             ))}
                         </div>
                         <p className="text-sm text-secondary text-center mt-3">
-                            Dán trực tiếp hoặc nhập từng số. Mã gồm 6 chữ số.
+                            {t('Dán trực tiếp hoặc nhập từng số. Mã gồm 6 chữ số.')}
                         </p>
                     </div>
 
@@ -226,11 +229,11 @@ export default function VerifyOtpPage({ onNavigate, email }: VerifyOtpPageProps)
                                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 00-8 8h4z"></path>
                                 </svg>
-                                Đang xác thực...
+                                {t('Đang xác thực...')}
                             </>
                         ) : (
                             <>
-                                <span>Xác thực mã OTP</span>
+                                <span>{t('Xác thực mã OTP')}</span>
                                 <ArrowRight className="w-5 h-5" />
                             </>
                         )}
@@ -240,18 +243,18 @@ export default function VerifyOtpPage({ onNavigate, email }: VerifyOtpPageProps)
                     <div className="mt-6 text-center">
                         {resendCountdown > 0 ? (
                             <p className="text-sm text-secondary">
-                                Gửi lại mã sau <strong className="text-on-surface font-mono">{resendCountdown}s</strong>
+                                {t('Gửi lại mã sau')} <strong className="text-on-surface font-mono">{resendCountdown}s</strong>
                             </p>
                         ) : (
                             <button
                                 onClick={handleResend}
                                 className="text-sm font-bold text-primary hover:underline"
                             >
-                                Gửi lại mã OTP
+                                {t('Gửi lại mã OTP')}
                             </button>
                         )}
                         <p className="text-sm text-secondary mt-2">
-                            Không nhận được email? Kiểm tra hộp thư rác (Spam).
+                            {t('Không nhận được email? Kiểm tra hộp thư rác (Spam).')}
                         </p>
                     </div>
                 </div>
@@ -259,9 +262,9 @@ export default function VerifyOtpPage({ onNavigate, email }: VerifyOtpPageProps)
                 {/* Help */}
                 <div className="mt-6 text-center">
                     <p className="text-sm text-secondary">
-                        Gặp vấn đề?{' '}
+                        {t('Gặp vấn đề?')}{' '}
                         <a href="#support" onClick={(e) => { e.preventDefault(); openSupport(); }} className="text-primary font-semibold hover:underline">
-                            Gọi 1900 1234
+                            {t('Gọi 1900 1234')}
                         </a>
                         {' '}(24/7)
                     </p>

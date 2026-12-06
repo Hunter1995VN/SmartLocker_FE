@@ -11,8 +11,10 @@ import {
     PhoneCall
 } from 'lucide-react';
 import { chatSupportService, type ChatMessage } from '../../api/chatSupportService';
+import { useLanguage, useT } from '../../i18n';
+import { CONTACT } from '../../utils/contact';
 
-const DEFAULT_SUGGESTIONS = [
+const DEFAULT_SUGGESTIONS_VI = [
     'Bảng giá thuê tủ các size?',
     'Cách nhận tủ tại Kiosk?',
     'Hướng dẫn gia hạn thêm giờ',
@@ -20,22 +22,50 @@ const DEFAULT_SUGGESTIONS = [
     'Tủ kẹt / Quên mã PIN'
 ];
 
+const DEFAULT_SUGGESTIONS_EN = [
+    'Locker rental prices by size?',
+    'How to check in at the Kiosk?',
+    'How to extend storage hours',
+    'Prohibited items policy',
+    'Locker jammed / Forgot PIN'
+];
+
+const getGreeting = (lang: 'VI' | 'EN') =>
+    lang === 'EN'
+        ? "Hello! I'm **SmartLocker Assistant** 🤖\n\nI can help with locker prices, sizes, booking/QR unlock, and using SmartLocker stations in Da Nang. How can I assist you today?"
+        : 'Xin chào! Em là **Trợ lý SmartLocker** 🤖\n\nEm hỗ trợ giải đáp bảng giá, kích thước tủ, cách đặt/mở tủ và hướng dẫn sử dụng trạm tủ tại Đà Nẵng. Anh/chị cần em hỗ trợ gì hôm nay ạ?';
+
 export const SupportChatWidget: React.FC = () => {
+    const t = useT();
+    const { lang } = useLanguage();
     const [isOpen, setIsOpen] = useState(false);
     const [isMinimized, setIsMinimized] = useState(false);
     const [showTeaser, setShowTeaser] = useState(true);
 
     const [input, setInput] = useState('');
     const [loading, setLoading] = useState(false);
-    const [suggestions, setSuggestions] = useState<string[]>(DEFAULT_SUGGESTIONS);
+    const [suggestions, setSuggestions] = useState<string[]>(() =>
+        lang === 'EN' ? DEFAULT_SUGGESTIONS_EN : DEFAULT_SUGGESTIONS_VI
+    );
 
-    const [messages, setMessages] = useState<ChatMessage[]>([
+    const [messages, setMessages] = useState<ChatMessage[]>(() => [
         {
             role: 'model',
-            content: 'Xin chào! Em là **Trợ lý SmartLocker** 🤖\n\nEm hỗ trợ giải đáp bảng giá, kích thước tủ, cách đặt/mở tủ và hướng dẫn sử dụng trạm tủ tại Đà Nẵng. Anh/chị cần em hỗ trợ gì hôm nay ạ?',
+            content: getGreeting(lang),
             timestamp: new Date()
         }
     ]);
+
+    // Sync initial greeting & default suggestions whenever user switches VI <-> EN before chatting
+    useEffect(() => {
+        setMessages(prev => {
+            if (prev.length === 1 && prev[0].role === 'model') {
+                return [{ role: 'model', content: getGreeting(lang), timestamp: prev[0].timestamp }];
+            }
+            return prev;
+        });
+        setSuggestions(lang === 'EN' ? DEFAULT_SUGGESTIONS_EN : DEFAULT_SUGGESTIONS_VI);
+    }, [lang]);
 
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -83,7 +113,8 @@ export const SupportChatWidget: React.FC = () => {
 
             const response = await chatSupportService.sendMessage({
                 message: text,
-                history: historyDto
+                history: historyDto,
+                language: lang,
             });
 
             const botMsg: ChatMessage = {
@@ -102,7 +133,9 @@ export const SupportChatWidget: React.FC = () => {
                 ...prev,
                 {
                     role: 'model',
-                    content: 'Dạ hiện tại đường truyền kết nối AI đang bận. Anh/chị có thể liên hệ ngay **Hotline 1900 8888** hoặc chọn các câu hỏi nhanh bên dưới để em giải đáp nhé!',
+                    content: lang === 'EN'
+                        ? `Our AI assistant is temporarily busy. Please contact **Hotline ${CONTACT.hotlineLabel}** or pick one of the quick questions below!`
+                        : `Dạ hiện tại đường truyền kết nối AI đang bận. Anh/chị có thể liên hệ ngay **Hotline ${CONTACT.hotlineLabel}** hoặc chọn các câu hỏi nhanh bên dưới để em giải đáp nhé!`,
                     timestamp: new Date()
                 }
             ]);
@@ -115,11 +148,13 @@ export const SupportChatWidget: React.FC = () => {
         setMessages([
             {
                 role: 'model',
-                content: 'Cuộc trò chuyện đã được làm mới. Em là **Trợ lý SmartLocker**. Anh/chị cần hỗ trợ gì về dịch vụ gửi tủ không ạ?',
+                content: lang === 'EN'
+                    ? "Conversation reset. I'm **SmartLocker Assistant**. How can I help you with locker storage today?"
+                    : 'Cuộc trò chuyện đã được làm mới. Em là **Trợ lý SmartLocker**. Anh/chị cần hỗ trợ gì về dịch vụ gửi tủ không ạ?',
                 timestamp: new Date()
             }
         ]);
-        setSuggestions(DEFAULT_SUGGESTIONS);
+        setSuggestions(lang === 'EN' ? DEFAULT_SUGGESTIONS_EN : DEFAULT_SUGGESTIONS_VI);
     };
 
     // Hàm render định dạng text (bold, list, xuống dòng)
@@ -142,7 +177,7 @@ export const SupportChatWidget: React.FC = () => {
                     return (
                         <strong 
                             key={pIdx} 
-                            className={`font-semibold ${isUser ? 'text-white font-bold' : 'text-slate-900'}`}
+                            className={`font-semibold ${isUser ? 'text-white font-bold' : 'text-on-surface'}`}
                         >
                             {part.slice(2, -2)}
                         </strong>
@@ -173,17 +208,17 @@ export const SupportChatWidget: React.FC = () => {
                         setIsOpen(true);
                         setShowTeaser(false);
                     }}
-                    className="mb-2.5 max-w-[260px] bg-white p-3 rounded-2xl shadow-lg border border-blue-100 text-xs cursor-pointer transition-all hover:scale-102 flex items-start gap-2.5 text-slate-800"
+                    className="mb-2.5 max-w-[260px] bg-surface-container-lowest p-3 rounded-2xl shadow-elevation-2 border border-outline-soft text-xs cursor-pointer transition-all hover:scale-[1.01] flex items-start gap-2.5 text-on-surface"
                 >
-                    <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <div className="w-6 h-6 rounded-full bg-primary-container text-white flex items-center justify-center shrink-0 shadow-xs">
                         <Bot className="w-3.5 h-3.5" />
                     </div>
-                    <div className="flex-1">
-                        <div className="font-semibold text-slate-900 text-xs">
-                            Trợ lý SmartLocker
+                    <div className="flex-1 min-w-0">
+                        <div className="font-semibold text-on-surface text-xs">
+                            {t('Trợ lý SmartLocker')}
                         </div>
-                        <p className="text-slate-600 mt-0.5 line-clamp-2 leading-relaxed text-[11px]">
-                            Cần tư vấn giá tủ, kích thước hoặc hỗ trợ nhận đồ? Nhắn với em nhé!
+                        <p className="text-on-surface-variant mt-0.5 line-clamp-2 leading-relaxed text-[11px]">
+                            {t('Cần tư vấn giá tủ, kích thước hoặc hỗ trợ nhận đồ? Nhắn với em nhé!')}
                         </p>
                     </div>
                     <button 
@@ -191,8 +226,8 @@ export const SupportChatWidget: React.FC = () => {
                             e.stopPropagation();
                             setShowTeaser(false);
                         }}
-                        className="text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
-                        aria-label="Đóng gợi ý"
+                        className="text-on-surface-muted hover:text-on-surface p-0.5 cursor-pointer shrink-0"
+                        aria-label={t('Đóng gợi ý')}
                     >
                         <X className="w-3 h-3" />
                     </button>
@@ -202,50 +237,50 @@ export const SupportChatWidget: React.FC = () => {
             {/* Cửa sổ Chat - Kích thước gọn gàng, tinh tế, không che màn hình */}
             {isOpen && (
                 <div 
-                    className={`bg-white rounded-2xl shadow-xl border border-slate-200/90 flex flex-col transition-all duration-300 overflow-hidden ${
+                    className={`bg-surface-container-lowest rounded-2xl shadow-elevation-3 border border-outline-soft flex flex-col transition-all duration-200 overflow-hidden ${
                         isMinimized 
                             ? 'h-12 w-64' 
-                            : 'w-[calc(100vw-32px)] sm:w-[350px] h-[480px] sm:h-[490px] max-h-[78vh]'
+                            : 'w-[calc(100vw-24px)] sm:w-[340px] h-[440px] max-h-[72vh]'
                     }`}
                 >
                     {/* Header */}
-                    <div className="px-3.5 py-2.5 bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 text-white flex items-center justify-between shrink-0 shadow-xs">
-                        <div className="flex items-center gap-2">
-                            <div className="relative">
-                                <div className="w-7 h-7 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white border border-white/30">
+                    <div className="px-3.5 py-2.5 bg-primary-container text-white flex items-center justify-between shrink-0">
+                        <div className="flex items-center gap-2 min-w-0">
+                            <div className="relative shrink-0">
+                                <div className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center text-white border border-white/25">
                                     <Bot className="w-4 h-4" />
                                 </div>
-                                <span className="absolute bottom-0 right-0 w-2 h-2 bg-emerald-400 rounded-full border border-blue-700" />
+                                <span className="absolute bottom-0 right-0 w-2 h-2 bg-emerald-400 rounded-full border border-primary-container" />
                             </div>
-                            <div>
-                                <h3 className="font-bold text-xs sm:text-sm leading-tight">
+                            <div className="min-w-0">
+                                <h3 className="font-bold text-xs sm:text-sm leading-tight truncate">
                                     SmartLocker Bot
                                 </h3>
-                                <p className="text-[10px] text-blue-100/90 leading-none mt-0.5">
-                                    Hỗ trợ trạm tủ Đà Nẵng 24/7
+                                <p className="text-[10px] text-white/80 leading-none mt-0.5 truncate">
+                                    {t('Hỗ trợ trạm tủ Đà Nẵng 24/7')}
                                 </p>
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-0.5">
+                        <div className="flex items-center gap-0.5 shrink-0">
                             <button
                                 onClick={handleReset}
-                                title="Bắt đầu lại cuộc trò chuyện"
-                                className="p-1 text-white/80 hover:text-white hover:bg-white/10 rounded-md transition-colors cursor-pointer"
+                                title={t('Bắt đầu lại cuộc trò chuyện')}
+                                className="p-1.5 text-white/80 hover:text-white hover:bg-white/15 rounded-lg transition-colors cursor-pointer"
                             >
                                 <RotateCcw className="w-3.5 h-3.5" />
                             </button>
                             <button
                                 onClick={() => setIsMinimized(!isMinimized)}
-                                title={isMinimized ? "Phóng to" : "Thu nhỏ"}
-                                className="p-1 text-white/80 hover:text-white hover:bg-white/10 rounded-md transition-colors cursor-pointer"
+                                title={isMinimized ? t('Phóng to') : t('Thu nhỏ')}
+                                className="p-1.5 text-white/80 hover:text-white hover:bg-white/15 rounded-lg transition-colors cursor-pointer"
                             >
                                 {isMinimized ? <ChevronDown className="w-3.5 h-3.5 rotate-180" /> : <Minimize2 className="w-3.5 h-3.5" />}
                             </button>
                             <button
                                 onClick={() => setIsOpen(false)}
-                                title="Đóng chat"
-                                className="p-1 text-white/80 hover:text-white hover:bg-white/10 rounded-md transition-colors cursor-pointer"
+                                title={t('Đóng chat')}
+                                className="p-1.5 text-white/80 hover:text-white hover:bg-white/15 rounded-lg transition-colors cursor-pointer"
                             >
                                 <X className="w-3.5 h-3.5" />
                             </button>
@@ -255,8 +290,8 @@ export const SupportChatWidget: React.FC = () => {
                     {/* Chat Body (khi không bị thu nhỏ) */}
                     {!isMinimized && (
                         <>
-                            {/* Message List - Nền sáng nhẹ #f8faff, thanh cuộn duy nhất */}
-                            <div className="flex-1 p-4 overflow-y-auto space-y-3.5 bg-[#f8faff] text-xs sm:text-[13px]">
+                            {/* Message List */}
+                            <div className="flex-1 p-3.5 overflow-y-auto space-y-3 bg-surface-container-low text-xs sm:text-[13px]">
                                 {messages.map((m, index) => {
                                     const isUser = m.role === 'user';
                                     return (
@@ -265,25 +300,25 @@ export const SupportChatWidget: React.FC = () => {
                                             className={`flex items-start gap-2 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
                                         >
                                             <div 
-                                                className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 shadow-xs ${
+                                                className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
                                                     isUser 
-                                                        ? 'bg-blue-600 text-white' 
-                                                        : 'bg-white text-blue-600 border border-blue-100'
+                                                        ? 'bg-primary-container text-white' 
+                                                        : 'bg-surface-container-lowest text-primary border border-outline-soft'
                                                 }`}
                                             >
-                                                {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
+                                                {isUser ? <User className="w-3.5 h-3.5" /> : <Bot className="w-3.5 h-3.5" />}
                                             </div>
 
                                             <div 
-                                                className={`max-w-[82%] px-3.5 py-2.5 rounded-2xl shadow-xs leading-relaxed ${
+                                                className={`max-w-[82%] px-3 py-2 rounded-2xl leading-relaxed ${
                                                     isUser
-                                                        ? 'bg-gradient-to-br from-blue-600 to-indigo-600 text-white rounded-tr-xs'
-                                                        : 'bg-white border border-slate-200/80 text-slate-800 rounded-tl-xs'
+                                                        ? 'bg-primary-container text-white rounded-tr-xs'
+                                                        : 'bg-surface-container-lowest border border-outline-soft text-on-surface rounded-tl-xs shadow-2xs'
                                                 }`}
                                             >
                                                 {renderContent(m.content, isUser)}
                                                 {m.timestamp && (
-                                                    <div className={`text-[10px] mt-1 text-right ${isUser ? 'text-blue-100/80' : 'text-slate-400'}`}>
+                                                    <div className={`text-[10px] mt-1 text-right ${isUser ? 'text-white/75' : 'text-on-surface-muted'}`}>
                                                         {m.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                                     </div>
                                                 )}
@@ -294,14 +329,14 @@ export const SupportChatWidget: React.FC = () => {
 
                                 {loading && (
                                     <div className="flex items-start gap-2">
-                                        <div className="w-7 h-7 rounded-full bg-white text-blue-600 flex items-center justify-center shrink-0 shadow-xs border border-blue-100">
-                                            <Bot className="w-4 h-4" />
+                                        <div className="w-7 h-7 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center shrink-0 border border-outline-soft">
+                                            <Bot className="w-3.5 h-3.5" />
                                         </div>
-                                        <div className="bg-white border border-slate-200/80 px-3.5 py-2.5 rounded-2xl rounded-tl-xs shadow-xs flex items-center gap-1.5 text-slate-500">
-                                            <span className="w-1.5 h-1.5 bg-blue-600 rounded-full animate-bounce [animation-delay:-0.3s]" />
-                                            <span className="w-1.5 h-1.5 bg-blue-600 rounded-full animate-bounce [animation-delay:-0.15s]" />
-                                            <span className="w-1.5 h-1.5 bg-blue-600 rounded-full animate-bounce" />
-                                            <span className="text-xs text-slate-500 font-medium ml-1">Đang suy nghĩ...</span>
+                                        <div className="bg-surface-container-lowest border border-outline-soft px-3 py-2 rounded-2xl rounded-tl-xs flex items-center gap-1.5 text-on-surface-muted">
+                                            <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce [animation-delay:-0.3s]" />
+                                            <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce [animation-delay:-0.15s]" />
+                                            <span className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce" />
+                                            <span className="text-xs text-on-surface-variant font-medium ml-1">{t('Đang suy nghĩ...')}</span>
                                         </div>
                                     </div>
                                 )}
@@ -309,21 +344,16 @@ export const SupportChatWidget: React.FC = () => {
                                 <div ref={messagesEndRef} />
                             </div>
 
-                            {/* Suggestions - Gợi ý câu hỏi nhanh: bọc dạng wrap gọn gàng, 100% không tràn viền */}
+                            {/* Suggestions - 1 hàng cuộn ngang gọn nhẹ, không chiếm diện tích */}
                             {suggestions.length > 0 && !loading && (
-                                <div className="px-3.5 py-2.5 bg-slate-50/90 border-t border-slate-200/80">
-                                    <div className="flex items-center justify-between text-[11px] text-slate-500 font-medium mb-1.5">
-                                        <span className="flex items-center gap-1">
-                                            <HelpCircle className="w-3.5 h-3.5 text-blue-600" />
-                                            Gợi ý câu hỏi nhanh:
-                                        </span>
-                                    </div>
-                                    <div className="flex flex-wrap gap-1.5">
+                                <div className="px-3 py-2 bg-surface-container-lowest border-t border-outline-soft shrink-0">
+                                    <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                                        <HelpCircle className="w-3.5 h-3.5 text-primary shrink-0" />
                                         {suggestions.map((q, idx) => (
                                             <button
                                                 key={idx}
                                                 onClick={() => handleSend(q)}
-                                                className="text-[11px] leading-snug bg-white text-blue-700 hover:bg-blue-50 hover:border-blue-400 px-2.5 py-1.5 rounded-lg border border-blue-200/80 transition-all shadow-xs active:scale-95 cursor-pointer font-medium text-left"
+                                                className="text-[11px] leading-none whitespace-nowrap shrink-0 bg-surface-container-low hover:bg-primary/10 text-on-surface hover:text-primary px-2.5 py-1.5 rounded-full border border-outline-soft hover:border-primary/40 transition-colors cursor-pointer font-medium"
                                             >
                                                 {q}
                                             </button>
@@ -332,8 +362,8 @@ export const SupportChatWidget: React.FC = () => {
                                 </div>
                             )}
 
-                            {/* Input Form - Nền trắng sáng, sạch sẽ */}
-                            <div className="p-2.5 bg-white border-t border-slate-200">
+                            {/* Input Form */}
+                            <div className="p-2.5 bg-surface-container-lowest border-t border-outline-soft shrink-0">
                                 <form
                                     onSubmit={(e) => {
                                         e.preventDefault();
@@ -346,27 +376,27 @@ export const SupportChatWidget: React.FC = () => {
                                         type="text"
                                         value={input}
                                         onChange={(e) => setInput(e.target.value)}
-                                        placeholder="Nhập câu hỏi (ví dụ: giá thuê tủ size S?)..."
+                                        placeholder={t('Nhập câu hỏi (ví dụ: giá thuê tủ size S?)...')}
                                         disabled={loading}
                                         maxLength={1000}
-                                        className="flex-1 bg-slate-100/80 text-slate-900 text-xs px-3 py-2 rounded-xl border border-slate-200/80 focus:border-blue-600 focus:bg-white focus:outline-none transition-all placeholder:text-slate-400"
+                                        className="flex-1 bg-surface-container-low text-on-surface text-xs px-3 py-2 rounded-xl border border-outline-soft focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none transition-colors placeholder:text-on-surface-muted"
                                     />
                                     <button
                                         type="submit"
                                         disabled={!input.trim() || loading}
-                                        className="w-9 h-9 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white flex items-center justify-center transition-transform active:scale-95 shadow-sm shadow-blue-500/20 cursor-pointer shrink-0"
-                                        title="Gửi câu hỏi"
+                                        className="w-9 h-9 rounded-xl bg-primary-container hover:bg-on-primary-fixed-variant disabled:opacity-40 disabled:cursor-not-allowed text-white flex items-center justify-center transition-transform active:scale-95 cursor-pointer shrink-0"
+                                        title={t('Gửi câu hỏi')}
                                     >
                                         <Send className="w-3.5 h-3.5" />
                                     </button>
                                 </form>
 
-                                <div className="mt-1.5 pt-1 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-500">
+                                <div className="mt-1.5 pt-1 border-t border-outline-soft/60 flex items-center justify-between text-[10px] text-on-surface-muted">
                                     <div className="flex items-center gap-1">
-                                        <PhoneCall className="w-3 h-3 text-emerald-600" />
-                                        Hotline: <span className="font-semibold text-slate-700">1900 8888</span>
+                                        <PhoneCall className="w-3 h-3 text-emerald-500" />
+                                        Hotline: <span className="font-semibold text-on-surface-variant">{CONTACT.hotlineLabel}</span>
                                     </div>
-                                    <span className="font-medium text-slate-400">SmartLocker Support</span>
+                                    <span className="font-medium">SmartLocker Support</span>
                                 </div>
                             </div>
                         </>
@@ -374,20 +404,18 @@ export const SupportChatWidget: React.FC = () => {
                 </div>
             )}
 
-            {/* Nút Floating Action Button (FAB) khi đang đóng - Tinh tế, không bị che màn hình, bỏ badge AI cam */}
+            {/* Nút Floating Action Button (FAB) khi đang đóng */}
             {!isOpen && (
                 <button
                     onClick={() => {
                         setIsOpen(true);
                         setShowTeaser(false);
                     }}
-                    className="relative group flex items-center justify-center w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-gradient-to-tr from-blue-600 via-blue-700 to-indigo-600 text-white shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-300 border-2 border-white/40 cursor-pointer"
-                    aria-label="Mở Trợ lý SmartLocker"
+                    className="relative group flex items-center justify-center w-12 h-12 rounded-full bg-primary-container hover:bg-on-primary-fixed-variant text-white shadow-elevation-3 hover:scale-105 active:scale-95 transition-all duration-200 border border-white/25 cursor-pointer"
+                    aria-label={t('Mở Trợ lý SmartLocker')}
                 >
-                    <Bot className="w-6 h-6 transition-transform group-hover:rotate-6" />
-                    
-                    {/* Hiệu ứng pulse sóng tròn */}
-                    <span className="absolute -inset-1 rounded-full bg-blue-500/25 animate-ping -z-10" />
+                    <Bot className="w-5 h-5 transition-transform group-hover:rotate-6" />
+                    <span className="absolute -inset-1 rounded-full bg-primary/20 animate-ping -z-10" />
                 </button>
             )}
         </div>

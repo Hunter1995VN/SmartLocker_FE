@@ -1,5 +1,7 @@
+import { useEffect, useMemo, useState } from 'react';
 import { Check, Star, Ruler, Shield, Battery, ShieldCheck, Award } from 'lucide-react';
 import { SELECT_SIZE_EVENT } from './Hero';
+import { getStations } from '../../api/stationService';
 import { useT } from '../../i18n';
 
 /**
@@ -8,7 +10,40 @@ import { useT } from '../../i18n';
  */
 const Pricing = () => {
     const t = useT();
-  const sizes = [
+  const [livePrices, setLivePrices] = useState<{ S: number; M: number; L: number; varies: boolean }>({
+    S: 10000,
+    M: 20000,
+    L: 30000,
+    varies: false,
+  });
+
+  useEffect(() => {
+    let alive = true;
+    getStations()
+      .then((list) => {
+        if (!alive) return;
+        const active = list.filter((s) => s.status === 'ACTIVE');
+        const pickMin = (vals: (number | undefined)[], fallback: number) => {
+          const valid = vals.filter((v): v is number => typeof v === 'number' && v > 0);
+          return valid.length ? Math.min(...valid) : fallback;
+        };
+        const sVals = active.map((s) => s.priceS).filter((v): v is number => typeof v === 'number' && v > 0);
+        const mVals = active.map((s) => s.priceM).filter((v): v is number => typeof v === 'number' && v > 0);
+        const lVals = active.map((s) => s.priceL).filter((v): v is number => typeof v === 'number' && v > 0);
+        const varies =
+          new Set(sVals).size > 1 || new Set(mVals).size > 1 || new Set(lVals).size > 1;
+        setLivePrices({
+          S: pickMin(sVals, 10000),
+          M: pickMin(mVals, 20000),
+          L: pickMin(lVals, 30000),
+          varies,
+        });
+      })
+      .catch(() => { /* giữ giá mặc định khi mất kết nối */ });
+    return () => { alive = false; };
+  }, []);
+
+  const sizes = useMemo(() => [
     {
       code: 'S',
       name: 'Size S',
@@ -17,8 +52,8 @@ const Pricing = () => {
       codeName: 'S-BAY',
       description: t('Phù hợp balo laptop, túi xách du lịch, túi đồ mua sắm'),
       dimensions: '45 × 45 × 65 cm',
-      price: 10000,
-      priceDay: 70000,
+      price: livePrices.S,
+      priceDay: livePrices.S * 7,
       capacity: t('1 balo lớn + 1 túi xách phụ kiện'),
       features: [
         t('Bảo hiểm hành lý theo từng đơn'),
@@ -36,8 +71,8 @@ const Pricing = () => {
       codeName: 'M-BAY',
       description: t('Vali xách tay máy bay 20 inch, balo phượt cỡ lớn'),
       dimensions: '65 × 45 × 65 cm',
-      price: 20000,
-      priceDay: 140000,
+      price: livePrices.M,
+      priceDay: livePrices.M * 7,
       capacity: t('1 vali xách tay 20" + áo khoác, quà lưu niệm'),
       features: [
         t('Cổng sạc pin dự phòng tích hợp trong tủ'),
@@ -56,8 +91,8 @@ const Pricing = () => {
       codeName: 'L-BAY',
       description: t('Vali ký gửi 28-32 inch hoặc nhóm bạn gửi chung 2-3 kiện'),
       dimensions: '95 × 55 × 65 cm',
-      price: 30000,
-      priceDay: 210000,
+      price: livePrices.L,
+      priceDay: livePrices.L * 7,
       capacity: t('1 vali lớn 28" + 1 balo kéo hoặc 2 vali cỡ vừa'),
       features: [
         t('Bảo hiểm hành lý theo từng đơn'),
@@ -67,7 +102,7 @@ const Pricing = () => {
       popular: false,
       color: 'indigo',
     },
-  ];
+  ], [livePrices, t]);
 
   const guarantees = [
     { icon: ShieldCheck, text: t('Khóa điện tử Solenoid chịu lực cao') },
@@ -79,43 +114,43 @@ const Pricing = () => {
   return (
     <>
       {/* Pricing Section */}
- <section className="py-20 md:py-28 bg-surface"id="pricing">
+      <section className="py-14 md:py-20 bg-surface" id="pricing">
         <div className="max-w-7xl mx-auto px-4 md:px-8">
           {/* Section Header */}
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-on-surface tracking-tight leading-tight mb-4 text-balance">
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <h2 className="text-3xl md:text-4xl font-bold text-on-surface tracking-tight leading-tight mb-3 text-balance">
               {t('Kích Cỡ Tủ &')} <span className="text-gradient">{t('Bảng Giá Minh Bạch')}</span>
             </h2>
-            <p className="text-base sm:text-lg text-secondary max-w-2xl mx-auto">
+            <p className="text-base text-secondary max-w-2xl mx-auto">
               {t('Tính tiền theo giờ linh hoạt, không phụ phí ẩn, tích hợp bảo hiểm hành lý miễn phí theo từng đơn đặt.')}
             </p>
           </div>
 
           {/* Pricing Columns Matrix */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-6 items-stretch">
             {sizes.map((size) => (
               <div 
                 key={size.code}
-                className={`relative rounded-3xl flex flex-col transition-all duration-300 ${
+                className={`relative rounded-2xl flex flex-col transition-all duration-300 ${
                   size.popular 
-                    ? 'bg-white border-2 border-primary-container shadow-elevation-4 lg:scale-105 lg:-mt-4 lg:mb-4 z-10' 
-                    : 'bg-white border border-outline-variant/40 shadow-elevation-1 hover:shadow-elevation-3 hover:-translate-y-1'
+                    ? 'bg-white border-2 border-primary-container shadow-elevation-3 ring-4 ring-primary-container/10 z-10' 
+                    : 'bg-white border border-outline-variant/40 shadow-elevation-1 hover:shadow-elevation-2 hover:-translate-y-0.5'
                 }`}
               >
                 {/* Popular Badge */}
                 {size.popular && (
-                  <div className="absolute -top-4 left-1/2 -translate-x-1/2 z-20">
- <div className="bg-primary-container text-white px-5 py-2 rounded-full text-xs font-bold uppercase tracking-wider shadow-elevation-2 flex items-center gap-1.5">
-                      <Star className="w-3.5 h-3.5 fill-white" />
+                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-20">
+                    <div className="bg-primary-container text-white px-4 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider shadow-elevation-2 flex items-center gap-1.5 whitespace-nowrap">
+                      <Star className="w-3 h-3 fill-white" />
                       {t('Phổ biến nhất')}
                     </div>
                   </div>
                 )}
 
-                <div className={`p-7 ${size.popular ? 'pt-10' : ''}`}>
+                <div className={`p-5 md:p-6 flex-1 ${size.popular ? 'pt-7' : ''}`}>
                   {/* Header */}
-                  <div className="flex items-center justify-between mb-5">
-                    <span className={`px-3 py-1.5 rounded-full text-xs font-bold ${
+                  <div className="flex items-center justify-between mb-3.5">
+                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
                       size.popular 
                         ? 'bg-primary-container text-white' 
                         : 'bg-surface-container-low text-secondary'
@@ -127,42 +162,45 @@ const Pricing = () => {
 
                   {/* Title */}
                   <div className="mb-2">
-                    <h3 className="text-2xl font-bold text-on-surface">
-                      {size.name} <span className="text-secondary font-medium">{size.subtitle}</span>
+                    <h3 className="text-xl font-bold text-on-surface">
+                      {size.name} <span className="text-secondary font-medium text-base">{size.subtitle}</span>
                     </h3>
-                    <p className="text-sm text-secondary mt-2 leading-relaxed">{size.description}</p>
+                    <p className="text-xs sm:text-sm text-secondary mt-1 leading-relaxed">{size.description}</p>
                   </div>
 
                   {/* Price */}
-                  <div className={`my-6 py-5 border-y ${size.popular ? 'border-primary/20 bg-primary-container/5 -mx-7 px-7' : 'border-outline-variant/30'}`}>
-                    <div className="flex items-baseline gap-1">
-                      <span className={`text-4xl font-bold ${size.popular ? 'text-primary' : 'text-on-surface'}`}>
+                  <div className={`my-4 py-4 border-y ${size.popular ? 'border-primary/20 bg-primary-container/5 -mx-5 md:-mx-6 px-5 md:px-6' : 'border-outline-variant/30'}`}>
+                    <div className="flex items-baseline gap-1.5">
+                      {livePrices.varies && (
+                        <span className="text-xs font-semibold text-secondary">{t('Từ')}</span>
+                      )}
+                      <span className={`text-3xl font-bold ${size.popular ? 'text-primary' : 'text-on-surface'}`}>
                         {size.price.toLocaleString()}{t('đ')}
                       </span>
-                      <span className="text-base text-secondary">{t('/ giờ')}</span>
+                      <span className="text-sm text-secondary">{t('/ giờ')}</span>
                     </div>
-                    <p className="text-sm text-secondary mt-1">
+                    <p className="text-xs sm:text-sm text-secondary mt-1">
                       {t('hoặc gói trọn ngày')} <strong className="text-on-surface">{size.priceDay.toLocaleString()}{t('đ')}</strong>/24h
                     </p>
-                    <div className="mt-3 flex items-center gap-1.5 text-xs">
-                      <span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-md font-semibold">{t('Tiết kiệm 30%')}</span>
+                    <div className="mt-2 flex items-center gap-1.5 text-xs">
+                      <span className="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 rounded-md font-semibold">{t('Tiết kiệm 30%')}</span>
                       <span className="text-secondary">{t('khi đặt trọn ngày')}</span>
                     </div>
                   </div>
 
                   {/* Dimensions Badge */}
-                  <div className={`rounded-xl p-3.5 mb-6 flex items-center gap-3 ${
+                  <div className={`rounded-xl p-3 mb-4 flex items-center gap-3 ${
                     size.popular 
                       ? 'bg-primary-container/10 border border-primary/20' 
                       : 'bg-surface-container-low border border-outline-variant/30'
                   }`}>
-                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                       size.popular ? 'bg-primary-container text-white' : 'bg-white text-primary'
                     }`}>
                       <Ruler className="w-4 h-4" />
                     </div>
                     <div>
-                      <div className={`text-xs ${size.popular ? 'text-primary font-semibold' : 'text-secondary'}`}>
+                      <div className={`text-[11px] ${size.popular ? 'text-primary font-semibold' : 'text-secondary'}`}>
                         {t('Kích thước (C × R × S)')}
                       </div>
                       <div className="text-sm font-bold text-on-surface">{size.dimensions}</div>
@@ -170,21 +208,21 @@ const Pricing = () => {
                   </div>
 
                   {/* Capacity */}
-                  <div className="mb-5">
-                    <h4 className="text-xs font-bold text-secondary uppercase tracking-wider mb-2">{t('Sức chứa')}</h4>
-                    <p className="text-sm text-on-surface">{size.capacity}</p>
+                  <div className="mb-4">
+                    <h4 className="text-[11px] font-bold text-secondary uppercase tracking-wider mb-1">{t('Sức chứa')}</h4>
+                    <p className="text-xs sm:text-sm text-on-surface">{size.capacity}</p>
                   </div>
 
                   {/* Features list */}
-                  <div className="mb-8">
-                    <h4 className="text-xs font-bold text-secondary uppercase tracking-wider mb-3">{t('Quyền lợi bao gồm')}</h4>
-                    <ul className="space-y-2.5">
+                  <div>
+                    <h4 className="text-[11px] font-bold text-secondary uppercase tracking-wider mb-2">{t('Quyền lợi bao gồm')}</h4>
+                    <ul className="space-y-2">
                       {size.features.map((feature, index) => (
-                        <li key={index} className="flex items-start gap-2.5 text-sm text-on-surface">
-                          <span className={`shrink-0 mt-0.5 w-5 h-5 rounded-full flex items-center justify-center ${
-                            size.popular ? 'bg-primary-container text-white' : 'bg-emerald-100 text-emerald-600'
+                        <li key={index} className="flex items-start gap-2 text-xs sm:text-sm text-on-surface">
+                          <span className={`shrink-0 mt-0.5 w-4 h-4 rounded-full flex items-center justify-center ${
+                            size.popular ? 'bg-primary-container text-white' : 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
                           }`}>
-                            <Check className="w-3 h-3" strokeWidth={3} />
+                            <Check className="w-2.5 h-2.5" strokeWidth={3} />
                           </span>
                           <span>{feature}</span>
                         </li>
@@ -194,7 +232,7 @@ const Pricing = () => {
                 </div>
 
                 {/* CTA Button */}
-                <div className="p-7 pt-0">
+                <div className="p-5 md:p-6 pt-0 mt-auto">
                   <button
                     type="button"
                     onClick={() => {
@@ -202,7 +240,7 @@ const Pricing = () => {
                       window.dispatchEvent(new CustomEvent(SELECT_SIZE_EVENT, { detail: size.code }));
                       document.getElementById('booking-widget')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }}
-                    className={`w-full py-4 rounded-xl text-base font-bold transition-all flex items-center justify-center gap-2 ${
+                    className={`w-full py-3 rounded-xl text-sm sm:text-base font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
                       size.popular 
                         ? 'bg-primary-container hover:bg-on-primary-fixed-variant text-white shadow-elevation-2 hover:shadow-elevation-3' 
                         : 'bg-white hover:bg-primary-container text-primary hover:text-white border-2 border-primary'
@@ -210,7 +248,7 @@ const Pricing = () => {
                   >
                     {t('Chọn')} {size.name}
                   </button>
-                  <p className="text-sm text-center text-secondary mt-3">
+                  <p className="text-xs text-center text-secondary mt-2.5">
                     {t('Thanh toán linh hoạt • Hủy miễn phí trước 2h')}
                   </p>
                 </div>
@@ -219,7 +257,7 @@ const Pricing = () => {
           </div>
 
           {/* Trust & Hardware Guarantees Row */}
-          <div className="mt-16 bg-white rounded-2xl border border-outline-variant/30 p-6 md:p-8 shadow-elevation-1">
+          <div className="mt-10 bg-white rounded-2xl border border-outline-variant/30 p-5 md:p-6 shadow-elevation-1">
             <div className="text-center mb-6">
               <h3 className="text-lg font-bold text-on-surface">{t('Cam kết chất lượng phần cứng & dịch vụ')}</h3>
               <p className="text-sm text-secondary mt-1">{t('Mọi trạm SmartLocker đều đạt chuẩn an toàn quốc tế')}</p>

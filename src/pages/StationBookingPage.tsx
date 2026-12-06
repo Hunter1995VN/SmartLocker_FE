@@ -1,4 +1,5 @@
-import { openLegal, openSupport } from '../utils/contact';
+import CustomerFooter from '../components/layout/CustomerFooter';
+import BrandLoader from '../components/ui/BrandLoader';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Calendar,
@@ -128,20 +129,66 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
 
   const availableTimeSlots = generateAvailableTimeSlots();
 
-  // Tự động chọn khung giờ hợp lệ đầu tiên (hoặc chuyển sang ngày mai nếu hôm nay đã hết giờ mở cửa)
+  // Tự động điền giờ mặc định lần đầu khi chưa có giá trị (không ghi đè giờ khách tự nhập)
   useEffect(() => {
     if (bookingMode !== 'SCHEDULE') return;
-    if (availableTimeSlots.length === 0) {
-      if (dropOffDate === todayStr) {
-        const tomorrow = new Date(clockNow.getTime() + 24 * 3600 * 1000);
-        setDropOffDate(formatLocalDate(tomorrow));
-      }
-      return;
-    }
-    if (!dropOffTime || !availableTimeSlots.includes(dropOffTime)) {
+    if (!dropOffTime && availableTimeSlots.length > 0) {
       setDropOffTime(availableTimeSlots[0]);
     }
-  }, [bookingMode, dropOffDate, dropOffTime, availableTimeSlots.join(','), todayStr]);
+  }, [bookingMode, dropOffTime, availableTimeSlots.join(',')]);
+
+  // Validation mốc thời gian đặt trước
+  const getScheduleTimeError = (): string | null => {
+    if (bookingMode !== 'SCHEDULE') return null;
+    if (!dropOffDate || !/^\d{4}-\d{2}-\d{2}$/.test(dropOffDate)) {
+      return t('Vui lòng chọn ngày gửi đồ hợp lệ.');
+    }
+    if (dropOffDate < todayStr) {
+      return t('Ngày đặt trước không được ở trong quá khứ.');
+    }
+    if (dropOffDate > maxDateStr) {
+      return t('Chỉ hỗ trợ đặt trước tối đa 30 ngày kể từ hôm nay.');
+    }
+    if (!dropOffTime || !/^\d{2}:\d{2}$/.test(dropOffTime)) {
+      return t('Vui lòng nhập giờ đến đúng định dạng HH:mm.');
+    }
+    const [h, m] = dropOffTime.split(':').map(Number);
+    if (Number.isNaN(h) || Number.isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) {
+      return t('Giờ đến không hợp lệ.');
+    }
+    const [y, mo, d] = dropOffDate.split('-').map(Number);
+    const chosenStart = new Date(y, mo - 1, d, h, m, 0, 0);
+    if (Number.isNaN(chosenStart.getTime())) {
+      return t('Mốc thời gian đặt trước không hợp lệ.');
+    }
+    if (chosenStart.getTime() <= clockNow.getTime()) {
+      return t('Giờ đặt trước phải lớn hơn thời điểm hiện tại.');
+    }
+
+    const opens = currentStation.opensAt || '06:00';
+    const closes = currentStation.closesAt || '23:00';
+    const [openH, openM] = opens.split(':').map(Number);
+    const [closeH, closeM] = closes.split(':').map(Number);
+    const openTotal = (openH || 0) * 60 + (openM || 0);
+    const closeTotal = (closeH || 0) * 60 + (closeM || 0);
+    const chosenTotal = h * 60 + m;
+    const is24h = openTotal === 0 && closeTotal >= 23 * 60 + 59;
+    if (!is24h && openTotal !== closeTotal) {
+      const inHours = openTotal < closeTotal
+        ? (chosenTotal >= openTotal && chosenTotal <= closeTotal)
+        : (chosenTotal >= openTotal || chosenTotal <= closeTotal);
+      if (!inHours) {
+        return t('Giờ đến ({time}) nằm ngoài giờ mở cửa của trạm ({opens} - {closes}).', {
+          time: dropOffTime,
+          opens,
+          closes,
+        });
+      }
+    }
+    return null;
+  };
+
+  const scheduleTimeError = getScheduleTimeError();
 
   // Compute start and end Dates based on selected mode
   const getBookingDates = () => {
@@ -150,7 +197,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
       const end = new Date(start.getTime() + selectedDuration * 3600 * 1000);
       return { start, end };
     }
-    const effectiveTime = (dropOffTime && availableTimeSlots.includes(dropOffTime))
+    const effectiveTime = (dropOffTime && /^\d{2}:\d{2}$/.test(dropOffTime))
       ? dropOffTime
       : (availableTimeSlots[0] || '08:00');
     const [hStr, mStr] = effectiveTime.split(':');
@@ -349,17 +396,11 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
   const availL = Math.min(totalL, currentStation.availableL);
   const isLAvailable = !isRefreshing && availL > 0 && hasPolicy('L');
   const canBook = !!stationDetail && stationDetail.id === stationId && stationDetail.status === 'ACTIVE' && !isRefreshing && !isSubmitting
+    && !scheduleTimeError && selectedDuration >= 1 && selectedDuration <= 72
     && (selectedSize === 'S' ? isSAvailable : selectedSize === 'M' ? isMAvailable : selectedSize === 'L' ? isLAvailable : false);
 
   if (isLoading) {
-    return (
-      <div className="bg-slate-50 min-h-screen pb-20 flex items-center justify-center">
-        <div className="flex flex-col items-center">
-          <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-          <p className="mt-4 text-slate-500 font-medium">{t('Đang tải thông tin trạm...')}</p>
-        </div>
-      </div>
-    );
+    return <BrandLoader fullScreen label={t('Đang tải thông tin trạm...')} />;
   }
 
   if (!stationDetail) return (
@@ -626,32 +667,70 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                   </div>
                   
                   {/* Arrival Time Box */}
-                  <div className="relative border border-slate-200 rounded-xl p-4 hover:border-blue-500 transition-colors bg-white group shadow-xs">
+                  <div className={`relative border rounded-xl p-4 transition-colors bg-white group shadow-xs ${
+                    scheduleTimeError ? 'border-rose-400 bg-rose-50/30' : 'border-slate-200 hover:border-blue-500'
+                  }`}>
                     <div className="flex justify-between items-center mb-1">
-                      <label className="text-xs font-semibold text-slate-500">{t('Giờ đến (giờ bắt đầu)')}</label>
+                      <label className="text-xs font-semibold text-slate-500">{t('Giờ đến (tự nhập hoặc chọn)')}</label>
                       <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
                         {t('Mở cửa:')} {currentStation.opensAt || '06:00'} - {currentStation.closesAt || '23:00'}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between mt-1">
-                      <div className="flex items-center text-slate-900 font-semibold text-sm w-full mr-2">
+                    <div className="flex items-center justify-between gap-2 mt-1">
+                      <div className="flex items-center text-slate-900 font-semibold text-sm flex-1 min-w-0">
                         <Clock className="w-5 h-5 mr-2 text-blue-600 shrink-0" />
-                        <select aria-label={t('Giờ gửi đồ')}
+                        <input
+                          aria-label={t('Giờ gửi đồ')}
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={5}
+                          placeholder="HH:mm (VD: 15:30)"
                           value={dropOffTime}
-                          onChange={(e) => setDropOffTime(e.target.value)}
-                          className="w-full bg-transparent font-semibold text-slate-900 text-sm outline-none cursor-pointer py-1"
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/[^\d:]/g, '');
+                            if (/^\d{4}$/.test(raw)) {
+                              setDropOffTime(`${raw.slice(0, 2)}:${raw.slice(2, 4)}`);
+                            } else {
+                              setDropOffTime(raw.slice(0, 5));
+                            }
+                          }}
+                          onBlur={() => {
+                            const trimmed = dropOffTime.trim();
+                            if (/^\d{1,2}:\d{1,2}$/.test(trimmed)) {
+                              const [hh, mm] = trimmed.split(':');
+                              setDropOffTime(`${hh.padStart(2, '0')}:${mm.padStart(2, '0')}`);
+                            }
+                          }}
+                          className="w-full bg-transparent font-mono font-semibold text-slate-900 text-base outline-none py-1 tracking-wider"
+                        />
+                      </div>
+                      {availableTimeSlots.length > 0 && (
+                        <select
+                          aria-label={t('Chọn nhanh khung giờ')}
+                          value={availableTimeSlots.includes(dropOffTime) ? dropOffTime : ''}
+                          onChange={(e) => {
+                            if (e.target.value) setDropOffTime(e.target.value);
+                          }}
+                          className="shrink-0 text-xs font-semibold text-blue-600 bg-blue-50 border border-blue-200 rounded-lg px-2.5 py-1.5 outline-none cursor-pointer hover:bg-blue-100 transition-colors"
                         >
+                          <option value="">{t('Chọn nhanh')}</option>
                           {availableTimeSlots.map((timeSlot) => (
                             <option key={timeSlot} value={timeSlot}>
                               {timeSlot}
                             </option>
                           ))}
                         </select>
-                      </div>
-                      <ChevronDown className="w-4 h-4 text-slate-500 group-hover:text-blue-600 transition-colors pointer-events-none" />
+                      )}
                     </div>
-                    <span className="text-xs text-slate-500 block mt-1">{t('Giờ dự kiến bạn đến tủ')}</span>
+                    <span className="text-xs text-slate-500 block mt-1">{t('Nhập giờ 24h (VD: 14:30) hoặc chọn nhanh khung giờ')}</span>
                   </div>
+                </div>
+              )}
+
+              {scheduleTimeError && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700 flex items-center gap-2">
+                  <Info className="w-4 h-4 shrink-0 text-rose-600" />
+                  <span>{scheduleTimeError}</span>
                 </div>
               )}
 
@@ -1212,6 +1291,11 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                           });
                         } else {
                           setApiError(res.message || t('Không thể tạo đơn đặt tủ. Vui lòng thử lại.'));
+                          if (currentStation.id) {
+                            void getStationById(currentStation.id, start.toISOString(), end.toISOString())
+                              .then((fresh) => { if (fresh) setStationDetail(fresh); })
+                              .catch(() => {});
+                          }
                         }
                       } catch (error: any) {
                         let errorMsg = t('Lỗi kết nối máy chủ. Vui lòng thử lại.');
@@ -1229,12 +1313,20 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
                           errorMsg = error.message;
                         }
                         setApiError(errorMsg);
+                        if (currentStation.id) {
+                          const { start, end } = getBookingDates();
+                          void getStationById(currentStation.id, start.toISOString(), end.toISOString())
+                            .then((fresh) => { if (fresh) setStationDetail(fresh); })
+                            .catch(() => {});
+                        }
                       } finally {
                         setIsSubmitting(false);
                       }
                     }}
-                    className={`w-full py-3.5 rounded-xl text-white font-bold text-base flex items-center justify-center transition-all cursor-pointer ${
-                      canBook ? 'bg-blue-600 hover:bg-blue-700 shadow-md shadow-blue-500/25 active:scale-[0.98]' : 'bg-slate-300 cursor-not-allowed'
+                    className={`w-full py-3.5 rounded-xl font-bold text-base flex items-center justify-center transition-all ${
+                      canBook
+                        ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-500/25 active:scale-[0.98] cursor-pointer'
+                        : 'bg-slate-300 text-slate-600 dark:text-slate-300 cursor-not-allowed'
                     }`}
                   >
                     {isSubmitting ? (
@@ -1275,29 +1367,7 @@ const StationBookingPage: React.FC<StationBookingPageProps> = ({ onNavigate, sta
         </div>
       </main>
 
-      {/* 4. FOOTER - ĐỒNG BỘ 100% VỚI BOOKING PAYMENT PAGE */}
-      <footer className="w-full bg-slate-50 border-t border-slate-200 mt-12">
-        <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-6 text-center md:text-left">
-            <div className="space-y-1">
-              <div className="flex items-center justify-center md:justify-start gap-2">
-                <span className="text-base text-blue-600 font-extrabold tracking-tight">SmartLocker</span>
-                <span className="text-xs text-slate-500 font-medium">{t('Hệ thống tủ gửi hành lý thông minh')}</span>
-              </div>
-              <p className="text-sm text-slate-500">
-                © {new Date().getFullYear()} {t('SmartLocker. Cổng thanh toán tích hợp PayOS & VietQR Napas 24/7.')}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-500">
-              <a className="hover:text-blue-600 transition-colors" href="#support" onClick={(e) => { e.preventDefault(); openLegal('privacy'); }}>{t('Chính sách bảo mật')}</a>
-              <span>•</span>
-              <a className="hover:text-blue-600 transition-colors" href="#support" onClick={(e) => { e.preventDefault(); openLegal('terms'); }}>{t('Điều khoản dịch vụ')}</a>
-              <span>•</span>
-              <a className="hover:text-blue-600 transition-colors" href="#support" onClick={(e) => { e.preventDefault(); openSupport(); }}>{t('Hỗ trợ khách hàng')}</a>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <CustomerFooter onNavigate={onNavigate} />
     </div>
   );
 };

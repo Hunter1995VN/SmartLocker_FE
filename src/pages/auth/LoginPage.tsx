@@ -1,11 +1,12 @@
 import { openLegal } from '../../utils/contact';
 import { useNetworkStats } from '../../utils/useNetworkStats';
-import { Lock, Eye, EyeOff, ArrowRight, ChevronLeft, AlertCircle, Shield, Sparkles, Package } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, ChevronLeft, AlertCircle, Shield, Sparkles, Package } from 'lucide-react';
 import { useState } from 'react';
 import { useGoogleLogin } from '@react-oauth/google';
 import { describeGoogleNonOAuthError, describeGoogleOAuthError } from '../../utils/googleAuthError';
 import { useT } from '../../i18n';
 import LanguageSwitcher from '../../components/ui/LanguageSwitcher';
+import ThemeSwitcher from '../../components/ui/ThemeSwitcher';
 
 type ViewMode = 'login' | 'register' | 'verify-otp' | 'forgot-password';
 
@@ -42,7 +43,7 @@ export default function LoginPage({ onNavigate, onLoginSuccess }: LoginPageProps
                     localStorage.setItem('smartlocker_user', JSON.stringify(result.data));
                     onLoginSuccess?.();
                 } else {
-                    setError(result.message || t('Đăng nhập Google thất bại'));
+                    setError(result.message ? t(result.message) : t('Đăng nhập Google thất bại'));
                 }
             } catch (err: unknown) {
                 const { getApiErrorMessage } = await import('../../api/client');
@@ -75,11 +76,12 @@ export default function LoginPage({ onNavigate, onLoginSuccess }: LoginPageProps
                 localStorage.setItem('smartlocker_user', JSON.stringify(response.data));
                 onLoginSuccess?.();
             } else {
-                setError(response.message || t('Đăng nhập thất bại'));
+                setError(response.message ? t(response.message) : t('Đăng nhập thất bại'));
             }
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string } } };
-            setError(axiosErr.response?.data?.message || t('Không thể kết nối tới máy chủ. Kiểm tra Backend đã chạy chưa.'));
+            const apiMsg = axiosErr.response?.data?.message;
+            setError(apiMsg ? t(apiMsg) : t('Không thể kết nối tới máy chủ. Kiểm tra Backend đã chạy chưa.'));
         } finally {
             setIsLoading(false);
         }
@@ -98,9 +100,7 @@ export default function LoginPage({ onNavigate, onLoginSuccess }: LoginPageProps
                 <div className="relative z-10 flex flex-col justify-between p-12 xl:p-16 w-full">
                     {/* Logo */}
                     <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-2xl flex items-center justify-center" style={{background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.25)'}}>
-                            <Lock className="w-5 h-5 text-white" />
-                        </div>
+                        <img src="/logo-mark.svg?v=20261206" alt="SmartLocker" className="w-11 h-11 rounded-2xl object-cover shadow-lg ring-1 ring-white/25" />
                         <div>
                             <span className="text-lg font-extrabold text-white tracking-tight">SmartLocker</span>
                             <p className="text-xs text-white/60 uppercase tracking-widest">{t('Tủ hành lý thông minh')}</p>
@@ -167,44 +167,61 @@ export default function LoginPage({ onNavigate, onLoginSuccess }: LoginPageProps
             </aside>
 
             {/* RIGHT SIDE - Login Form */}
-            <main className="w-full lg:w-[48%] flex flex-col bg-white">
+            <main className="w-full lg:w-[48%] flex flex-col bg-white dark:bg-[#0f172a]">
                 {/* Top navigation bar */}
-                <div className="flex items-center justify-between px-8 py-5 border-b border-gray-100">
-                    <a href="/" className="inline-flex items-center gap-1.5 min-h-11 text-sm font-semibold text-gray-500 hover:text-blue-600 transition-colors group">
-                        <ChevronLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-                        {t('Về trang chủ')}
-                    </a>
-                    <LanguageSwitcher />
-                    <div className="text-sm text-gray-500">
-                        {t('Chưa có tài khoản?')}{' '}
-                        <button
-                            type="button"
-                            onClick={() => onNavigate('register')}
-                            className="font-bold text-blue-600 hover:text-blue-700 transition-colors"
-                        >
-                            {t('Đăng ký ngay')}
-                        </button>
+                <div className="flex items-center justify-between gap-2 px-4 sm:px-8 py-3.5 border-b border-gray-100 dark:border-slate-800">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <a href="/" className="inline-flex items-center gap-1.5 min-h-10 text-sm font-semibold text-gray-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors group shrink-0">
+                            <ChevronLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
+                            <span>{t('Về trang chủ')}</span>
+                        </a>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-0.5">
+                            <LanguageSwitcher />
+                            <ThemeSwitcher />
+                        </div>
+                        <span className="hidden sm:block h-4 w-px bg-gray-200 dark:bg-slate-700" aria-hidden="true" />
+                        <div className="hidden sm:block text-sm text-gray-500 dark:text-slate-400">
+                            {t('Chưa có tài khoản?')}{' '}
+                            <button
+                                type="button"
+                                onClick={() => onNavigate('register')}
+                                className="font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors cursor-pointer"
+                            >
+                                {t('Đăng ký ngay')}
+                            </button>
+                        </div>
                     </div>
                 </div>
 
                 {/* Form Container */}
-                <div className="flex-1 flex items-center justify-center px-8 py-10">
+                <div className="flex-1 flex items-center justify-center px-5 sm:px-8 py-8 sm:py-10">
                     <div className="w-full max-w-[400px]">
+                        {/* Mobile Brand Header (shown when left aside is hidden) */}
+                        <div className="flex items-center gap-2.5 mb-6 lg:hidden">
+                            <img src="/logo-mark.svg?v=20261206" alt="SmartLocker" className="w-9 h-9 rounded-xl object-cover shadow-sm" />
+                            <div>
+                                <span className="text-base font-extrabold text-gray-900 dark:text-white tracking-tight">SmartLocker</span>
+                                <p className="text-[11px] text-gray-500 dark:text-slate-400">{t('Tủ hành lý thông minh')}</p>
+                            </div>
+                        </div>
+
                         {/* Header */}
-                        <div className="mb-8">
-                            <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight mb-2">
+                        <div className="mb-7">
+                            <h2 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight mb-2">
                                 {t('Đăng nhập')}
                             </h2>
-                            <p className="text-sm text-gray-500">
+                            <p className="text-sm text-gray-500 dark:text-slate-400">
                                 {t('Nhập thông tin tài khoản của bạn để tiếp tục')}
                             </p>
                         </div>
 
                         {/* Error Banner */}
                         {error && (
-                            <div className="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-100 flex items-start gap-3">
-                                <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-                                <p className="text-sm text-red-600">{error}</p>
+                            <div className="mb-5 p-3.5 rounded-xl bg-red-50 dark:bg-rose-950/40 border border-red-100 dark:border-rose-500/30 flex items-start gap-3">
+                                <AlertCircle className="w-4 h-4 text-red-500 dark:text-rose-400 shrink-0 mt-0.5" />
+                                <p className="text-sm text-red-600 dark:text-rose-300">{error}</p>
                             </div>
                         )}
 
@@ -214,7 +231,7 @@ export default function LoginPage({ onNavigate, onLoginSuccess }: LoginPageProps
                                 type="button"
                                 onClick={() => handleGoogleLogin()}
                                 disabled={isLoading}
-                                className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-sm font-semibold transition-all hover:border-gray-300 hover:shadow-sm disabled:opacity-50"
+                                className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:bg-gray-50 dark:hover:bg-slate-800 text-gray-700 dark:text-slate-200 text-sm font-semibold transition-all hover:border-gray-300 dark:hover:border-slate-600 hover:shadow-sm disabled:opacity-50 cursor-pointer"
                             >
                                 <svg className="w-4.5 h-4.5" viewBox="0 0 24 24">
                                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -229,20 +246,20 @@ export default function LoginPage({ onNavigate, onLoginSuccess }: LoginPageProps
                         {/* Divider */}
                         <div className="relative my-5">
                             <div className="absolute inset-0 flex items-center">
-                                <div className="w-full border-t border-gray-100"></div>
+                                <div className="w-full border-t border-gray-100 dark:border-slate-800"></div>
                             </div>
                             <div className="relative flex justify-center">
-                                <span className="bg-white px-3 text-xs text-gray-500 uppercase tracking-widest font-semibold">
+                                <span className="bg-white dark:bg-[#0f172a] px-3 text-xs text-gray-500 dark:text-slate-400 uppercase tracking-widest font-semibold">
                                     {t('hoặc đăng nhập với email')}
                                 </span>
                             </div>
                         </div>
 
                         {/* Login Form */}
-                        <form onSubmit={handleSubmit} className="space-y-4">
+                        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                             {/* Email */}
                             <div className="group">
-                                <label htmlFor="email" className="block text-sm font-semibold text-gray-700 mb-1.5">
+                                <label htmlFor="email" className="block text-sm font-semibold text-gray-700 dark:text-slate-200 mb-1.5">
                                     {t('Địa chỉ Email')}
                                 </label>
                                 <input
@@ -253,20 +270,20 @@ export default function LoginPage({ onNavigate, onLoginSuccess }: LoginPageProps
                                     placeholder="nguyenvana@example.com"
                                     autoComplete="email"
                                     disabled={isLoading}
-                                    className="w-full h-12 px-4 rounded-xl border-2 border-gray-100 bg-gray-50 text-gray-900 text-sm placeholder:text-gray-500 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50 outline-none transition-all disabled:opacity-50"
+                                    className="w-full h-12 px-4 rounded-xl border-2 border-gray-100 dark:border-slate-700/80 bg-gray-50 dark:bg-slate-800/70 text-gray-900 dark:text-slate-100 text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-blue-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-500/20 outline-none transition-all disabled:opacity-50"
                                 />
                             </div>
 
                             {/* Password */}
                             <div>
                                 <div className="flex items-center justify-between mb-1.5">
-                                    <label htmlFor="password" className="block text-sm font-semibold text-gray-700">
+                                    <label htmlFor="password" className="block text-sm font-semibold text-gray-700 dark:text-slate-200">
                                         {t('Mật khẩu')}
                                     </label>
                                     <button
                                         type="button"
                                         onClick={() => onNavigate('forgot-password')}
-                                        className="text-xs font-semibold text-blue-600 hover:text-blue-700 transition-colors"
+                                        className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors cursor-pointer"
                                     >
                                         {t('Quên mật khẩu?')}
                                     </button>
@@ -280,12 +297,12 @@ export default function LoginPage({ onNavigate, onLoginSuccess }: LoginPageProps
                                         placeholder={t('Nhập mật khẩu...')}
                                         autoComplete="current-password"
                                         disabled={isLoading}
-                                        className="w-full h-12 px-4 pr-12 rounded-xl border-2 border-gray-100 bg-gray-50 text-gray-900 text-sm placeholder:text-gray-500 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50 outline-none transition-all disabled:opacity-50"
+                                        className="w-full h-12 px-4 pr-12 rounded-xl border-2 border-gray-100 dark:border-slate-700/80 bg-gray-50 dark:bg-slate-800/70 text-gray-900 dark:text-slate-100 text-sm placeholder:text-gray-500 dark:placeholder:text-slate-400 focus:border-blue-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-blue-50 dark:focus:ring-blue-500/20 outline-none transition-all disabled:opacity-50"
                                     />
                                     <button
                                         type="button"
                                         onClick={() => setShowPassword(!showPassword)}
-                                        className="absolute inset-y-0 right-0 flex items-center pr-4 text-gray-500 hover:text-gray-600 transition-colors"
+                                        className="absolute inset-y-0 right-0 flex items-center pr-4 text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
                                         aria-label={showPassword ? t('Ẩn mật khẩu') : t('Hiện mật khẩu')}
                                     >
                                         {showPassword ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}
@@ -301,9 +318,9 @@ export default function LoginPage({ onNavigate, onLoginSuccess }: LoginPageProps
                                     checked={rememberMe}
                                     onChange={(e) => setRememberMe(e.target.checked)}
                                     disabled={isLoading}
-                                    className="w-4 h-4 rounded-md border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer accent-blue-600"
+                                    className="w-4 h-4 rounded-md border-gray-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 cursor-pointer accent-blue-600"
                                 />
-                                <label htmlFor="rememberMe" className="text-sm text-gray-600 cursor-pointer select-none">
+                                <label htmlFor="rememberMe" className="text-sm text-gray-600 dark:text-slate-300 cursor-pointer select-none">
                                     {t('Ghi nhớ đăng nhập trong 30 ngày')}
                                 </label>
                             </div>
@@ -312,7 +329,7 @@ export default function LoginPage({ onNavigate, onLoginSuccess }: LoginPageProps
                             <button
                                 type="submit"
                                 disabled={isLoading}
-                                className="w-full h-12 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+                                className="w-full h-12 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed mt-2 cursor-pointer"
                                 style={{
                                     background: isLoading ? '#93c5fd' : '#2563eb',
                                     color: 'white',
@@ -336,12 +353,24 @@ export default function LoginPage({ onNavigate, onLoginSuccess }: LoginPageProps
                             </button>
                         </form>
 
+                        {/* Mobile Sign-up link */}
+                        <p className="mt-5 text-center text-sm text-gray-500 dark:text-slate-400 sm:hidden">
+                            {t('Chưa có tài khoản?')}{' '}
+                            <button
+                                type="button"
+                                onClick={() => onNavigate('register')}
+                                className="font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                            >
+                                {t('Đăng ký ngay')}
+                            </button>
+                        </p>
+
                         {/* Trust Footer */}
-                        <p className="mt-6 text-center text-sm text-gray-500 leading-relaxed">
+                        <p className="mt-6 text-center text-sm text-gray-500 dark:text-slate-400 leading-relaxed">
                             {t('Bằng việc đăng nhập, bạn đồng ý với')}{' '}
-                            <a href="#support" onClick={(e) => { e.preventDefault(); openLegal('terms'); }} className="text-blue-600 font-semibold hover:underline">{t('Điều khoản dịch vụ')}</a>
+                            <a href="#support" onClick={(e) => { e.preventDefault(); openLegal('terms'); }} className="text-blue-600 dark:text-blue-400 font-semibold hover:underline">{t('Điều khoản dịch vụ')}</a>
                             {' '}{t('và')}{' '}
-                            <a href="#support" onClick={(e) => { e.preventDefault(); openLegal('privacy'); }} className="text-blue-600 font-semibold hover:underline">{t('Chính sách bảo mật')}</a>
+                            <a href="#support" onClick={(e) => { e.preventDefault(); openLegal('privacy'); }} className="text-blue-600 dark:text-blue-400 font-semibold hover:underline">{t('Chính sách bảo mật')}</a>
                         </p>
                     </div>
                 </div>

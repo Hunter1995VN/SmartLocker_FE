@@ -4,6 +4,7 @@ import {
     MapPin, Search, Navigation,
     X, RefreshCw, ArrowRight,
     AlertCircle, LocateFixed, SlidersHorizontal, ExternalLink,
+    List, Map as MapIcon, PanelRightClose, PanelRightOpen,
 } from 'lucide-react';
 import { calcDistance, getStations } from '../api/stationService';
 import type { Station } from '../api/stationService';
@@ -68,6 +69,8 @@ export default function FindStationPage({
     const [sizeFilter, setSizeFilter] = useState<SizeFilter>('ALL');
     const [radiusKm, setRadiusKm] = useState<number | null>(null);
     const [showExtraFilters, setShowExtraFilters] = useState(false);
+    const [mobileTab, setMobileTab] = useState<'list' | 'map'>('list');
+    const [showDesktopMap, setShowDesktopMap] = useState(true);
 
     // Vị trí thật của người dùng: null cho tới khi trình duyệt trả về (hoặc người dùng tự ghim).
     // Không dùng tọa độ mặc định làm "vị trí của bạn" vì sẽ hiển thị sai chỗ.
@@ -257,12 +260,48 @@ export default function FindStationPage({
             />
 
             <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
-                {/* ══ MINIMALIST LEFT SIDEBAR ══ */}
-                <aside className="w-full lg:w-[390px] h-[48%] lg:h-full shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-slate-100 flex flex-col overflow-hidden">
+                {/* ══ MOBILE LIST / MAP SWITCHER ══ */}
+                <div className="lg:hidden px-4 pt-3 pb-2 bg-white border-b border-slate-100 flex items-center gap-2 shrink-0">
+                    <div className="flex flex-1 bg-slate-100 p-1 rounded-xl">
+                        <button
+                            type="button"
+                            onClick={() => setMobileTab('list')}
+                            className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                                mobileTab === 'list'
+                                    ? 'bg-white text-blue-600 shadow-xs'
+                                    : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                        >
+                            <List className="w-3.5 h-3.5" />
+                            <span>{t('Danh sách')} ({filtered.length})</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setMobileTab('map')}
+                            className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                                mobileTab === 'map'
+                                    ? 'bg-white text-blue-600 shadow-xs'
+                                    : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                        >
+                            <MapIcon className="w-3.5 h-3.5" />
+                            <span>{t('Bản đồ')}</span>
+                        </button>
+                    </div>
+                </div>
+
+                {/* ══ LEFT SIDEBAR / FULL GRID WHEN MAP HIDDEN ══ */}
+                <aside className={`${
+                    mobileTab === 'list' ? 'flex' : 'hidden'
+                } lg:flex flex-col overflow-hidden bg-white ${
+                    showDesktopMap
+                        ? 'w-full lg:w-[420px] shrink-0 lg:border-r border-slate-100 flex-1 lg:flex-initial lg:h-full'
+                        : 'w-full flex-1 h-full'
+                }`}>
 
                     {/* Top Search & Compact Filter Bar */}
-                    <div className="p-4 border-b border-slate-100 space-y-3">
-                        {/* Search Input + Locate + Filter Toggle */}
+                    <div className="p-3.5 sm:p-4 border-b border-slate-100 space-y-2.5 bg-white">
+                        {/* Search Input + Locate + Filter Toggle + Desktop Map Toggle */}
                         <div className="flex items-center gap-2">
                             <div className="relative flex-1">
                                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
@@ -302,6 +341,15 @@ export default function FindStationPage({
                                 title={t('Bộ lọc cỡ tủ & bán kính')}
                             >
                                 <SlidersHorizontal className="w-4 h-4" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setShowDesktopMap(v => !v)}
+                                className="hidden lg:inline-flex h-10 px-3 shrink-0 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold items-center gap-1.5 transition-colors cursor-pointer"
+                                title={showDesktopMap ? t('Ẩn bản đồ') : t('Hiện bản đồ')}
+                            >
+                                {showDesktopMap ? <PanelRightClose className="w-4 h-4" /> : <PanelRightOpen className="w-4 h-4" />}
+                                <span>{showDesktopMap ? t('Ẩn bản đồ') : t('Hiện bản đồ')}</span>
                             </button>
                         </div>
 
@@ -359,17 +407,17 @@ export default function FindStationPage({
 
                         {/* Collapsible Extra Filters (Only shown when clicked) */}
                         {showExtraFilters && (
-                            <div className="pt-2 border-t border-slate-100 flex flex-col gap-2 animate-fade-in-down">
-                                <div className="flex items-center justify-between gap-1.5">
-                                    <span className="text-xs font-medium text-slate-500">{t('Cỡ tủ:')}</span>
-                                    <div className="flex items-center gap-1">
+                            <div className="pt-2.5 border-t border-slate-100 flex flex-col gap-2.5 animate-fade-in-down">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-xs font-semibold text-slate-500 w-16 shrink-0">{t('Cỡ tủ:')}</span>
+                                    <div className="flex items-center gap-1.5 flex-wrap">
                                         {(['ALL', 'S', 'M', 'L'] as SizeFilter[]).map(sz => (
                                             <button
                                                 key={sz}
                                                 onClick={() => setSizeFilter(sz)}
                                                 className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                                                     sizeFilter === sz
-                                                        ? 'bg-blue-600 text-white'
+                                                        ? 'bg-blue-600 text-white shadow-2xs'
                                                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                                                 }`}
                                             >
@@ -378,9 +426,9 @@ export default function FindStationPage({
                                         ))}
                                     </div>
                                 </div>
-                                <div className="flex items-center justify-between gap-1.5">
-                                    <span className="text-xs font-medium text-slate-500">{t('Bán kính:')}</span>
-                                    <div className="flex items-center gap-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-xs font-semibold text-slate-500 w-16 shrink-0">{t('Bán kính:')}</span>
+                                    <div className="flex items-center gap-1.5 flex-wrap">
                                         {[
                                             { val: null, label: t('Mọi nơi') },
                                             { val: 5, label: '< 5km' },
@@ -391,7 +439,7 @@ export default function FindStationPage({
                                                 onClick={() => setRadiusKm(val)}
                                                 className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                                                     radiusKm === val
-                                                        ? 'bg-blue-600 text-white'
+                                                        ? 'bg-blue-600 text-white shadow-2xs'
                                                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                                                 }`}
                                             >
@@ -405,14 +453,18 @@ export default function FindStationPage({
                     </div>
 
                     {/* Station List */}
-                    <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+                    <div className={`flex-1 overflow-y-auto ${
+                        !showDesktopMap
+                            ? 'p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 content-start bg-slate-50/50'
+                            : 'divide-y divide-slate-100'
+                    }`}>
                         {isLoading && stations.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center py-16 text-center px-6">
+                            <div className="col-span-full flex flex-col items-center justify-center py-16 text-center px-6">
                                 <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mb-3" />
                                 <p className="text-sm font-medium text-slate-500">{t('Đang tải danh sách trạm...')}</p>
                             </div>
                         ) : apiError ? (
-                            <div className="flex flex-col items-center justify-center py-14 text-center px-6">
+                            <div className="col-span-full flex flex-col items-center justify-center py-14 text-center px-6">
                                 <AlertCircle className="w-8 h-8 text-red-500 mb-2" />
                                 <p className="text-sm font-semibold text-slate-800">{apiError}</p>
                                 <button
@@ -423,7 +475,7 @@ export default function FindStationPage({
                                 </button>
                             </div>
                         ) : filtered.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center py-16 text-center px-6">
+                            <div className="col-span-full flex flex-col items-center justify-center py-16 text-center px-6">
                                 <MapPin className="w-8 h-8 text-slate-300 mb-2" />
                                 <p className="text-sm font-semibold text-slate-700">{t('Không tìm thấy trạm phù hợp')}</p>
                                 <button
@@ -445,6 +497,7 @@ export default function FindStationPage({
                                     station={station}
                                     userLocation={userLocation}
                                     isSelected={selectedStation?.id === station.id}
+                                    gridMode={!showDesktopMap}
                                     onClick={() => flyToStation(station)}
                                     onViewDetail={() => handleViewDetail(station)}
                                     onBook={() => handleBookStation(station)}
@@ -455,7 +508,20 @@ export default function FindStationPage({
                 </aside>
 
                 {/* ══ MAP PANEL ══ */}
-                <main className="flex-1 relative flex flex-col overflow-hidden">
+                <main className={`${
+                    mobileTab === 'map' ? 'flex' : 'hidden'
+                } ${
+                    showDesktopMap ? 'lg:flex' : 'lg:hidden'
+                } flex-1 relative flex-col overflow-hidden`}>
+                    {/* Mobile quick close / back to list button */}
+                    <button
+                        type="button"
+                        onClick={() => setMobileTab('list')}
+                        className="lg:hidden absolute top-3 left-3 z-[400] bg-white/95 backdrop-blur shadow-md rounded-xl px-3 py-2 text-xs font-bold text-slate-800 border border-slate-200 flex items-center gap-1.5 cursor-pointer"
+                    >
+                        <List className="w-3.5 h-3.5 text-blue-600" />
+                        <span>{t('Danh sách')} ({filtered.length})</span>
+                    </button>
                     <button
                         id="find-station-gps-btn"
                         onClick={() => {
@@ -498,6 +564,7 @@ function StationCard({
     station,
     userLocation,
     isSelected,
+    gridMode = false,
     onClick,
     onViewDetail,
     onBook,
@@ -505,6 +572,7 @@ function StationCard({
     station: Station;
     userLocation: { lat: number; lng: number } | null;
     isSelected: boolean;
+    gridMode?: boolean;
     onClick: () => void;
     onViewDetail: () => void;
     onBook: () => void;
@@ -541,10 +609,10 @@ function StationCard({
     return (
         <div
             onClick={onClick}
-            className={`px-4 py-3.5 transition-all cursor-pointer ${
-                isSelected
-                    ? 'bg-blue-50/70 border-l-[3px] border-l-blue-600'
-                    : 'hover:bg-slate-50/80 border-l-[3px] border-l-transparent'
+            className={`transition-all cursor-pointer flex flex-col justify-between ${
+                gridMode
+                    ? `rounded-2xl bg-white p-4 border shadow-xs ${isSelected ? 'border-blue-600 ring-2 ring-blue-100' : 'border-slate-200 hover:border-blue-300'}`
+                    : `px-4 py-3.5 ${isSelected ? 'bg-blue-50/70 border-l-[3px] border-l-blue-600' : 'hover:bg-slate-50/80 border-l-[3px] border-l-transparent'}`
             }`}
         >
             {/* Row 1: Title + Distance & ETA */}
@@ -596,10 +664,10 @@ function StationCard({
                     rel="noopener noreferrer"
                     onClick={e => e.stopPropagation()}
                     className="py-1.5 px-2.5 rounded-lg text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors flex items-center justify-center gap-1 shrink-0"
-                    title="Mở Google Maps chỉ đường đến Kiosk"
+                    title={t('Mở Google Maps chỉ đường đến Kiosk')}
                 >
                     <Navigation className="w-3.5 h-3.5" />
-                    <span>Chỉ đường</span>
+                    <span>{t('Chỉ đường')}</span>
                     <ExternalLink className="w-3 h-3 opacity-70" />
                 </a>
                 <button

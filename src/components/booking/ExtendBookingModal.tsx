@@ -109,15 +109,14 @@ export const ExtendBookingModal: React.FC<ExtendBookingModalProps> = ({
           if (res.success && res.data) {
             setPaymentData(res.data);
           } else {
-            setErrorMsg(res.message || 'Không thể khởi tạo giao dịch gia hạn. Vui lòng thử lại.');
+            setErrorMsg(res.message ? t(res.message) : t('Không thể khởi tạo giao dịch gia hạn. Vui lòng thử lại.'));
           }
         })
         .catch((err: any) => {
           if (cancelled) return;
+          const rawMsg = err.response?.data?.message || err.message;
           setErrorMsg(
-            err.response?.data?.message ||
-              err.message ||
-              'Lỗi kết nối khi tạo yêu cầu gia hạn.'
+            rawMsg ? t(rawMsg) : t('Lỗi kết nối khi tạo yêu cầu gia hạn.')
           );
         })
         .finally(() => {
@@ -205,13 +204,12 @@ export const ExtendBookingModal: React.FC<ExtendBookingModalProps> = ({
       if (res.success && res.data) {
         setPaymentData(res.data);
       } else {
-        setErrorMsg(res.message || t('Không thể khởi tạo giao dịch gia hạn. Vui lòng thử lại.'));
+        setErrorMsg(res.message ? t(res.message) : t('Không thể khởi tạo giao dịch gia hạn. Vui lòng thử lại.'));
       }
     } catch (err: any) {
+      const rawMsg = err.response?.data?.message || err.message;
       setErrorMsg(
-        err.response?.data?.message ||
-          err.message ||
-          t('Lỗi kết nối khi tạo yêu cầu gia hạn.')
+        rawMsg ? t(rawMsg) : t('Lỗi kết nối khi tạo yêu cầu gia hạn.')
       );
     } finally {
       setIsSubmitting(false);
@@ -485,10 +483,10 @@ export const ExtendBookingModal: React.FC<ExtendBookingModalProps> = ({
             <div className="py-10 text-center space-y-3">
               <Loader2 className="w-10 h-10 text-blue-600 animate-spin mx-auto" />
               <p className="text-sm font-bold text-slate-900">
-                Đang khởi tạo mã VietQR PayOS (+{selectedHours} giờ)...
+                {t('Đang khởi tạo mã VietQR PayOS (+{hours} giờ)...', { hours: selectedHours })}
               </p>
               <p className="text-xs text-slate-500">
-                Gia hạn 1 chạm từ cảnh báo thông minh để tránh phí phạt quá hạn.
+                {t('Gia hạn 1 chạm từ cảnh báo thông minh để tránh phí phạt quá hạn.')}
               </p>
             </div>
           ) : (
@@ -685,7 +683,7 @@ export const ExtendBookingModal: React.FC<ExtendBookingModalProps> = ({
                 disabled={isSubmitting}
                 className="px-5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50"
               >
-                Cancel
+                {t('Hủy')}
               </button>
               <button
                 type="button"

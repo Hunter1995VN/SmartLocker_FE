@@ -336,8 +336,8 @@ export const PayOverdueModal: React.FC<PayOverdueModalProps> = ({
                   </span>
                 </div>
 
-                {/* VietQR Box */}
-                <div className="bg-white p-3.5 rounded-2xl border-2 border-rose-500/30 shadow-sm">
+                {/* VietQR Box (always crisp white background for camera scanning) */}
+                <div className="!bg-white p-3.5 rounded-2xl border-2 border-rose-500/30 shadow-sm">
                   {paymentData.qrCode ? (
                     <QRCodeSVG value={paymentData.qrCode} size={185} level="M" includeMargin={false} />
                   ) : (
@@ -350,7 +350,7 @@ export const PayOverdueModal: React.FC<PayOverdueModalProps> = ({
                 </div>
 
                 <p className="text-sm text-slate-500 mt-2.5 text-center">
-                  Scan with any Banking App. Payment is verified automatically within <strong>1–2 seconds</strong>.
+                  {t('Quét bằng ứng dụng ngân hàng bất kỳ. Thanh toán tự động xác nhận trong')} <strong>{t('1–2 giây')}</strong>.
                 </p>
 
                 {/* Bank Account Info */}
@@ -388,7 +388,7 @@ export const PayOverdueModal: React.FC<PayOverdueModalProps> = ({
                   className="py-2.5 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-blue-600' : ''}`} />
-                  <span>{isSyncing ? 'Checking Status...' : 'Verify Payment Status'}</span>
+                  <span>{isSyncing ? t('Đang kiểm tra...') : t('Kiểm tra thanh toán')}</span>
                 </button>
 
                 {paymentData.paymentUrl && (
@@ -414,8 +414,8 @@ export const PayOverdueModal: React.FC<PayOverdueModalProps> = ({
                   <Sparkles className="w-4 h-4" />
                   <span>
                     {isConfirmingDemo
-                      ? 'Confirming Payment...'
-                      : 'Confirm Payment & Unlock Locker'}
+                      ? t('Đang xác nhận...')
+                      : t('Xác nhận thanh toán & Mở tủ')}
                   </span>
                 </button>
               </div>
@@ -431,7 +431,7 @@ export const PayOverdueModal: React.FC<PayOverdueModalProps> = ({
               <div>
                 <h4 className="text-lg font-bold text-slate-900">{t('Đã thanh toán phí quá hạn!')}</h4>
                 <p className="text-sm text-slate-600 mt-1 leading-relaxed">
-                  Overdue status has been cleared and a <strong>15-minute grace window</strong> has been granted to retrieve your luggage.
+                  {t('Trạng thái quá hạn đã được xóa và bạn có thêm')} <strong>{t('15 phút ân hạn')}</strong> {t('để đến lấy hành lý.')}
                 </p>
               </div>
 

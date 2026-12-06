@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import { Lock, Phone, Mail, MapPin, Heart } from 'lucide-react';
+import { Phone, Mail, MapPin, Heart } from 'lucide-react';
 import { CONTACT, SOCIAL_LINKS, mailtoHref, openLegal, openSupport } from '../../utils/contact';
 import { useT } from '../../i18n';
 
@@ -28,9 +28,9 @@ const Footer = () => {
     locations: [
       { label: t('Bản đồ trạm'), href: '/find-station' },
       { label: t('Trạng thái mạng lưới'), href: '#stations' },
-      { label: t('Ga Bến Thành Metro'), href: '#stations' },
-      { label: t('Sân bay Tân Sơn Nhất'), href: '#stations' },
-      { label: t('Phố Đi Bộ Nguyễn Huệ'), href: '#stations' },
+      { label: t('Sân bay Quốc tế Đà Nẵng'), href: '#stations' },
+      { label: t('Cầu Rồng – Bạch Đằng'), href: '#stations' },
+      { label: t('Biển Mỹ Khê – Võ Nguyên Giáp'), href: '#stations' },
     ],
     services: [
       { label: t('Bảo hiểm hành lý'), href: '#pricing' },
@@ -59,9 +59,7 @@ const Footer = () => {
             <div className="lg:col-span-2 space-y-5">
               {/* Logo */}
               <div className="flex items-center gap-2.5">
- <div className="w-10 h-10 rounded-xl bg-primary-container flex items-center justify-center text-white shadow-elevation-1">
-                  <Lock className="w-5 h-5" />
-                </div>
+                <img src="/logo-mark.svg?v=20261206" alt="SmartLocker" className="w-10 h-10 rounded-xl object-cover shadow-elevation-1" />
                 <span className="text-xl font-bold text-on-surface">SmartLocker</span>
               </div>
 
@@ -88,7 +86,7 @@ const Footer = () => {
                   <div className="w-8 h-8 rounded-lg bg-primary-container/10 flex items-center justify-center">
                     <MapPin className="w-4 h-4 text-primary" />
                   </div>
-                  <span className="text-secondary">{t('Tòa nhà Innovation Hub, Quận 1, TP.HCM')}</span>
+                  <span className="text-secondary">{t('Khu đô thị FPT City, Ngũ Hành Sơn, Đà Nẵng')}</span>
                 </div>
               </div>
 

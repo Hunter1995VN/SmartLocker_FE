@@ -110,9 +110,9 @@ const Stations = () => {
 
   return (
     <>
-      <section className="py-20 md:py-28 bg-surface-container-lowest" id="stations">
+      <section className="py-14 md:py-20 bg-surface-container-lowest" id="stations">
         <div className="max-w-7xl mx-auto px-4 md:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-6">
             <div className="max-w-2xl">
               <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-on-surface tracking-tight leading-tight">
                 {t('Mạng Lưới Trạm Tủ')}<br className="hidden md:block" />
@@ -144,9 +144,9 @@ const Stations = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Bản đồ xem nhanh */}
-            <div className="lg:col-span-5 bg-white rounded-3xl border border-outline-variant/40 shadow-elevation-1 p-5 overflow-hidden flex flex-col">
+            <div className="lg:col-span-5 lg:sticky lg:top-24 bg-white rounded-3xl border border-outline-variant/40 shadow-elevation-1 p-5 overflow-hidden flex flex-col">
               <div className="flex items-center gap-2 mb-4 flex-wrap">
                 <span className="text-xs font-bold text-secondary mr-1">{t('Bộ lọc:')}</span>
                 {SIZE_FILTERS.map((f) => (
@@ -166,7 +166,7 @@ const Stations = () => {
                 ))}
               </div>
 
-              <div className="relative flex-1 min-h-[480px] rounded-2xl overflow-hidden border border-outline-variant/30">
+              <div className="relative h-[380px] sm:h-[420px] lg:h-[440px] rounded-2xl overflow-hidden border border-outline-variant/30">
                 <div
                   className="absolute inset-0 origin-center transition-transform duration-300"
                   style={{ transform: `scale(${zoom})` }}
@@ -179,11 +179,11 @@ const Stations = () => {
                         backgroundSize: '40px 40px',
                       }}
                     ></div>
-                    <svg className="absolute inset-0 w-full h-full opacity-30" viewBox="0 0 400 500" preserveAspectRatio="none">
-                      <path d="M 0 250 Q 100 200, 200 250 T 400 250" stroke="#94a3b8" strokeWidth="3" fill="none" />
-                      <path d="M 200 0 L 200 500" stroke="#94a3b8" strokeWidth="3" fill="none" />
-                      <path d="M 0 100 L 400 150" stroke="#cbd5e1" strokeWidth="2" fill="none" />
-                      <path d="M 0 400 L 400 380" stroke="#cbd5e1" strokeWidth="2" fill="none" />
+                    <svg className="absolute inset-0 w-full h-full opacity-35 text-slate-400 dark:text-slate-600" viewBox="0 0 400 500" preserveAspectRatio="none">
+                      <path d="M 0 250 Q 100 200, 200 250 T 400 250" stroke="currentColor" strokeWidth="3" fill="none" />
+                      <path d="M 200 0 L 200 500" stroke="currentColor" strokeWidth="3" fill="none" />
+                      <path d="M 0 100 L 400 150" stroke="currentColor" strokeOpacity="0.65" strokeWidth="2" fill="none" />
+                      <path d="M 0 400 L 400 380" stroke="currentColor" strokeOpacity="0.65" strokeWidth="2" fill="none" />
                     </svg>
                   </div>
                   {pins.map(({ station, left, top }) => {
@@ -289,105 +289,114 @@ const Stations = () => {
                 <div className="bg-white rounded-2xl p-8 border border-outline-variant/40 text-center text-sm text-secondary">{t('Không có trạm phù hợp. Thử đổi thành phố hoặc cỡ tủ.')}</div>
               )}
 
-              {visible.slice(0, 6).map((station, index) => {
-                const totalAvailable = available(station, 'S') + available(station, 'M') + available(station, 'L');
-                const price = minPrice(station);
-                const primary = index === 0;
-                return (
-                  <div
-                    key={station.id}
-                    className={`group bg-white rounded-2xl p-5 border shadow-elevation-1 hover-lift transition-all ${
-                      activeId === station.id ? 'ring-2 ring-primary/40 ' : ''
-                    }${primary ? 'border-2 border-primary/50 shadow-elevation-2' : 'border-outline-variant/40 hover:border-primary/30'}`}
-                  >
-                    <div className="flex items-start gap-4">
-                      <div className={`shrink-0 w-12 h-12 rounded-xl flex items-center justify-center ${primary ? 'bg-primary-container text-white' : 'bg-surface-container-low text-primary'}`}>
-                        <MapPin className="w-6 h-6" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold border flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border-emerald-200">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {(() => {
+                  const topFour = visible.slice(0, 4);
+                  const activeStation = activeId ? visible.find((s) => s.id === activeId) : undefined;
+                  const displayed = activeStation && !topFour.some((s) => s.id === activeStation.id)
+                    ? [activeStation, ...topFour.slice(0, 3)]
+                    : topFour;
+                  return displayed;
+                })().map((station, index) => {
+                  const totalAvailable = available(station, 'S') + available(station, 'M') + available(station, 'L');
+                  const price = minPrice(station);
+                  const isHighlighted = activeId ? activeId === station.id : index === 0;
+                  return (
+                    <div
+                      key={station.id}
+                      onClick={() => setActiveId(station.id)}
+                      className={`group bg-white rounded-2xl p-4 sm:p-5 border shadow-elevation-1 hover-lift transition-all flex flex-col justify-between cursor-pointer ${
+                        isHighlighted
+                          ? 'border-2 border-primary/60 shadow-elevation-2 ring-2 ring-primary/15'
+                          : 'border-outline-variant/40 hover:border-primary/40'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold border inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border-emerald-200">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                            {station.opensAt && station.closesAt ? t('Mở cửa {from}–{to}', { from: station.opensAt, to: station.closesAt }) : t('Đang hoạt động')}
+                            {station.opensAt && station.closesAt ? `${station.opensAt}–${station.closesAt}` : t('Đang hoạt động')}
                           </span>
-                          {station.distanceKm != null && (
-                            <span className="text-xs text-secondary flex items-center gap-0.5">
-                              <Navigation className="w-3 h-3" />
-                              {t('Cách bạn {d}', { d: formatDistance(station.distanceKm) })}
-                            </span>
-                          )}
-                          {(station.ratingCount ?? 0) > 0 && station.ratingAverage != null && (
-                            <span className="text-xs text-secondary flex items-center gap-0.5">
-                              <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                              <strong className="text-on-surface font-bold">{Number(station.ratingAverage).toFixed(1)}</strong> ({station.ratingCount})
-                            </span>
-                          )}
+                          <div className="flex items-center gap-2 text-xs text-secondary">
+                            {station.distanceKm != null && (
+                              <span className="inline-flex items-center gap-0.5 font-medium">
+                                <Navigation className="w-3 h-3 text-primary" />
+                                {formatDistance(station.distanceKm)}
+                              </span>
+                            )}
+                            {(station.ratingCount ?? 0) > 0 && station.ratingAverage != null && (
+                              <span className="inline-flex items-center gap-0.5">
+                                <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                                <strong className="text-on-surface font-bold">{Number(station.ratingAverage).toFixed(1)}</strong>
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        <h3 className="font-bold text-on-surface text-base leading-tight">{station.name}</h3>
-                        <p className="text-sm text-secondary mt-0.5">{station.address}</p>
 
-                        <div className="grid grid-cols-3 gap-2 mt-4">
+                        <div className="flex items-start gap-2.5">
+                          <div className={`shrink-0 w-9 h-9 rounded-xl flex items-center justify-center mt-0.5 ${isHighlighted ? 'bg-primary-container text-white' : 'bg-surface-container-low text-primary'}`}>
+                            <MapPin className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="font-bold text-on-surface text-sm sm:text-base leading-snug line-clamp-1">{station.name}</h3>
+                            <p className="text-xs text-secondary mt-0.5 line-clamp-1" title={station.address}>{station.address}</p>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-1.5 mt-3.5">
                           {(['S', 'M', 'L'] as const).map((size) => (
-                            <div key={size} className={`text-center py-2 rounded-lg border ${available(station, size) > 0 ? 'bg-surface-container-low border-outline-variant/30' : 'bg-red-50 border-red-200'}`}>
-                              <span className="text-xs text-secondary block">Size {size}</span>
-                              <span className={`font-bold text-sm ${getAvailabilityColor(available(station, size))}`}>{available(station, size)} {t('trống')}</span>
+                            <div key={size} className={`text-center py-1.5 rounded-lg border ${available(station, size) > 0 ? 'bg-surface-container-low/70 border-outline-variant/30' : 'bg-red-50/80 border-red-200'}`}>
+                              <span className="text-[11px] text-secondary block leading-tight">Size {size}</span>
+                              <span className={`font-bold text-xs ${getAvailabilityColor(available(station, size))}`}>{available(station, size)} {t('trống')}</span>
                             </div>
                           ))}
                         </div>
+                      </div>
 
-                        <div className="mt-4 flex items-center justify-between pt-4 border-t border-outline-variant/30 gap-3 flex-wrap">
-                          <div className="flex items-center gap-3">
-                            {price != null && (
-                              <>
-                                <div>
-                                  <div className="text-xs text-secondary">{t('Từ')}</div>
-                                  <div className="text-base font-bold text-on-surface">
-                                    {price.toLocaleString('vi-VN')}{t('đ')}<span className="text-xs font-normal text-secondary">{t('/giờ')}</span>
-                                  </div>
-                                </div>
-                                <div className="h-8 w-px bg-outline-variant/40"></div>
-                              </>
-                            )}
-                            <div>
-                              <div className="text-xs text-secondary">{t('Tổng')}</div>
-                              <div className={`text-base font-bold ${totalAvailable > 0 ? 'text-emerald-600' : 'text-red-600'}`}>{totalAvailable} {t('tủ trống')}</div>
+                      <div className="mt-4 pt-3 border-t border-outline-variant/30 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          {price != null ? (
+                            <div className="text-sm font-bold text-on-surface whitespace-nowrap">
+                              {price.toLocaleString('vi-VN')}{t('đ')}<span className="text-xs font-normal text-secondary">{t('/giờ')}</span>
                             </div>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => { setActiveId(station.id); goMap(station.id); }}
-                              className="px-4 py-2.5 rounded-xl text-sm font-bold border border-outline-variant/40 text-secondary hover:text-primary hover:border-primary/40 transition-all cursor-pointer"
-                            >
-                              {t('Xem bản đồ')}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={totalAvailable === 0}
-                              onClick={() => goBook(station.id)}
-                              className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                                primary
-                                  ? 'bg-primary-container hover:bg-on-primary-fixed-variant text-white shadow-elevation-1'
-                                  : 'bg-surface-container-low hover:bg-primary-container text-primary hover:text-white border border-outline-variant/40 hover:border-primary'
-                              }`}
-                            >
-                              {totalAvailable === 0 ? t('Hết tủ trống') : t('Đặt tủ ngay')}
-                              {totalAvailable > 0 && <ArrowRight className="w-4 h-4" />}
-                            </button>
-                          </div>
+                          ) : (
+                            <div className={`text-xs font-bold ${totalAvailable > 0 ? 'text-emerald-600' : 'text-red-600'}`}>{totalAvailable} {t('tủ trống')}</div>
+                          )}
+                          <div className="text-[11px] text-secondary">{totalAvailable} {t('tủ trống')}</div>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); setActiveId(station.id); goMap(station.id); }}
+                            className="px-2.5 py-2 rounded-xl text-xs font-bold border border-outline-variant/40 text-secondary hover:text-primary hover:border-primary/40 transition-all cursor-pointer whitespace-nowrap"
+                          >
+                            {t('Bản đồ')}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={totalAvailable === 0}
+                            onClick={(e) => { e.stopPropagation(); goBook(station.id); }}
+                            className={`px-3 py-2 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1 cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed ${
+                              isHighlighted
+                                ? 'bg-primary-container hover:bg-on-primary-fixed-variant text-white shadow-elevation-1'
+                                : 'bg-surface-container-low hover:bg-primary-container text-primary hover:text-white border border-outline-variant/40 hover:border-primary'
+                            }`}
+                          >
+                            {totalAvailable === 0 ? t('Hết tủ') : t('Đặt tủ ngay')}
+                          </button>
                         </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
 
               <button
                 type="button"
                 onClick={() => goMap()}
-                className="w-full py-4 rounded-xl border-2 border-dashed border-outline-variant text-primary font-bold flex items-center justify-center gap-2 hover:bg-surface-container-low hover:border-primary transition-all text-sm mt-2 cursor-pointer"
+                className="w-full py-3.5 rounded-xl border-2 border-dashed border-outline-variant text-primary font-bold flex items-center justify-center gap-2 hover:bg-surface-container-low hover:border-primary transition-all text-sm cursor-pointer"
               >
-                <span>{stations.length > 6 ? t('Xem tất cả {n} trạm trên bản đồ', { n: stations.length }) : t('Mở bản đồ trạm')}</span>
+                <span>{stations.length > 4 ? t('Xem tất cả {n} trạm trên bản đồ', { n: stations.length }) : t('Mở bản đồ trạm')}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

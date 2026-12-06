@@ -9,6 +9,7 @@ export interface ChatMessage {
 export interface ChatSupportRequest {
     message: string;
     history?: { role: string; content: string }[];
+    language?: 'VI' | 'EN';
 }
 
 export interface ChatSupportResponse {

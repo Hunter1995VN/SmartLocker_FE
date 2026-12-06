@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { useNetworkStats } from '../../utils/useNetworkStats';
 import { useT } from '../../i18n';
 
@@ -16,7 +17,7 @@ const CTABanner = ({ onNavigate }: CTABannerProps) => {
   return (
     <>
       {/* CTA Banner Section */}
-      <section className="py-20 md:py-28 relative overflow-hidden">
+      <section className="py-14 md:py-20 relative overflow-hidden">
         {/* Background */}
  <div className="absolute inset-0 bg-primary-container"></div>
         
@@ -65,7 +66,7 @@ const CTABanner = ({ onNavigate }: CTABannerProps) => {
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                 <a 
                   href="#booking-widget"
-                  className="px-8 py-4 bg-white hover:bg-surface-bright text-primary rounded-xl text-base font-bold flex items-center justify-center gap-2 shadow-elevation-3 hover:shadow-elevation-4 transition-all active:scale-[0.98] cursor-pointer"
+                  className="px-8 py-4 !bg-white hover:!bg-blue-50 !text-blue-700 rounded-xl text-base font-bold flex items-center justify-center gap-2 shadow-elevation-3 hover:shadow-elevation-4 transition-all active:scale-[0.98] cursor-pointer"
                   onClick={(e) => { e.preventDefault(); onNavigate?.('register'); }}
                   role="button"
                 >
@@ -76,7 +77,7 @@ const CTABanner = ({ onNavigate }: CTABannerProps) => {
                   href="#how-it-works"
                   className="px-6 py-4 rounded-xl border-2 border-white/40 hover:bg-white/10 text-white text-base font-semibold text-center transition-all"
                 >
-                  {t('Xem video hướng dẫn 60s')}
+                  {t('Xem hướng dẫn 3 bước')}
                 </a>
               </div>
             </div>
@@ -88,35 +89,15 @@ const CTABanner = ({ onNavigate }: CTABannerProps) => {
                   {t('Lưu Nhanh SmartLocker PWA')}
                 </span>
                 
-                {/* QR Code Placeholder */}
-                <div className="w-40 h-40 mx-auto bg-white p-3 rounded-2xl shadow-elevation-4 mb-4 flex items-center justify-center">
-                  <svg className="w-full h-full text-on-surface" viewBox="0 0 100 100" fill="none">
-                    {/* Decorative QR-like pattern */}
-                    <rect x="0" y="0" width="30" height="30" fill="currentColor" />
-                    <rect x="5" y="5" width="20" height="20" fill="white" />
-                    <rect x="10" y="10" width="10" height="10" fill="currentColor" />
-                    <rect x="70" y="0" width="30" height="30" fill="currentColor" />
-                    <rect x="75" y="5" width="20" height="20" fill="white" />
-                    <rect x="80" y="10" width="10" height="10" fill="currentColor" />
-                    <rect x="0" y="70" width="30" height="30" fill="currentColor" />
-                    <rect x="5" y="75" width="20" height="20" fill="white" />
-                    <rect x="10" y="80" width="10" height="10" fill="currentColor" />
-                    <rect x="40" y="10" width="8" height="8" fill="currentColor" />
-                    <rect x="52" y="10" width="8" height="8" fill="currentColor" />
-                    <rect x="40" y="22" width="8" height="8" fill="currentColor" />
-                    <rect x="52" y="34" width="8" height="8" fill="currentColor" />
-                    <rect x="40" y="46" width="8" height="8" fill="currentColor" />
-                    <rect x="52" y="46" width="8" height="8" fill="currentColor" />
-                    <rect x="64" y="46" width="8" height="8" fill="currentColor" />
-                    <rect x="76" y="46" width="8" height="8" fill="currentColor" />
-                    <rect x="88" y="46" width="8" height="8" fill="currentColor" />
-                    <rect x="40" y="58" width="8" height="8" fill="currentColor" />
-                    <rect x="64" y="58" width="8" height="8" fill="currentColor" />
-                    <rect x="40" y="70" width="8" height="8" fill="currentColor" />
-                    <rect x="52" y="70" width="8" height="8" fill="currentColor" />
-                    <rect x="64" y="70" width="8" height="8" fill="currentColor" />
-                    <rect x="76" y="82" width="8" height="8" fill="currentColor" />
-                  </svg>
+                {/* Real Scannable QR Code (always crisp white background for camera scanning) */}
+                <div className="w-40 h-40 mx-auto !bg-white p-2.5 rounded-2xl shadow-elevation-4 mb-4 flex items-center justify-center">
+                  <QRCodeSVG
+                    value={typeof window !== 'undefined' ? window.location.origin : 'https://www.smartlocker.id.vn'}
+                    size={140}
+                    level="M"
+                    bgColor="#ffffff"
+                    fgColor="#0f172a"
+                  />
                 </div>
                 
                 <p className="text-sm text-white/85 leading-relaxed">

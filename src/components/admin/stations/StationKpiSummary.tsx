@@ -5,6 +5,7 @@
  */
 import { Layers, Box, Tag, PieChart } from 'lucide-react';
 import type { StationAdminDetailDto } from '../../../api/adminStationService';
+import { useLanguage, useT } from '../../../i18n';
 
 interface StationKpiSummaryProps {
     stations: StationAdminDetailDto[];
@@ -12,6 +13,9 @@ interface StationKpiSummaryProps {
 }
 
 export default function StationKpiSummary({ stations, isLoading }: StationKpiSummaryProps) {
+    const t = useT();
+    const { lang } = useLanguage();
+    const locale = lang === 'EN' ? 'en-US' : 'vi-VN';
     const totalStations = stations.length;
     const onlineStations = stations.filter(s => s.status === 'ACTIVE').length;
     const maintenanceStations = stations.filter(s => s.status === 'MAINTENANCE' || s.status === 'INACTIVE').length;
@@ -46,13 +50,13 @@ export default function StationKpiSummary({ stations, isLoading }: StationKpiSum
                 <div className="flex items-start justify-between">
                     <div>
                         <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                            Total Stations
+                            {t('Tổng số trạm')}
                         </p>
                         <div className="flex items-baseline gap-1.5 mt-1.5">
                             <span className="text-2xl font-extrabold text-slate-900 tracking-tight">
                                 {isLoading ? '—' : totalStations}
                             </span>
-                            <span className="text-xs font-semibold text-slate-500">locations</span>
+                            <span className="text-xs font-semibold text-slate-500">{t('điểm trạm')}</span>
                         </div>
                     </div>
                     <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center">
@@ -62,12 +66,12 @@ export default function StationKpiSummary({ stations, isLoading }: StationKpiSum
                 <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center gap-2.5 text-xs font-medium">
                     <span className="inline-flex items-center gap-1 text-emerald-600">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        {onlineStations} Online
+                        {t('{n} Hoạt động', { n: onlineStations })}
                     </span>
                     <span className="text-slate-300">·</span>
                     <span className="inline-flex items-center gap-1 text-rose-500">
                         <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                        {maintenanceStations} Maintenance
+                        {t('{n} Bảo trì', { n: maintenanceStations })}
                     </span>
                 </div>
             </div>
@@ -77,13 +81,13 @@ export default function StationKpiSummary({ stations, isLoading }: StationKpiSum
                 <div className="flex items-start justify-between">
                     <div>
                         <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                            Compartments
+                            {t('Ngăn tủ')}
                         </p>
                         <div className="flex items-baseline gap-1.5 mt-1.5">
                             <span className="text-2xl font-extrabold text-slate-900 tracking-tight">
-                                {isLoading ? '—' : totalCompartments.toLocaleString()}
+                                {isLoading ? '—' : totalCompartments.toLocaleString(locale)}
                             </span>
-                            <span className="text-xs font-semibold text-slate-500">bays</span>
+                            <span className="text-xs font-semibold text-slate-500">{t('ô tủ')}</span>
                         </div>
                     </div>
                     <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center">
@@ -92,13 +96,13 @@ export default function StationKpiSummary({ stations, isLoading }: StationKpiSum
                 </div>
                 <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center gap-2 text-xs font-bold">
                     <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-100">
-                        S: {isLoading ? '—' : totalS.toLocaleString()}
+                        S: {isLoading ? '—' : totalS.toLocaleString(locale)}
                     </span>
                     <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">
-                        M: {isLoading ? '—' : totalM.toLocaleString()}
+                        M: {isLoading ? '—' : totalM.toLocaleString(locale)}
                     </span>
                     <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-100">
-                        L: {isLoading ? '—' : totalL.toLocaleString()}
+                        L: {isLoading ? '—' : totalL.toLocaleString(locale)}
                     </span>
                 </div>
             </div>
@@ -108,13 +112,13 @@ export default function StationKpiSummary({ stations, isLoading }: StationKpiSum
                 <div className="flex items-start justify-between">
                     <div>
                         <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                            Applied Pricing Policies
+                            {t('Chính sách giá áp dụng')}
                         </p>
                         <div className="flex items-baseline gap-1.5 mt-1.5">
                             <span className="text-2xl font-extrabold text-slate-900 tracking-tight">
                                 {isLoading ? '—' : '03'}
                             </span>
-                            <span className="text-xs font-semibold text-slate-500">standard models</span>
+                            <span className="text-xs font-semibold text-slate-500">{t('mô hình chuẩn')}</span>
                         </div>
                     </div>
                     <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center">
@@ -123,7 +127,7 @@ export default function StationKpiSummary({ stations, isLoading }: StationKpiSum
                 </div>
                 <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center gap-1.5 text-xs text-slate-500 font-medium truncate">
                     <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold truncate">
-                        Hourly (S, M, L) · Overdue Fees · Grace Period
+                        {t('Theo giờ (S, M, L) · Phí quá hạn · Ân hạn')}
                     </span>
                 </div>
             </div>
@@ -133,14 +137,14 @@ export default function StationKpiSummary({ stations, isLoading }: StationKpiSum
                 <div className="flex items-start justify-between">
                     <div>
                         <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                            Avg Occupancy Rate
+                            {t('Tỷ lệ lấp đầy TB')}
                         </p>
                         <div className="flex items-baseline gap-2 mt-1.5">
                             <span className="text-2xl font-extrabold text-slate-900 tracking-tight">
                                 {isLoading ? '—' : `${occupancyRate}%`}
                             </span>
                             <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-full border border-emerald-200">
-                                Realtime
+                                {t('Thời gian thực')}
                             </span>
                         </div>
                     </div>
@@ -149,8 +153,8 @@ export default function StationKpiSummary({ stations, isLoading }: StationKpiSum
                     </div>
                 </div>
                 <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium">
-                    <span>Đang sử dụng: <b className="text-slate-800">{totalOccupied}</b> ô</span>
-                    <span>Trống: <b className="text-emerald-700">{totalAvailable}</b> ô</span>
+                    <span>{t('Đang sử dụng:')} <b className="text-slate-800">{totalOccupied}</b> {t('ô')}</span>
+                    <span>{t('Trống:')} <b className="text-emerald-700">{totalAvailable}</b> {t('ô')}</span>
                 </div>
             </div>
         </div>

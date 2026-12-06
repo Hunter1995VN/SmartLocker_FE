@@ -18,7 +18,8 @@ import {
     sendSmartExpiryBrowserNotification,
 } from '../utils/kioskNavigation';
 import CustomerHeader from '../components/layout/CustomerHeader';
-import { CONTACT, openLegal, openSupport } from '../utils/contact';
+import { CONTACT, openSupport } from '../utils/contact';
+import CustomerFooter from '../components/layout/CustomerFooter';
 import { parseServerTime } from '../utils/serverTime';
 import { classifyGeoError, watchGeoAvailability, GEO_OS_BLOCKED_HINT } from '../utils/geolocation';
 import { useT, useLanguage } from '../i18n';
@@ -335,14 +336,14 @@ export default function DashboardPage({ onLogout, onNavigateToMap, onNavigateToA
                                         <h3 className="font-extrabold text-sm md:text-base">
                                             {t('Bạn đang đăng nhập bằng tài khoản')} {user.role || t('Quản trị viên')}
                                         </h3>
-                                        <p className="text-sm text-primary-fixed mt-0.5">
+                                        <p className="text-sm text-blue-100 mt-0.5">
                                             {t('Để quản lý trạm, giám sát thiết bị, cảnh báo sự cố và doanh thu, vui lòng mở Operations Dashboard')}
                                         </p>
                                     </div>
                                 </div>
                                 <button
                                     onClick={onNavigateToAdmin ? onNavigateToAdmin : () => { window.location.href = '/admin'; }}
-                                    className="px-5 py-2.5 bg-white text-primary hover:bg-primary-fixed font-bold text-sm min-h-11 rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2"
+                                    className="px-5 py-2.5 !bg-white !text-blue-700 hover:!bg-blue-50 font-bold text-sm min-h-11 rounded-xl shadow-xs transition cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2"
                                 >
                                     <span>{t('Mở Admin Portal (Dashboard)')}</span>
                                     <ArrowRight className="w-4 h-4" />
@@ -473,12 +474,12 @@ export default function DashboardPage({ onLogout, onNavigateToMap, onNavigateToA
 
                                             {/* Smart Distance & ETA Alert Banner */}
                                             {activeSmartAlert?.shouldAlert && (
-                                                <div className="p-4 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                                <div className="p-4 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/50 dark:to-orange-950/35 border-2 border-amber-300 dark:border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                                     <div className="flex items-start gap-2.5">
-                                                        <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                                                        <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                                                         <div>
-                                                            <p className="text-xs font-extrabold text-amber-950">{activeSmartAlert.title}</p>
-                                                            <p className="text-xs text-amber-900 mt-0.5 leading-relaxed">{activeSmartAlert.message}</p>
+                                                            <p className="text-xs font-extrabold text-amber-950 dark:text-amber-200">{activeSmartAlert.title}</p>
+                                                            <p className="text-xs text-amber-900 dark:text-amber-300 mt-0.5 leading-relaxed">{activeSmartAlert.message}</p>
                                                         </div>
                                                     </div>
                                                     <button
@@ -491,7 +492,7 @@ export default function DashboardPage({ onLogout, onNavigateToMap, onNavigateToA
                                                         className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shrink-0 shadow-xs cursor-pointer"
                                                     >
                                                         <Zap className="w-4 h-4" />
-                                                        <span>Gia hạn +{activeSmartAlert.recommendedHours}h ngay (PayOS)</span>
+                                                        <span>{t('Gia hạn +{hours}h ngay (PayOS)', { hours: activeSmartAlert.recommendedHours })}</span>
                                                     </button>
                                                 </div>
                                             )}
@@ -707,15 +708,7 @@ export default function DashboardPage({ onLogout, onNavigateToMap, onNavigateToA
                     </div>
                 </div>
 
-                <footer className="border-t border-surface-container mt-4 px-4 md:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <p className="text-sm text-on-surface-muted">© {new Date().getFullYear()} {t('SmartLocker. Bản quyền thuộc về SmartLocker.')}</p>
-                    <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-2 text-xs text-on-surface-variant">
-                        <a href="/?view=reviews" className="link-target hover:text-primary transition-colors">{t('Đánh giá khách hàng')}</a>
-                        <button type="button" onClick={() => openLegal('privacy')} className="link-target hover:text-primary transition-colors cursor-pointer">{t('Chính sách bảo mật')}</button>
-                        <button type="button" onClick={() => openLegal('terms')} className="link-target hover:text-primary transition-colors cursor-pointer">{t('Điều khoản dịch vụ')}</button>
-                        <button type="button" onClick={openSupport} className="link-target hover:text-primary transition-colors cursor-pointer">{t('Trợ giúp khẩn cấp 24/7')}</button>
-                    </div>
-                </footer>
+                <CustomerFooter onNavigate={onNavigate} className="mt-4" />
             </main>
             {activeBooking && (
                 <ExtendBookingModal

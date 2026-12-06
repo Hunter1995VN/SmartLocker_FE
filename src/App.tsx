@@ -22,14 +22,14 @@ const KioskPage = lazy(() => import('./pages/kiosk/KioskPage'));
 const WalkInTabletPage = lazy(() => import('./pages/kiosk/WalkInTabletPage'));
 import GlobalDialogs from './components/support/GlobalDialogs';
 import SupportChatWidget from './components/chat/SupportChatWidget';
+import BrandLoader from './components/ui/BrandLoader';
+import { syncPayment } from './api/bookingService';
+import { CheckCircle2, AlertCircle, X } from 'lucide-react';
+import { useT } from './i18n';
 
 /** Hiển thị khi một trang được tải theo yêu cầu (chia gói JS theo trang). */
 function PageFallback() {
-    return (
-        <div role="status" aria-live="polite" className="min-h-screen flex items-center justify-center bg-background text-on-surface-muted text-sm">
-            Đang tải...
-        </div>
-    );
+    return <BrandLoader fullScreen />;
 }
 
 /** Các trang có trong hệ thống */
@@ -138,11 +138,62 @@ const getUserRole = (rawUser: string | null): string => {
     }
 };
 
+const CUSTOMER_PROTECTED_PAGES: Page[] = [
+    'dashboard',
+    'my-bookings',
+    'profile',
+    'overdue-debt',
+    'find-station',
+    'map',
+    'station-booking',
+    'station-detail',
+    'booking-payment',
+    'booking-detail',
+];
+
+const PAGE_TITLE_KEYS: Record<Page, string> = {
+    home: 'Trang chủ',
+    login: 'Đăng nhập',
+    register: 'Đăng ký',
+    'verify-otp': 'Xác thực OTP',
+    'forgot-password': 'Quên mật khẩu',
+    dashboard: 'Bảng điều khiển',
+    map: 'Tìm trạm & Đặt tủ',
+    'find-station': 'Tìm trạm & Đặt tủ',
+    'station-detail': 'Đặt tủ',
+    'station-booking': 'Đặt tủ',
+    'booking-payment': 'Thanh toán',
+    'booking-detail': 'Chi tiết đơn',
+    'my-bookings': 'Lịch sử đặt tủ',
+    profile: 'Hồ sơ cá nhân',
+    'overdue-debt': 'Phụ phí quá hạn',
+    'admin-login': 'Đăng nhập Quản trị',
+    admin: 'Quản trị hệ thống',
+    kiosk: 'Kiosk',
+    'walk-in': 'Đặt tủ tại trạm',
+};
+
+const isRootPayOSCallback = (): boolean => {
+    if (window.location.pathname !== '/') return false;
+    const sp = new URLSearchParams(window.location.search);
+    return Boolean(sp.get('paymentFlow') || sp.get('orderCode') || sp.get('paymentCancelled'));
+};
+
 function App() {
+    const t = useT();
     const savedUser = localStorage.getItem('smartlocker_user');
+    const [paymentBanner, setPaymentBanner] = useState<{
+        tone: 'success' | 'warning';
+        title: string;
+        description: string;
+        bookingId?: string;
+    } | null>(null);
 
     // Xác định trang khởi tạo trực tiếp từ URL trên thanh địa chỉ trình duyệt
     const getInitialPage = (): Page => {
+        if (isRootPayOSCallback()) {
+            return 'home';
+        }
         const rawPage = pathToPage(window.location.pathname);
         const pageFromUrl: Page = rawPage === 'profile' && new URLSearchParams(window.location.search).get('tab') === 'debt'
             ? 'overdue-debt'
@@ -151,7 +202,7 @@ function App() {
         const isAdminOrStaff = userRole === 'admin' || userRole === 'staff';
 
         if (pageFromUrl !== 'home') {
-            if (['dashboard', 'my-bookings', 'profile', 'overdue-debt'].includes(pageFromUrl) && !savedUser) {
+            if (CUSTOMER_PROTECTED_PAGES.includes(pageFromUrl) && !savedUser) {
                 return 'login';
             }
             // Nếu người dùng có quyền Admin hoặc Staff truy cập /dashboard, ưu tiên chuyển về Admin Portal
@@ -177,13 +228,95 @@ function App() {
     const [currentPage, setCurrentPage] = useState<Page>(getInitialPage);
     const [pageData, setPageData] = useState<PageData>(parseQueryAndState);
 
-    // Đồng bộ URL ngay lần đầu nếu truy cập root '/' hoặc '/dashboard' (đối với admin/staff) khi đã đăng nhập
     useEffect(() => {
+        const pageLabel = t(PAGE_TITLE_KEYS[currentPage] ?? 'Trang chủ');
+        document.title = `SmartLocker | ${pageLabel}`;
+    }, [currentPage, t]);
+
+    // Xử lý callback thanh toán PayOS trả về https://www.smartlocker.id.vn/
+    useEffect(() => {
+        if (!isRootPayOSCallback()) return;
+
+        const sp = new URLSearchParams(window.location.search);
+        const orderCodeRaw = sp.get('orderCode');
+        const statusParam = (sp.get('status') || '').toUpperCase();
+        const codeParam = sp.get('code') || '';
+        const cancelParam = (sp.get('cancel') || '').toLowerCase();
+        const paymentCancelled = sp.get('paymentCancelled') === '1';
+        const paymentFlow = sp.get('paymentFlow') || '';
+        const callbackBookingId = sp.get('bookingId') || undefined;
+
+        // Làm sạch URL về đúng gốc https://www.smartlocker.id.vn/
+        window.history.replaceState({ page: 'home' }, '', '/');
+        setCurrentPage('home');
+
+        const isCancelled = paymentCancelled || cancelParam === 'true' || statusParam === 'CANCELLED';
+        if (isCancelled) {
+            if (orderCodeRaw && /^\d+$/.test(orderCodeRaw)) {
+                void syncPayment(orderCodeRaw).catch(() => {});
+            }
+            setPaymentBanner({
+                tone: 'warning',
+                title: t('Giao dịch thanh toán đã được hủy'),
+                description: paymentFlow === 'overdue'
+                    ? t('Phụ phí quá hạn chưa được thanh toán. Bạn có thể thanh toán lại bất cứ lúc nào trong mục Đơn đặt chỗ của tôi.')
+                    : t('Bạn đã hủy phiên thanh toán trên cổng PayOS.'),
+                bookingId: callbackBookingId,
+            });
+            return;
+        }
+
+        const handleSync = async () => {
+            let syncedOk = statusParam === 'PAID' || codeParam === '00';
+            if (orderCodeRaw && /^\d+$/.test(orderCodeRaw)) {
+                try {
+                    const res = await syncPayment(orderCodeRaw);
+                    if (res?.success && res.data?.isSuccess) {
+                        syncedOk = true;
+                    }
+                } catch {
+                    // Fallback vào trạng thái query từ PayOS nếu mạng chập chờn
+                }
+            }
+
+            if (syncedOk) {
+                setPaymentBanner({
+                    tone: 'success',
+                    title: paymentFlow === 'overdue'
+                        ? t('Thanh toán phụ phí quá hạn thành công!')
+                        : paymentFlow === 'extension'
+                            ? t('Gia hạn thời gian thuê tủ thành công!')
+                            : t('Thanh toán thành công!'),
+                    description: paymentFlow === 'overdue'
+                        ? t('Hệ thống đã mở 15 phút ân hạn để bạn đến trạm quét QR hoặc nhập PIN nhận lại hành lý.')
+                        : t('Giao dịch của bạn đã được xác nhận tự động trên hệ thống SmartLocker.'),
+                    bookingId: callbackBookingId,
+                });
+            }
+        };
+
+        void handleSync();
+    }, []);
+
+    // Đồng bộ URL ngay lần đầu nếu truy cập root '/' hoặc '/dashboard' (đối với admin/staff) khi đã đăng nhập,
+    // hoặc chuyển URL về '/login' nếu chưa đăng nhập mà truy cập trang cần xác thực
+    useEffect(() => {
+        if (isRootPayOSCallback()) {
+            return;
+        }
+        if (!savedUser) {
+            const rawPage = pathToPage(window.location.pathname);
+            if (CUSTOMER_PROTECTED_PAGES.includes(rawPage)) {
+                window.history.replaceState({ page: 'login' }, '', '/login');
+                setCurrentPage('login');
+            }
+            return;
+        }
         if (savedUser) {
             const userRole = getUserRole(savedUser);
             const isAdminOrStaff = userRole === 'admin' || userRole === 'staff';
 
-            if (window.location.pathname === '/' && new URLSearchParams(window.location.search).get('view') !== 'reviews') {
+            if (window.location.pathname === '/' && new URLSearchParams(window.location.search).get('view') !== 'reviews' && currentPage !== 'home') {
                 const targetPage = isAdminOrStaff ? 'admin' : 'dashboard';
                 window.history.replaceState({ page: targetPage }, '', `/${targetPage}`);
                 setCurrentPage(targetPage);
@@ -204,6 +337,13 @@ function App() {
     useEffect(() => {
         const handlePopState = () => {
             const page = pathToPage(window.location.pathname);
+            const currentUser = localStorage.getItem('smartlocker_user');
+            if (CUSTOMER_PROTECTED_PAGES.includes(page) && !currentUser) {
+                window.history.replaceState({ page: 'login' }, '', '/login');
+                setCurrentPage('login');
+                setPageData({});
+                return;
+            }
             const data = parseQueryAndState();
             setCurrentPage(page);
             setPageData(data);
@@ -214,6 +354,11 @@ function App() {
 
     /** Chuyển trang và thay đổi URL thật trên trình duyệt (chuẩn web 100%) */
     const navigateTo = (page: Page, data: PageData = {}) => {
+        const currentUser = localStorage.getItem('smartlocker_user');
+        if (CUSTOMER_PROTECTED_PAGES.includes(page) && !currentUser) {
+            page = 'login';
+            data = {};
+        }
         let targetUrl = page === 'home' ? '/' : page === 'admin-login' ? '/admin/login' : `/${page}`;
         const params = new URLSearchParams();
         if (data.stationId) params.set('stationId', data.stationId);
@@ -261,11 +406,76 @@ function App() {
 
     return (
         <Suspense fallback={<PageFallback />}>
+            {paymentBanner && (
+                <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[100] w-[calc(100%-2rem)] max-w-xl animate-fade-in-up">
+                    <div
+                        className={`rounded-2xl border p-4 shadow-xl backdrop-blur-md flex items-start gap-3.5 ${
+                            paymentBanner.tone === 'success'
+                                ? 'bg-emerald-50/95 border-emerald-300 text-emerald-950'
+                                : 'bg-amber-50/95 border-amber-300 text-amber-950'
+                        }`}
+                    >
+                        {paymentBanner.tone === 'success' ? (
+                            <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
+                        ) : (
+                            <AlertCircle className="w-6 h-6 text-amber-600 shrink-0 mt-0.5" />
+                        )}
+                        <div className="flex-1 min-w-0 space-y-2">
+                            <div>
+                                <p className="text-sm font-extrabold">{paymentBanner.title}</p>
+                                <p className="text-xs opacity-90 mt-0.5 leading-relaxed">{paymentBanner.description}</p>
+                            </div>
+                            {savedUser && (
+                                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                                    {paymentBanner.bookingId && paymentBanner.tone === 'success' && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                const id = paymentBanner.bookingId;
+                                                setPaymentBanner(null);
+                                                navigateTo('booking-detail', { bookingId: id });
+                                            }}
+                                            className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                                        >
+                                            {t('Xem vé mở tủ (mã QR)')}
+                                        </button>
+                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setPaymentBanner(null);
+                                            navigateTo('my-bookings');
+                                        }}
+                                        className="px-3 py-1.5 rounded-xl bg-white/90 hover:bg-white border border-slate-200 text-slate-800 text-xs font-semibold transition-colors cursor-pointer"
+                                    >
+                                        {t('Đơn đặt chỗ của tôi')}
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setPaymentBanner(null)}
+                            aria-label="Close"
+                            className="p-1 rounded-lg hover:bg-black/5 text-current opacity-70 hover:opacity-100 cursor-pointer"
+                        >
+                            <X className="w-4 h-4" />
+                        </button>
+                    </div>
+                </div>
+            )}
+
             {currentPage === 'home' && (
-                <Homepage onNavigate={(mode) => {
-                    if (mode === 'login') navigateTo('login');
-                    else if (mode === 'register') navigateTo('register');
-                }} initialReviewPage={pageData.reviewPage} onReviewLogin={reviewPage => navigateTo('login', { reviewLanding: true, reviewPage })} />
+                <Homepage
+                    onNavigate={(mode) => {
+                        if (mode === 'login') navigateTo('login');
+                        else if (mode === 'register') navigateTo('register');
+                    }}
+                    onCustomerNavigate={(page, data) => navigateTo(page as Page, data)}
+                    onLogout={handleLogout}
+                    initialReviewPage={pageData.reviewPage}
+                    onReviewLogin={reviewPage => navigateTo('login', { reviewLanding: true, reviewPage })}
+                />
             )}
 
             {currentPage === 'login' && (

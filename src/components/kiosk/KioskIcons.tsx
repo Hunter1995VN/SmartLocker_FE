@@ -5,40 +5,7 @@
 
 export function SmartLockerLogo3D({ className = "w-10 h-10" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
-      <defs>
-        <linearGradient id="cubeTop" x1="32" y1="4" x2="32" y2="30" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#38bdf8" />
-          <stop offset="1" stopColor="#0284c7" />
-        </linearGradient>
-        <linearGradient id="cubeLeft" x1="8" y1="20" x2="32" y2="58" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#1e293b" />
-          <stop offset="1" stopColor="#0f172a" />
-        </linearGradient>
-        <linearGradient id="cubeRight" x1="56" y1="20" x2="32" y2="58" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#334155" />
-          <stop offset="1" stopColor="#1e293b" />
-        </linearGradient>
-        <filter id="neonGlow" x="0" y="0" width="64" height="64" filterUnits="userSpaceOnUse">
-          <feGaussianBlur stdDeviation="3" result="blur" />
-          <feComposite in="SourceGraphic" in2="blur" operator="over" />
-        </filter>
-      </defs>
-      
-      {/* Top Face */}
-      <polygon points="32,6 54,18 32,30 10,18" fill="url(#cubeTop)" stroke="#7dd3fc" strokeWidth="1.5" strokeLinejoin="round" />
-      
-      {/* Left Face */}
-      <polygon points="10,18 32,30 32,56 10,44" fill="url(#cubeLeft)" stroke="#38bdf8" strokeWidth="1.5" strokeLinejoin="round" />
-      
-      {/* Right Face */}
-      <polygon points="32,30 54,18 54,44 32,56" fill="url(#cubeRight)" stroke="#38bdf8" strokeWidth="1.5" strokeLinejoin="round" />
-      
-      {/* Center Cyber Lock Core */}
-      <circle cx="32" cy="30" r="4.5" fill="#38bdf8" filter="url(#neonGlow)" />
-      <circle cx="32" cy="30" r="2.5" fill="#ffffff" />
-      <path d="M32 35 L32 45" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" />
-    </svg>
+    <img src="/logo-mark.svg?v=20261206" alt="SmartLocker" className={`${className} rounded-xl object-cover`} />
   );
 }
 

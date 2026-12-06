@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { X, Plus, Layers, MapPin, Navigation, Tag, Clock } from 'lucide-react';
 import type { CreateStationRequest } from '../../../api/adminStationService';
+import { useT } from '../../../i18n';
 import ModalOverlay from '../../ui/ModalOverlay';
 
 interface AddStationModalProps {
@@ -21,6 +22,7 @@ export default function AddStationModal({
     onSubmit,
     isSubmitting,
 }: AddStationModalProps) {
+    const t = useT();
     const [name, setName] = useState('');
     const [address, setAddress] = useState('');
     const [latitude, setLatitude] = useState('16.053820');
@@ -49,45 +51,45 @@ export default function AddStationModal({
     const validate = () => {
         const errs: { [key: string]: string } = {};
 
-        if (!name.trim()) errs.name = 'Vui lòng nhập tên trạm';
-        if (!address.trim()) errs.address = 'Vui lòng nhập địa chỉ đặt trạm';
+        if (!name.trim()) errs.name = t('Vui lòng nhập tên trạm');
+        if (!address.trim()) errs.address = t('Vui lòng nhập địa chỉ đặt trạm');
 
         const lat = parseFloat(latitude);
         if (isNaN(lat)) {
-            errs.latitude = 'Vĩ độ phải là số hợp lệ';
+            errs.latitude = t('Vĩ độ phải là số hợp lệ');
         } else if (lat < -90 || lat > 90) {
-            errs.latitude = 'Vĩ độ phải nằm trong khoảng -90 đến 90';
+            errs.latitude = t('Vĩ độ phải nằm trong khoảng -90 đến 90');
         }
 
         const lng = parseFloat(longitude);
         if (isNaN(lng)) {
-            errs.longitude = 'Kinh độ phải là số hợp lệ';
+            errs.longitude = t('Kinh độ phải là số hợp lệ');
         } else if (lng < -180 || lng > 180) {
-            errs.longitude = 'Kinh độ phải nằm trong khoảng -180 đến 180';
+            errs.longitude = t('Kinh độ phải nằm trong khoảng -180 đến 180');
         }
 
         const sNum = Number(totalS);
         if (!Number.isInteger(sNum) || sNum < 0) {
-            errs.totalS = 'Số lượng tủ S phải là số nguyên >= 0';
+            errs.totalS = t('Số lượng tủ S phải là số nguyên >= 0');
         }
 
         const mNum = Number(totalM);
         if (!Number.isInteger(mNum) || mNum < 0) {
-            errs.totalM = 'Số lượng tủ M phải là số nguyên >= 0';
+            errs.totalM = t('Số lượng tủ M phải là số nguyên >= 0');
         }
 
         const lNum = Number(totalL);
         if (!Number.isInteger(lNum) || lNum < 0) {
-            errs.totalL = 'Số lượng tủ L phải là số nguyên >= 0';
+            errs.totalL = t('Số lượng tủ L phải là số nguyên >= 0');
         }
 
         if (sNum + mNum + lNum <= 0) {
-            errs.lockers = 'Trạm phải có ít nhất 1 ô tủ';
+            errs.lockers = t('Trạm phải có ít nhất 1 ô tủ');
         }
 
-        if (Number(priceS) < 0 || isNaN(Number(priceS))) errs.priceS = 'Giá S không hợp lệ';
-        if (Number(priceM) < 0 || isNaN(Number(priceM))) errs.priceM = 'Giá M không hợp lệ';
-        if (Number(priceL) < 0 || isNaN(Number(priceL))) errs.priceL = 'Giá L không hợp lệ';
+        if (Number(priceS) < 0 || isNaN(Number(priceS))) errs.priceS = t('Giá S không hợp lệ');
+        if (Number(priceM) < 0 || isNaN(Number(priceM))) errs.priceM = t('Giá M không hợp lệ');
+        if (Number(priceL) < 0 || isNaN(Number(priceL))) errs.priceL = t('Giá L không hợp lệ');
 
         setErrors(errs);
         return Object.keys(errs).length === 0;
@@ -117,7 +119,7 @@ export default function AddStationModal({
 
         const success = await onSubmit(req);
         if (!success) {
-            setApiError('Không thể tạo trạm tủ. Vui lòng kiểm tra lại thông tin hoặc thử lại sau.');
+            setApiError(t('Không thể tạo trạm tủ. Vui lòng kiểm tra lại thông tin hoặc thử lại sau.'));
         }
     };
 
@@ -132,10 +134,10 @@ export default function AddStationModal({
                         </div>
                         <div>
                             <h3 className="text-base font-extrabold text-slate-900 tracking-tight">
-                                Thêm Trạm Tủ Mới (Add Station)
+                                {t('Thêm Trạm Tủ Mới (Add Station)')}
                             </h3>
                             <p className="text-xs text-slate-500">
-                                Cấu hình thông tin vị trí, số ngăn tủ S/M/L và giá khởi tạo
+                                {t('Cấu hình thông tin vị trí, số ngăn tủ S/M/L và giá khởi tạo')}
                             </p>
                         </div>
                     </div>
@@ -160,13 +162,13 @@ export default function AddStationModal({
                     <div>
                         <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-1.5">
                             <Layers className="w-4 h-4 text-blue-600" />
-                            <span>1. Thông tin trạm tủ</span>
+                            <span>{t('1. Thông tin trạm tủ')}</span>
                         </h4>
 
                         <div className="space-y-3">
                             <div>
                                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                                    Tên trạm tủ <span className="text-rose-500">*</span>
+                                    {t('Tên trạm tủ')} <span className="text-rose-500">*</span>
                                 </label>
                                 <input
                                     type="text"
@@ -175,7 +177,7 @@ export default function AddStationModal({
                                         setName(e.target.value);
                                         if (errors.name) setErrors(prev => ({ ...prev, name: '' }));
                                     }}
-                                    placeholder="Ví dụ: Ga Đà Nẵng Central Station"
+                                    placeholder={t('Ví dụ: Ga Đà Nẵng Central Station')}
                                     className={`w-full px-3 py-2 bg-white border rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 ${
                                         errors.name ? 'border-rose-400 focus:ring-rose-200' : 'border-slate-200 focus:ring-blue-200'
                                     }`}
@@ -185,7 +187,7 @@ export default function AddStationModal({
 
                             <div>
                                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                                    Địa chỉ chi tiết <span className="text-rose-500">*</span>
+                                    {t('Địa chỉ chi tiết')} <span className="text-rose-500">*</span>
                                 </label>
                                 <input
                                     type="text"
@@ -194,7 +196,7 @@ export default function AddStationModal({
                                         setAddress(e.target.value);
                                         if (errors.address) setErrors(prev => ({ ...prev, address: '' }));
                                     }}
-                                    placeholder="Ví dụ: 200 Hải Phòng, Tam Thuận, Thanh Khê, Đà Nẵng"
+                                    placeholder={t('Ví dụ: 200 Hải Phòng, Tam Thuận, Thanh Khê, Đà Nẵng')}
                                     className={`w-full px-3 py-2 bg-white border rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 ${
                                         errors.address ? 'border-rose-400 focus:ring-rose-200' : 'border-slate-200 focus:ring-blue-200'
                                     }`}
@@ -206,7 +208,7 @@ export default function AddStationModal({
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
                                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                                        Vĩ độ GPS (Latitude) <span className="text-rose-500">*</span>
+                                        {t('Vĩ độ GPS (Latitude)')} <span className="text-rose-500">*</span>
                                     </label>
                                     <div className="relative">
                                         <MapPin className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -225,7 +227,7 @@ export default function AddStationModal({
 
                                 <div>
                                     <label className="block text-xs font-bold text-slate-700 mb-1">
-                                        Kinh độ GPS (Longitude) <span className="text-rose-500">*</span>
+                                        {t('Kinh độ GPS (Longitude)')} <span className="text-rose-500">*</span>
                                     </label>
                                     <div className="relative">
                                         <Navigation className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -246,7 +248,7 @@ export default function AddStationModal({
                             {/* Hours & Phone */}
                             <div className="grid grid-cols-3 gap-3">
                                 <div>
-                                    <label className="block text-xs font-bold text-slate-700 mb-1">Giờ mở cửa</label>
+                                    <label className="block text-xs font-bold text-slate-700 mb-1">{t('Giờ mở cửa')}</label>
                                     <input
                                         type="time"
                                         value={opensAt}
@@ -255,7 +257,7 @@ export default function AddStationModal({
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-bold text-slate-700 mb-1">Giờ đóng cửa</label>
+                                    <label className="block text-xs font-bold text-slate-700 mb-1">{t('Giờ đóng cửa')}</label>
                                     <input
                                         type="time"
                                         value={closesAt}
@@ -264,7 +266,7 @@ export default function AddStationModal({
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-bold text-slate-700 mb-1">SĐT hỗ trợ</label>
+                                    <label className="block text-xs font-bold text-slate-700 mb-1">{t('SĐT hỗ trợ')}</label>
                                     <input
                                         type="tel"
                                         placeholder="0901234567"
@@ -282,14 +284,14 @@ export default function AddStationModal({
                         <div className="flex items-center justify-between mb-3">
                             <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
                                 <Clock className="w-4 h-4 text-indigo-600" />
-                                <span>2. Cấu hình số ô tủ (Total: {totalBays} ngăn)</span>
+                                <span>{t('2. Cấu hình số ô tủ (Total: {n} ngăn)', { n: totalBays })}</span>
                             </h4>
                             {errors.lockers && <span className="text-xs font-bold text-rose-500">{errors.lockers}</span>}
                         </div>
 
                         <div className="grid grid-cols-3 gap-3">
                             <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200">
-                                <label className="block text-xs font-extrabold text-blue-800 mb-1">Cỡ S (Small)</label>
+                                <label className="block text-xs font-extrabold text-blue-800 mb-1">{t('Cỡ S (Small)')}</label>
                                 <input
                                     type="number"
                                     min="0"
@@ -301,7 +303,7 @@ export default function AddStationModal({
                             </div>
 
                             <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200">
-                                <label className="block text-xs font-extrabold text-indigo-800 mb-1">Cỡ M (Medium)</label>
+                                <label className="block text-xs font-extrabold text-indigo-800 mb-1">{t('Cỡ M (Medium)')}</label>
                                 <input
                                     type="number"
                                     min="0"
@@ -313,7 +315,7 @@ export default function AddStationModal({
                             </div>
 
                             <div className="p-3 rounded-xl bg-purple-50/70 border border-purple-200">
-                                <label className="block text-xs font-extrabold text-purple-800 mb-1">Cỡ L (Large)</label>
+                                <label className="block text-xs font-extrabold text-purple-800 mb-1">{t('Cỡ L (Large)')}</label>
                                 <input
                                     type="number"
                                     min="0"
@@ -330,12 +332,12 @@ export default function AddStationModal({
                     <div className="pt-4 border-t border-slate-100">
                         <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 flex items-center gap-1.5">
                             <Tag className="w-4 h-4 text-amber-600" />
-                            <span>3. Bảng giá khởi tạo (VNĐ / giờ)</span>
+                            <span>{t('3. Bảng giá khởi tạo (VNĐ / giờ)')}</span>
                         </h4>
 
                         <div className="grid grid-cols-3 gap-3">
                             <div>
-                                <label className="block text-xs font-semibold text-slate-600 mb-1">Giá tủ S</label>
+                                <label className="block text-xs font-semibold text-slate-600 mb-1">{t('Giá tủ S')}</label>
                                 <input
                                     type="number"
                                     min="0"
@@ -347,7 +349,7 @@ export default function AddStationModal({
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-slate-600 mb-1">Giá tủ M</label>
+                                <label className="block text-xs font-semibold text-slate-600 mb-1">{t('Giá tủ M')}</label>
                                 <input
                                     type="number"
                                     min="0"
@@ -359,7 +361,7 @@ export default function AddStationModal({
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-slate-600 mb-1">Giá tủ L</label>
+                                <label className="block text-xs font-semibold text-slate-600 mb-1">{t('Giá tủ L')}</label>
                                 <input
                                     type="number"
                                     min="0"
@@ -379,7 +381,7 @@ export default function AddStationModal({
                             onClick={onClose}
                             className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 border border-slate-200 transition cursor-pointer"
                         >
-                            Hủy
+                            {t('Hủy')}
                         </button>
 
                         <button
@@ -392,7 +394,7 @@ export default function AddStationModal({
                             ) : (
                                 <Plus className="w-4 h-4" />
                             )}
-                            <span>Tạo Trạm Tủ</span>
+                            <span>{t('Tạo Trạm Tủ')}</span>
                         </button>
                     </div>
                 </form>

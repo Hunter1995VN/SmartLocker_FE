@@ -15,6 +15,8 @@ import {
     History,
     KeyRound,
     X,
+    Calendar,
+    RotateCcw,
 } from 'lucide-react';
 import adminBookingService, {
     type AdminBookingListItemDto,
@@ -25,6 +27,7 @@ import adminStationService, { type StationAdminDetailDto } from '../../../api/ad
 import { parseServerTime } from '../../../utils/serverTime';
 import Pagination from '../Pagination';
 import ModalOverlay from '../../ui/ModalOverlay';
+import { useT } from '../../../i18n';
 
 interface Props {
     onNotify: (message: string, type?: 'success' | 'error') => void;
@@ -66,6 +69,7 @@ function formatMoney(amount: number): string {
 }
 
 export default function AdminBookingsManagementView({ onNotify }: Props) {
+    const t = useT();
     const [bookings, setBookings] = useState<AdminBookingListItemDto[]>([]);
     const [stats, setStats] = useState<AdminBookingStatsDto | null>(null);
     const [stations, setStations] = useState<StationAdminDetailDto[]>([]);
@@ -74,6 +78,8 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
     const [statusFilter, setStatusFilter] = useState('');
     const [stationFilter, setStationFilter] = useState('');
     const [onlyOverdue, setOnlyOverdue] = useState(false);
+    const [fromDate, setFromDate] = useState('');
+    const [toDate, setToDate] = useState('');
 
     const [page, setPage] = useState(1);
     const pageSize = 10;
@@ -116,6 +122,8 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                     status: statusFilter || undefined,
                     stationId: stationFilter || undefined,
                     isOverdue: onlyOverdue ? true : undefined,
+                    fromDate: fromDate || undefined,
+                    toDate: toDate ? `${toDate}T23:59:59` : undefined,
                     page,
                     pageSize,
                 }),
@@ -127,12 +135,12 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
             setTotalPages(Math.max(1, res.totalPages));
             setStats(statsRes);
         } catch (err: any) {
-            onNotify(err?.message || 'Không thể tải danh sách đơn hàng', 'error');
+            onNotify(err?.message || t('Không thể tải danh sách đơn hàng'), 'error');
         } finally {
             setIsLoading(false);
             setIsRefreshing(false);
         }
-    }, [search, statusFilter, stationFilter, onlyOverdue, page, pageSize, onNotify]);
+    }, [search, statusFilter, stationFilter, onlyOverdue, fromDate, toDate, page, pageSize, onNotify, t]);
 
     useEffect(() => {
         fetchStations();
@@ -151,7 +159,7 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
             const detail = await adminBookingService.getDetail(id);
             setDetailModal(detail);
         } catch (err: any) {
-            onNotify(err?.message || 'Không thể tải chi tiết đơn hàng', 'error');
+            onNotify(err?.message || t('Không thể tải chi tiết đơn hàng'), 'error');
         } finally {
             setIsLoadingDetail(false);
         }
@@ -160,19 +168,19 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
     const handleConfirmCancel = async () => {
         if (!cancelTarget) return;
         if (!cancelReason.trim()) {
-            onNotify('Vui lòng nhập lý do hủy đơn', 'error');
+            onNotify(t('Vui lòng nhập lý do hủy đơn'), 'error');
             return;
         }
         setIsSubmitting(true);
         try {
             const updated = await adminBookingService.cancelBooking(cancelTarget.id, cancelReason.trim());
-            onNotify(`Đã hủy đơn ${cancelTarget.bookingCode} thành công`, 'success');
+            onNotify(t('Đã hủy đơn {code} thành công', { code: cancelTarget.bookingCode }), 'success');
             setCancelTarget(null);
             setCancelReason('');
             if (detailModal?.id === updated.id) setDetailModal(updated);
             fetchData(false);
         } catch (err: any) {
-            onNotify(err?.response?.data?.message || err?.message || 'Lỗi khi hủy đơn', 'error');
+            onNotify(err?.response?.data?.message || err?.message || t('Lỗi khi hủy đơn'), 'error');
         } finally {
             setIsSubmitting(false);
         }
@@ -183,13 +191,13 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
         setIsSubmitting(true);
         try {
             const updated = await adminBookingService.forceCompleteBooking(completeTarget.id, completeNote.trim() || undefined);
-            onNotify(`Đã hoàn tất thủ công đơn ${completeTarget.bookingCode} và giải phóng ô tủ`, 'success');
+            onNotify(t('Đã hoàn tất thủ công đơn {code} và giải phóng ô tủ', { code: completeTarget.bookingCode }), 'success');
             setCompleteTarget(null);
             setCompleteNote('');
             if (detailModal?.id === updated.id) setDetailModal(updated);
             fetchData(false);
         } catch (err: any) {
-            onNotify(err?.response?.data?.message || err?.message || 'Lỗi khi hoàn tất đơn', 'error');
+            onNotify(err?.response?.data?.message || err?.message || t('Lỗi khi hoàn tất đơn'), 'error');
         } finally {
             setIsSubmitting(false);
         }
@@ -205,10 +213,10 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                 <div>
                     <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
                         <Receipt className="w-6 h-6 text-blue-600" />
-                        Quản lý Đơn hàng & Đặt tủ
+                        {t('Quản lý Đơn hàng & Đặt tủ')}
                     </h2>
                     <p className="text-sm text-slate-500 mt-0.5">
-                        Theo dõi, tra cứu lịch sử đặt tủ, thanh toán VietQR và xử lý các đơn hàng quá hạn/sự cố.
+                        {t('Theo dõi, tra cứu lịch sử đặt tủ, thanh toán VietQR và xử lý các đơn hàng quá hạn/sự cố.')}
                     </p>
                 </div>
                 <button
@@ -218,109 +226,166 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition cursor-pointer shadow-2xs disabled:opacity-60"
                 >
                     <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-blue-600' : ''}`} />
-                    Làm mới dữ liệu
+                    {t('Làm mới dữ liệu')}
                 </button>
             </div>
 
             {/* KPI Summary Row */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
                 <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-                    <p className="text-xs font-semibold text-slate-500">Tổng số đơn</p>
+                    <p className="text-xs font-semibold text-slate-500">{t('Tổng số đơn')}</p>
                     <p className="text-2xl font-extrabold text-slate-900 mt-1">{stats?.totalBookings ?? 0}</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">Chờ TT: {stats?.pendingPaymentCount ?? 0}</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">{t('Chờ TT: {count}', { count: stats?.pendingPaymentCount ?? 0 })}</p>
                 </div>
                 <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-                    <p className="text-xs font-semibold text-slate-500">Đang gửi đồ</p>
+                    <p className="text-xs font-semibold text-slate-500">{t('Đang gửi đồ')}</p>
                     <p className="text-2xl font-extrabold text-emerald-600 mt-1">{stats?.storedCount ?? 0}</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">Đã xác nhận: {stats?.confirmedCount ?? 0}</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">{t('Đã xác nhận: {count}', { count: stats?.confirmedCount ?? 0 })}</p>
                 </div>
                 <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
-                    <p className="text-xs font-semibold text-slate-500">Hoàn tất</p>
+                    <p className="text-xs font-semibold text-slate-500">{t('Hoàn tất')}</p>
                     <p className="text-2xl font-extrabold text-blue-600 mt-1">{stats?.completedCount ?? 0}</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">Đã hủy / Hết hạn: {stats?.cancelledCount ?? 0}</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">{t('Đã hủy / Hết hạn: {count}', { count: stats?.cancelledCount ?? 0 })}</p>
                 </div>
                 <div className="bg-white p-4 rounded-2xl border border-rose-200/80 bg-rose-50/30 shadow-2xs">
                     <p className="text-xs font-semibold text-rose-600 flex items-center gap-1">
-                        <AlertTriangle className="w-3.5 h-3.5" /> Đang quá hạn
+                        <AlertTriangle className="w-3.5 h-3.5" /> {t('Đang quá hạn')}
                     </p>
                     <p className="text-2xl font-extrabold text-rose-600 mt-1">{stats?.overdueCount ?? 0}</p>
-                    <p className="text-[11px] text-rose-400 mt-0.5">Cần theo dõi thu hồi</p>
+                    <p className="text-[11px] text-rose-400 mt-0.5">{t('Cần theo dõi thu hồi')}</p>
                 </div>
                 <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs col-span-2 sm:col-span-1">
-                    <p className="text-xs font-semibold text-slate-500">Tổng doanh thu đơn</p>
+                    <p className="text-xs font-semibold text-slate-500">{t('Tổng doanh thu đơn')}</p>
                     <p className="text-xl font-extrabold text-slate-900 mt-1">
                         {formatMoney(stats?.totalRevenue ?? 0)}
                     </p>
-                    <p className="text-[11px] text-emerald-600 font-medium mt-0.5">Đã thanh toán</p>
+                    <p className="text-[11px] text-emerald-600 font-medium mt-0.5">{t('Đã thanh toán')}</p>
                 </div>
             </div>
 
             {/* Filter & Search Bar */}
-            <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
-                <div className="relative flex-1">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                        type="text"
-                        value={search}
-                        onChange={(e) => {
-                            setSearch(e.target.value);
-                            setPage(1);
-                        }}
-                        placeholder="Tìm theo mã đơn (SL...), tên khách, SĐT, email, mã tủ..."
-                        className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:border-blue-500 focus:outline-none"
-                    />
+            <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs space-y-3">
+                <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
+                    <div className="relative flex-1">
+                        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={(e) => {
+                                setSearch(e.target.value);
+                                setPage(1);
+                            }}
+                            placeholder={t('Tìm theo mã đơn (SL...), tên khách, SĐT, email, mã tủ...')}
+                            className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:border-blue-500 focus:outline-none"
+                        />
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <select
+                            aria-label={t('Lọc theo trạm')}
+                            value={stationFilter}
+                            onChange={(e) => {
+                                setStationFilter(e.target.value);
+                                setPage(1);
+                            }}
+                            className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white focus:border-blue-500 focus:outline-none cursor-pointer"
+                        >
+                            <option value="">{t('Tất cả trạm')}</option>
+                            {stations.map((s) => (
+                                <option key={s.id} value={s.id}>
+                                    {s.name}
+                                </option>
+                            ))}
+                        </select>
+
+                        <select
+                            aria-label={t('Lọc theo trạng thái đơn hàng')}
+                            value={statusFilter}
+                            onChange={(e) => {
+                                setStatusFilter(e.target.value);
+                                setPage(1);
+                            }}
+                            className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white focus:border-blue-500 focus:outline-none cursor-pointer"
+                        >
+                            <option value="">{t('Tất cả trạng thái')}</option>
+                            <option value="PENDING_PAYMENT">{t('Chờ thanh toán')}</option>
+                            <option value="CONFIRMED">{t('Đã xác nhận')}</option>
+                            <option value="STORED">{t('Đang gửi đồ')}</option>
+                            <option value="COMPLETED">{t('Đã hoàn tất')}</option>
+                            <option value="COMPLETED_MANUAL">{t('Hoàn tất thủ công')}</option>
+                            <option value="CANCELLED">{t('Đã hủy')}</option>
+                            <option value="EXPIRED">{t('Hết hạn')}</option>
+                            <option value="NO_SHOW">{t('Không đến')}</option>
+                            <option value="ABANDONED">{t('Bỏ quên >72h')}</option>
+                        </select>
+
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setOnlyOverdue(!onlyOverdue);
+                                setPage(1);
+                            }}
+                            className={`px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-1.5 ${
+                                onlyOverdue
+                                    ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                            }`}
+                        >
+                            <AlertTriangle className="w-3.5 h-3.5" />
+                            {t('Quá hạn')}
+                        </button>
+                    </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
-                    <select
-                        value={stationFilter}
-                        onChange={(e) => {
-                            setStationFilter(e.target.value);
-                            setPage(1);
-                        }}
-                        className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white focus:border-blue-500 focus:outline-none cursor-pointer"
-                    >
-                        <option value="">Tất cả trạm Đà Nẵng</option>
-                        {stations.map((s) => (
-                            <option key={s.id} value={s.id}>
-                                {s.name}
-                            </option>
-                        ))}
-                    </select>
+                <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-slate-100">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                        <span className="inline-flex items-center gap-1 font-semibold text-slate-500">
+                            <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                            {t('Thời gian tạo đơn:')}
+                        </span>
+                        <input
+                            type="date"
+                            aria-label={t('Từ ngày')}
+                            value={fromDate}
+                            max={toDate || undefined}
+                            onChange={(e) => {
+                                setFromDate(e.target.value);
+                                setPage(1);
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-700 focus:bg-white focus:border-blue-500 focus:outline-none"
+                        />
+                        <span className="text-slate-400">→</span>
+                        <input
+                            type="date"
+                            aria-label={t('Đến ngày')}
+                            value={toDate}
+                            min={fromDate || undefined}
+                            onChange={(e) => {
+                                setToDate(e.target.value);
+                                setPage(1);
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-700 focus:bg-white focus:border-blue-500 focus:outline-none"
+                        />
+                    </div>
 
-                    <select
-                        value={statusFilter}
-                        onChange={(e) => {
-                            setStatusFilter(e.target.value);
-                            setPage(1);
-                        }}
-                        className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white focus:border-blue-500 focus:outline-none cursor-pointer"
-                    >
-                        <option value="">Tất cả trạng thái</option>
-                        <option value="PENDING_PAYMENT">Chờ thanh toán</option>
-                        <option value="CONFIRMED">Đã xác nhận</option>
-                        <option value="STORED">Đang gửi đồ</option>
-                        <option value="COMPLETED">Đã hoàn tất</option>
-                        <option value="COMPLETED_MANUAL">Hoàn tất thủ công</option>
-                        <option value="CANCELLED">Đã hủy</option>
-                        <option value="EXPIRED">Hết hạn</option>
-                    </select>
-
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setOnlyOverdue(!onlyOverdue);
-                            setPage(1);
-                        }}
-                        className={`px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-1.5 ${
-                            onlyOverdue
-                                ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                        }`}
-                    >
-                        <AlertTriangle className="w-3.5 h-3.5" />
-                        Quá hạn
-                    </button>
+                    {(search.trim() || statusFilter || stationFilter || onlyOverdue || fromDate || toDate) && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearch('');
+                                setStatusFilter('');
+                                setStationFilter('');
+                                setOnlyOverdue(false);
+                                setFromDate('');
+                                setToDate('');
+                                setPage(1);
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-xs font-semibold transition cursor-pointer"
+                        >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            {t('Xóa bộ lọc')}
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -330,26 +395,26 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                     <table className="w-full text-left border-collapse">
                         <thead>
                             <tr className="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                <th className="py-3 px-4">Mã đơn</th>
-                                <th className="py-3 px-4">Khách hàng</th>
-                                <th className="py-3 px-4">Trạm & Ngăn tủ</th>
-                                <th className="py-3 px-4">Thời gian gửi</th>
-                                <th className="py-3 px-4 text-right">Thanh toán</th>
-                                <th className="py-3 px-4">Trạng thái</th>
-                                <th className="py-3 px-4 text-right">Thao tác</th>
+                                <th className="py-3 px-4">{t('Mã đơn')}</th>
+                                <th className="py-3 px-4">{t('Khách hàng')}</th>
+                                <th className="py-3 px-4">{t('Trạm & Ngăn tủ')}</th>
+                                <th className="py-3 px-4">{t('Thời gian gửi')}</th>
+                                <th className="py-3 px-4 text-right">{t('Thanh toán')}</th>
+                                <th className="py-3 px-4">{t('Trạng thái')}</th>
+                                <th className="py-3 px-4 text-right">{t('Thao tác')}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 text-xs">
                             {isLoading ? (
                                 <tr>
                                     <td colSpan={7} className="py-12 text-center text-slate-400">
-                                        Đang tải danh sách đơn hàng...
+                                        {t('Đang tải danh sách đơn hàng...')}
                                     </td>
                                 </tr>
                             ) : bookings.length === 0 ? (
                                 <tr>
                                     <td colSpan={7} className="py-12 text-center text-slate-400">
-                                        Không tìm thấy đơn hàng nào phù hợp.
+                                        {t('Không tìm thấy đơn hàng nào phù hợp.')}
                                     </td>
                                 </tr>
                             ) : (
@@ -390,31 +455,31 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                                             </td>
                                             <td className="py-3 px-4">
                                                 <div className="text-slate-700">
-                                                    <span className="text-slate-400">Từ:</span> {formatDateTime(b.startAt)}
+                                                    <span className="text-slate-400">{t('Từ:')}</span> {formatDateTime(b.startAt)}
                                                 </div>
                                                 <div className="text-slate-700 mt-0.5">
-                                                    <span className="text-slate-400">Đến:</span> {formatDateTime(b.endAt)}
+                                                    <span className="text-slate-400">{t('Đến:')}</span> {formatDateTime(b.endAt)}
                                                 </div>
                                                 {b.extensionCount > 0 && (
                                                     <span className="inline-block mt-1 px-1.5 py-0.5 bg-blue-50 text-blue-700 rounded text-[10px] font-semibold">
-                                                        Gia hạn {b.extensionCount} lần
+                                                        {t('Gia hạn {count} lần', { count: b.extensionCount })}
                                                     </span>
                                                 )}
                                             </td>
                                             <td className="py-3 px-4 text-right">
                                                 <div className="font-bold text-slate-900">{formatMoney(b.paidAmount)}</div>
                                                 {b.paidAmount !== b.baseAmount && (
-                                                    <div className="text-[10px] text-slate-400">Gốc: {formatMoney(b.baseAmount)}</div>
+                                                    <div className="text-[10px] text-slate-400">{t('Gốc: {amount}', { amount: formatMoney(b.baseAmount) })}</div>
                                                 )}
                                             </td>
                                             <td className="py-3 px-4">
                                                 <div className="flex flex-col items-start gap-1">
                                                     <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badge.cls}`}>
-                                                        {badge.label}
+                                                        {t(badge.label)}
                                                     </span>
                                                     {b.isOverdue && (
                                                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white animate-pulse">
-                                                            QUÁ HẠN
+                                                            {t('QUÁ HẠN')}
                                                         </span>
                                                     )}
                                                 </div>
@@ -424,7 +489,7 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                                                     <button
                                                         type="button"
                                                         onClick={() => handleOpenDetail(b.id)}
-                                                        title="Xem chi tiết đơn hàng"
+                                                        title={t('Xem chi tiết đơn hàng')}
                                                         className="p-1.5 rounded-lg text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition cursor-pointer"
                                                     >
                                                         <Eye className="w-4 h-4" />
@@ -433,7 +498,7 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                                                         <button
                                                             type="button"
                                                             onClick={() => setCompleteTarget(b)}
-                                                            title="Hoàn tất thủ công & Giải phóng tủ"
+                                                            title={t('Hoàn tất thủ công & Giải phóng tủ')}
                                                             className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition cursor-pointer"
                                                         >
                                                             <CheckCircle2 className="w-4 h-4" />
@@ -443,7 +508,7 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                                                         <button
                                                             type="button"
                                                             onClick={() => setCancelTarget(b)}
-                                                            title="Hủy đơn đặt tủ"
+                                                            title={t('Hủy đơn đặt tủ')}
                                                             className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition cursor-pointer"
                                                         >
                                                             <XCircle className="w-4 h-4" />
@@ -481,9 +546,9 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                                 <Receipt className="w-5 h-5 text-blue-600" />
                                 <div>
                                     <h3 className="font-bold text-slate-900 text-base">
-                                        Chi tiết đơn hàng {detailModal?.bookingCode}
+                                        {t('Chi tiết đơn hàng {code}', { code: detailModal?.bookingCode || '' })}
                                     </h3>
-                                    <p className="text-xs text-slate-500">Tạo lúc {formatDateTime(detailModal?.createdAt)}</p>
+                                    <p className="text-xs text-slate-500">{t('Tạo lúc {time}', { time: formatDateTime(detailModal?.createdAt) })}</p>
                                 </div>
                             </div>
                             <button
@@ -496,32 +561,35 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                         </div>
 
                         {isLoadingDetail || !detailModal ? (
-                            <div className="p-10 text-center text-sm text-slate-500">Đang tải thông tin chi tiết...</div>
+                            <div className="p-10 text-center text-sm text-slate-500">{t('Đang tải thông tin chi tiết...')}</div>
                         ) : (
                             <div className="p-5 overflow-y-auto space-y-5 text-xs">
                                 {/* Grid Info */}
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/60 space-y-2">
                                         <div className="font-bold text-slate-700 flex items-center gap-1.5">
-                                            <User className="w-4 h-4 text-blue-600" /> Khách hàng
+                                            <User className="w-4 h-4 text-blue-600" /> {t('Khách hàng')}
                                         </div>
                                         <div className="text-slate-900 font-semibold">{detailModal.customerName}</div>
                                         <div className="text-slate-600">Email: {detailModal.customerEmail}</div>
-                                        <div className="text-slate-600">SĐT: {detailModal.customerPhone || '—'}</div>
+                                        <div className="text-slate-600">{t('SĐT: {phone}', { phone: detailModal.customerPhone || '—' })}</div>
                                     </div>
 
                                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/60 space-y-2">
                                         <div className="font-bold text-slate-700 flex items-center gap-1.5">
-                                            <MapPin className="w-4 h-4 text-blue-600" /> Trạm & Ngăn tủ
+                                            <MapPin className="w-4 h-4 text-blue-600" /> {t('Trạm & Ngăn tủ')}
                                         </div>
                                         <div className="text-slate-900 font-semibold">{detailModal.stationName}</div>
                                         <div className="flex items-center gap-2">
                                             <Box className="w-3.5 h-3.5 text-slate-400" />
-                                            <span>Ngăn: <strong>{detailModal.lockerCode || 'Chưa gán'}</strong> (Size {detailModal.size})</span>
+                                            <span>{t('Ngăn:')} <strong>{detailModal.lockerCode || t('Chưa gán')}</strong> (Size {detailModal.size})</span>
                                         </div>
-                                        {detailModal.accessCode && (
-                                            <div className="flex items-center gap-2 text-blue-700 font-mono font-bold">
-                                                <KeyRound className="w-3.5 h-3.5" /> PIN: {detailModal.accessCode}
+                                        {detailModal.accessCode && !detailModal.accessCode.startsWith('v2:') && (
+                                            <div className="flex items-center gap-2 text-blue-700 font-mono font-bold break-all">
+                                                <KeyRound className="w-3.5 h-3.5 shrink-0" /> PIN:{' '}
+                                                {detailModal.accessCode.length === 8
+                                                    ? `${detailModal.accessCode.slice(0, 4)} ${detailModal.accessCode.slice(4)}`
+                                                    : detailModal.accessCode}
                                             </div>
                                         )}
                                     </div>
@@ -530,29 +598,29 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                                 {/* Timings */}
                                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/60 space-y-2">
                                     <div className="font-bold text-slate-700 flex items-center gap-1.5">
-                                        <Clock className="w-4 h-4 text-blue-600" /> Mốc thời gian thực tế
+                                        <Clock className="w-4 h-4 text-blue-600" /> {t('Mốc thời gian thực tế')}
                                     </div>
                                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
                                         <div>
-                                            <div className="text-slate-400">Bắt đầu</div>
+                                            <div className="text-slate-400">{t('Bắt đầu')}</div>
                                             <div className="font-semibold text-slate-800">{formatDateTime(detailModal.startAt)}</div>
                                         </div>
                                         <div>
-                                            <div className="text-slate-400">Kết thúc (Dự kiến)</div>
+                                            <div className="text-slate-400">{t('Kết thúc (Dự kiến)')}</div>
                                             <div className="font-semibold text-slate-800">{formatDateTime(detailModal.endAt)}</div>
                                         </div>
                                         <div>
-                                            <div className="text-slate-400">Check-in thực tế</div>
+                                            <div className="text-slate-400">{t('Check-in thực tế')}</div>
                                             <div className="font-semibold text-emerald-700">{formatDateTime(detailModal.checkedInAt)}</div>
                                         </div>
                                         <div>
-                                            <div className="text-slate-400">Check-out thực tế</div>
+                                            <div className="text-slate-400">{t('Check-out thực tế')}</div>
                                             <div className="font-semibold text-blue-700">{formatDateTime(detailModal.checkedOutAt)}</div>
                                         </div>
                                     </div>
                                     {detailModal.cancellationReason && (
                                         <div className="mt-2 pt-2 border-t border-slate-200 text-rose-700">
-                                            <strong>Ghi chú / Lý do:</strong> {detailModal.cancellationReason}
+                                            <strong>{t('Ghi chú / Lý do:')}</strong> {detailModal.cancellationReason}
                                         </div>
                                     )}
                                 </div>
@@ -560,20 +628,20 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                                 {/* Payments */}
                                 <div>
                                     <div className="font-bold text-slate-700 flex items-center gap-1.5 mb-2">
-                                        <CreditCard className="w-4 h-4 text-blue-600" /> Lịch sử giao dịch ({detailModal.payments.length})
+                                        <CreditCard className="w-4 h-4 text-blue-600" /> {t('Lịch sử giao dịch ({count})', { count: detailModal.payments.length })}
                                     </div>
                                     {detailModal.payments.length === 0 ? (
-                                        <p className="text-slate-400 italic">Chưa có giao dịch thanh toán nào.</p>
+                                        <p className="text-slate-400 italic">{t('Chưa có giao dịch thanh toán nào.')}</p>
                                     ) : (
                                         <div className="border border-slate-200 rounded-xl overflow-hidden">
                                             <table className="w-full text-left">
                                                 <thead className="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase">
                                                     <tr>
-                                                        <th className="py-2 px-3">Mã GD</th>
-                                                        <th className="py-2 px-3">Loại</th>
-                                                        <th className="py-2 px-3 text-right">Số tiền</th>
-                                                        <th className="py-2 px-3">Trạng thái</th>
-                                                        <th className="py-2 px-3">Thời gian</th>
+                                                        <th className="py-2 px-3">{t('Mã GD')}</th>
+                                                        <th className="py-2 px-3">{t('Loại')}</th>
+                                                        <th className="py-2 px-3 text-right">{t('Số tiền')}</th>
+                                                        <th className="py-2 px-3">{t('Trạng thái')}</th>
+                                                        <th className="py-2 px-3">{t('Thời gian')}</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody className="divide-y divide-slate-100">
@@ -602,7 +670,7 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                                 {detailModal.extensions.length > 0 && (
                                     <div>
                                         <div className="font-bold text-slate-700 flex items-center gap-1.5 mb-2">
-                                            <History className="w-4 h-4 text-blue-600" /> Lịch sử gia hạn ({detailModal.extensions.length})
+                                            <History className="w-4 h-4 text-blue-600" /> {t('Lịch sử gia hạn ({count})', { count: detailModal.extensions.length })}
                                         </div>
                                         <div className="space-y-1.5">
                                             {detailModal.extensions.map((ext) => (
@@ -627,7 +695,7 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                                         onClick={() => setCancelTarget(detailModal)}
                                         className="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold hover:bg-rose-100 cursor-pointer"
                                     >
-                                        Hủy đơn
+                                        {t('Hủy đơn')}
                                     </button>
                                 )}
                                 {(detailModal.status === 'CONFIRMED' || detailModal.status === 'STORED') && (
@@ -636,7 +704,7 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                                         onClick={() => setCompleteTarget(detailModal)}
                                         className="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 cursor-pointer"
                                     >
-                                        Hoàn tất thủ công
+                                        {t('Hoàn tất thủ công')}
                                     </button>
                                 )}
                                 <button
@@ -644,7 +712,7 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                                     onClick={() => setDetailModal(null)}
                                     className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
                                 >
-                                    Đóng
+                                    {t('Đóng')}
                                 </button>
                             </div>
                         )}
@@ -656,15 +724,15 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
             {cancelTarget && (
                 <ModalOverlay onClose={() => !isSubmitting && setCancelTarget(null)}>
                     <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-5 space-y-4">
-                        <h3 className="text-base font-bold text-slate-900">Hủy đơn đặt tủ {cancelTarget.bookingCode}</h3>
+                        <h3 className="text-base font-bold text-slate-900">{t('Hủy đơn đặt tủ {code}', { code: cancelTarget.bookingCode })}</h3>
                         <p className="text-xs text-slate-600">
-                            Đơn hàng sẽ bị hủy và giải phóng ngăn tủ đang giữ chỗ (nếu có). Vui lòng nhập lý do hủy:
+                            {t('Đơn hàng sẽ bị hủy và giải phóng ngăn tủ đang giữ chỗ (nếu có). Vui lòng nhập lý do hủy:')}
                         </p>
                         <textarea
                             rows={3}
                             value={cancelReason}
                             onChange={(e) => setCancelReason(e.target.value)}
-                            placeholder="Ví dụ: Khách hàng yêu cầu hủy do đổi lịch trình..."
+                            placeholder={t('Ví dụ: Khách hàng yêu cầu hủy do đổi lịch trình...')}
                             className="w-full p-3 rounded-xl border border-slate-200 text-xs focus:border-rose-500 focus:outline-none"
                         />
                         <div className="flex justify-end gap-2">
@@ -674,7 +742,7 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                                 onClick={() => setCancelTarget(null)}
                                 className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
                             >
-                                Đóng
+                                {t('Đóng')}
                             </button>
                             <button
                                 type="button"
@@ -682,7 +750,7 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                                 onClick={handleConfirmCancel}
                                 className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 cursor-pointer disabled:opacity-50"
                             >
-                                {isSubmitting ? 'Đang xử lý...' : 'Xác nhận hủy đơn'}
+                                {isSubmitting ? t('Đang xử lý...') : t('Xác nhận hủy đơn')}
                             </button>
                         </div>
                     </div>
@@ -693,16 +761,16 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
             {completeTarget && (
                 <ModalOverlay onClose={() => !isSubmitting && setCompleteTarget(null)}>
                     <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-5 space-y-4">
-                        <h3 className="text-base font-bold text-slate-900">Hoàn tất thủ công đơn {completeTarget.bookingCode}</h3>
+                        <h3 className="text-base font-bold text-slate-900">{t('Hoàn tất thủ công đơn {code}', { code: completeTarget.bookingCode })}</h3>
                         <p className="text-xs text-slate-600">
-                            Thao tác này sẽ đóng đơn hàng về trạng thái <strong>COMPLETED_MANUAL</strong> và giải phóng ô tủ{' '}
-                            <strong>{completeTarget.lockerCode || ''}</strong> về trạng thái sẵn sàng (AVAILABLE).
+                            {t('Thao tác này sẽ đóng đơn hàng về trạng thái')} <strong>COMPLETED_MANUAL</strong> {t('và giải phóng ô tủ')}{' '}
+                            <strong>{completeTarget.lockerCode || ''}</strong> {t('về trạng thái sẵn sàng (AVAILABLE).')}
                         </p>
                         <textarea
                             rows={3}
                             value={completeNote}
                             onChange={(e) => setCompleteNote(e.target.value)}
-                            placeholder="Ghi chú (không bắt buộc, vd: Khách đã lấy đồ qua mở khóa khẩn cấp)..."
+                            placeholder={t('Ghi chú (không bắt buộc, vd: Khách đã lấy đồ qua mở khóa khẩn cấp)...')}
                             className="w-full p-3 rounded-xl border border-slate-200 text-xs focus:border-emerald-500 focus:outline-none"
                         />
                         <div className="flex justify-end gap-2">
@@ -712,7 +780,7 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                                 onClick={() => setCompleteTarget(null)}
                                 className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
                             >
-                                Đóng
+                                {t('Đóng')}
                             </button>
                             <button
                                 type="button"
@@ -720,7 +788,7 @@ export default function AdminBookingsManagementView({ onNotify }: Props) {
                                 onClick={handleConfirmComplete}
                                 className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 cursor-pointer disabled:opacity-50"
                             >
-                                {isSubmitting ? 'Đang xử lý...' : 'Xác nhận hoàn tất'}
+                                {isSubmitting ? t('Đang xử lý...') : t('Xác nhận hoàn tất')}
                             </button>
                         </div>
                     </div>

@@ -11,14 +11,15 @@ import {
   RefreshCw,
   ShieldAlert,
 } from 'lucide-react';
-import { getCancelPreview, type CancelPreviewDto } from '../../api/bookingService';
+import { getCancelPreview, getSavedRefundAccount, type CancelPreviewDto, type RefundDestinationInput } from '../../api/bookingService';
+import { RefundAccountForm, emptyRefundAccount, normalizeRefundAccount, validateRefundAccount } from './RefundAccountForm';
 import { useT } from '../../i18n';
 
 interface CancelBookingModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm?: (reason: string) => Promise<void>;
-  onSuccess?: (reason: any, _refundAmount?: any) => Promise<void>;
+  onConfirm?: (reason: string, refundDestination?: RefundDestinationInput) => Promise<void>;
+  onSuccess?: (reason: any, _refundAmount?: any, refundDestination?: RefundDestinationInput) => Promise<void>;
   bookingId?: string;
   bookingCode: string;
   lockerCode?: string;
@@ -44,6 +45,20 @@ export const CancelBookingModal: React.FC<CancelBookingModalProps> = ({
   const [isLoadingPreview, setIsLoadingPreview] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [refundAccount, setRefundAccount] = useState<RefundDestinationInput>(emptyRefundAccount());
+  const [provideAccountLater, setProvideAccountLater] = useState<boolean>(false);
+
+  // Điền sẵn tài khoản nhận tiền khách đã lưu ở lần hủy trước
+  useEffect(() => {
+    if (!isOpen) return;
+    let alive = true;
+    getSavedRefundAccount()
+      .then((res) => {
+        if (alive && res.success && res.data) setRefundAccount({ ...res.data, saveForNextTime: true });
+      })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [isOpen]);
 
   const formatCurrency = (val: number) => {
     return new Intl.NumberFormat('vi-VN').format(Math.round(val));
@@ -131,13 +146,25 @@ export const CancelBookingModal: React.FC<CancelBookingModalProps> = ({
       ? (customReason.trim() || 'Other personal circumstances') 
       : selectedReason;
 
+    const needsAccount = calculatedRefund > 0 && !isLimitExceeded;
+    let destination: RefundDestinationInput | undefined;
+    if (needsAccount && !provideAccountLater) {
+      const problem = validateRefundAccount(refundAccount);
+      if (problem) {
+        setErrorMsg(t(problem));
+        return;
+      }
+      destination = normalizeRefundAccount(refundAccount);
+    }
+
     setIsSubmitting(true);
     setErrorMsg(null);
     try {
-      if (onConfirm) await onConfirm(finalReason);
-      else if (onSuccess) await onSuccess(finalReason, preview?.refundAmount);
+      if (onConfirm) await onConfirm(finalReason, destination);
+      else if (onSuccess) await onSuccess(finalReason, preview?.refundAmount, destination);
     } catch (err: any) {
-      setErrorMsg(err?.response?.data?.message || err?.message || 'Failed to cancel booking. Please try again.');
+      const rawMsg = err?.response?.data?.message || err?.message;
+      setErrorMsg(rawMsg ? t(rawMsg) : 'Failed to cancel booking. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -161,7 +188,7 @@ export const CancelBookingModal: React.FC<CancelBookingModalProps> = ({
             </div>
             <div>
               <h2 className="text-xl text-on-surface font-bold tracking-tight">{t('Hủy đặt tủ')}</h2>
-              <p className="text-sm text-secondary mt-0.5">{t('Nhả ngăn tủ đã giữ và gửi yêu cầu hoàn tiền tự động')}</p>
+              <p className="text-sm text-secondary mt-0.5">{t('Nhả ngăn tủ đã giữ và gửi yêu cầu hoàn tiền')}</p>
             </div>
           </div>
           <button
@@ -263,11 +290,30 @@ export const CancelBookingModal: React.FC<CancelBookingModalProps> = ({
                 <Building className="w-4 h-4" />
               </div>
               <div className="text-xs text-on-surface leading-snug">
-                <span className="font-semibold text-on-surface block mb-0.5">{t('Quản trị viên duyệt & hoàn tiền qua PayOS')}</span>
+                <span className="font-semibold text-on-surface block mb-0.5">{t('Hoàn tiền bằng chuyển khoản ngân hàng')}</span>
                 <p className="text-secondary">
-                  {t('Yêu cầu hoàn tiền')} <span className="font-semibold text-on-surface">{formatCurrency(calculatedRefund)} VND</span> {t('sẽ được gửi tự động đến bộ phận vận hành để xác minh, rồi hoàn về tài khoản bạn đã dùng để thanh toán.')}
+                  {t('Yêu cầu hoàn tiền')} <span className="font-semibold text-on-surface">{formatCurrency(calculatedRefund)} VND</span> {t('sẽ được bộ phận vận hành duyệt, sau đó chuyển khoản về tài khoản bạn khai báo dưới đây. Bạn sẽ nhận thông báo kèm mã giao dịch khi tiền đã được chuyển.')}
                 </p>
               </div>
+            </div>
+          )}
+
+          {/* 4b. Refund bank account */}
+          {actualPaid > 0 && calculatedRefund > 0 && !isLimitExceeded && !isLoadingPreview && (
+            <div className="p-4 rounded-xl bg-white border border-outline-variant/30 space-y-3">
+              {!provideAccountLater && (
+                <RefundAccountForm value={refundAccount} onChange={setRefundAccount} disabled={isSubmitting} idPrefix="cancel-refund" />
+              )}
+              <label className="flex items-center gap-2 text-xs text-secondary cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={provideAccountLater}
+                  disabled={isSubmitting}
+                  onChange={(e) => setProvideAccountLater(e.target.checked)}
+                  className="w-4 h-4 accent-primary"
+                />
+                <span>{t('Tôi sẽ khai báo tài khoản sau (trong trang chi tiết đơn)')}</span>
+              </label>
             </div>
           )}
 

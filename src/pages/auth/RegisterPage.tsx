@@ -1,11 +1,14 @@
 import { openLegal } from '../../utils/contact';
 import { useNetworkStats } from '../../utils/useNetworkStats';
-import { Lock, Eye, EyeOff, ChevronLeft, ArrowRight, AlertCircle, Check, X, Package, Zap } from 'lucide-react';
+import { Lock, Eye, EyeOff, ChevronLeft, ArrowRight, AlertCircle, Check, X, Package, Zap, Sparkles, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { useGoogleLogin } from '@react-oauth/google';
 import { describeGoogleNonOAuthError, describeGoogleOAuthError } from '../../utils/googleAuthError';
+import { validateFullName } from '../../utils/nameValidation';
+import { generateStrongPassword } from '../../utils/passwordGenerator';
 import { useT } from '../../i18n';
 import LanguageSwitcher from '../../components/ui/LanguageSwitcher';
+import ThemeSwitcher from '../../components/ui/ThemeSwitcher';
 
 type ViewMode = 'login' | 'register' | 'verify-otp' | 'forgot-password';
 
@@ -26,12 +29,34 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [fullName, setFullName] = useState('');
     const [email, setEmail] = useState('');
+    const [countryCode, setCountryCode] = useState('+84');
     const [phone, setPhone] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [agreeTerms, setAgreeTerms] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
+    const [copiedPassword, setCopiedPassword] = useState(false);
+
+    const handleSuggestPassword = () => {
+        const suggested = generateStrongPassword(16);
+        setPassword(suggested);
+        setConfirmPassword(suggested);
+        setShowPassword(true);
+        setShowConfirmPassword(true);
+        setCopiedPassword(false);
+    };
+
+    const handleCopyPassword = async () => {
+        if (!password) return;
+        try {
+            await navigator.clipboard.writeText(password);
+            setCopiedPassword(true);
+            setTimeout(() => setCopiedPassword(false), 2000);
+        } catch {
+            // Clipboard API may be unavailable in non-HTTPS contexts
+        }
+    };
 
     const handleGoogleLogin = useGoogleLogin({
         flow: 'implicit',
@@ -46,17 +71,17 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
                     localStorage.setItem('smartlocker_user', JSON.stringify(result.data));
                     onLoginSuccess?.();
                 } else {
-                    setError(result.message || t('Đăng ký Google thất bại'));
+                    setError(result.message ? t(result.message) : t('Đăng ký Google thất bại'));
                 }
             } catch (err: unknown) {
                 const { getApiErrorMessage } = await import('../../api/client');
-                setError(getApiErrorMessage(err, t('Không thể đăng nhập bằng Google')));
+                setError(t(getApiErrorMessage(err, 'Không thể đăng nhập bằng Google')));
             } finally {
                 setIsLoading(false);
             }
         },
-        onError: (err) => setError(describeGoogleOAuthError(err)),
-        onNonOAuthError: (err) => setError(describeGoogleNonOAuthError(err)),
+        onError: (err) => setError(t(describeGoogleOAuthError(err))),
+        onNonOAuthError: (err) => setError(t(describeGoogleNonOAuthError(err))),
     });
 
     // Real-time password strength check
@@ -74,9 +99,23 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
         e.preventDefault();
         setError('');
 
-        if (!fullName.trim()) { setError(t('Vui lòng nhập họ và tên')); return; }
+        const nameCheck = validateFullName(fullName);
+        if (!nameCheck.isValid) { setError(t(nameCheck.errorKey!)); return; }
         if (!email.includes('@')) { setError(t('Email không hợp lệ')); return; }
-        if (!/^0\d{9,10}$/.test(phone)) { setError(t('Số điện thoại phải 10-11 số bắt đầu bằng 0')); return; }
+        let normalizedPhone = phone.trim();
+        if (countryCode === '+84') {
+            if (!/^0?\d{9,10}$/.test(normalizedPhone)) {
+                setError(t('Số điện thoại phải 9-11 số hợp lệ'));
+                return;
+            }
+            if (!normalizedPhone.startsWith('0')) normalizedPhone = `0${normalizedPhone}`;
+        } else {
+            if (!/^\d{7,15}$/.test(normalizedPhone)) {
+                setError(t('Số điện thoại quốc tế phải từ 7 đến 15 chữ số'));
+                return;
+            }
+            normalizedPhone = `${countryCode}${normalizedPhone.replace(/^0+/, '')}`;
+        }
         if (password.length < 8) { setError(t('Mật khẩu phải có ít nhất 8 ký tự')); return; }
         if (password !== confirmPassword) { setError(t('Mật khẩu xác nhận không khớp')); return; }
         if (!agreeTerms) { setError(t('Bạn cần đồng ý với điều khoản dịch vụ')); return; }
@@ -85,17 +124,17 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
         try {
             const { default: authService } = await import('../../api/authService');
             const response = await authService.register({
-                fullName, email, phone, password, confirmPassword, agreeTerms
+                fullName: nameCheck.normalized, email, phone: normalizedPhone, password, confirmPassword, agreeTerms
             });
             if (response.success && response.data) {
                 onNavigate('verify-otp', { email });
             } else {
-                setError(response.message || t('Đăng ký thất bại. Vui lòng thử lại.'));
+                setError(response.message ? t(response.message) : t('Đăng ký thất bại. Vui lòng thử lại.'));
             }
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string; code?: string } } };
-            const msg = axiosErr.response?.data?.message || t('Không thể kết nối tới máy chủ');
-            setError(msg);
+            const msg = axiosErr.response?.data?.message;
+            setError(msg ? t(msg) : t('Không thể kết nối tới máy chủ'));
         } finally {
             setIsLoading(false);
         }
@@ -111,9 +150,7 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
                 <div className="relative z-10 flex flex-col justify-between p-10 xl:p-14 w-full">
                     {/* Logo */}
                     <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-2xl flex items-center justify-center" style={{background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.25)'}}>
-                            <Lock className="w-5 h-5 text-white" />
-                        </div>
+                        <img src="/logo-mark.svg?v=20261206" alt="SmartLocker" className="w-11 h-11 rounded-2xl object-cover shadow-lg ring-1 ring-white/25" />
                         <div>
                             <span className="text-lg font-extrabold text-white tracking-tight">SmartLocker</span>
                             <p className="text-xs text-white/60 uppercase tracking-widest">{t('Tủ hành lý thông minh')}</p>
@@ -175,25 +212,31 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
             {/* RIGHT SIDE - Register Form */}
             <main className="w-full lg:w-[56%] flex flex-col bg-white overflow-y-auto">
                 {/* Top Bar */}
-                <div className="flex items-center justify-between px-8 py-5 border-b border-gray-100 shrink-0">
+                <div className="flex items-center justify-between gap-3 px-6 sm:px-8 py-4 border-b border-gray-100 shrink-0">
                     <button
                         type="button"
                         onClick={() => onNavigate('login')}
-                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-blue-600 transition-colors group"
+                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-blue-600 transition-colors group shrink-0"
                     >
                         <ChevronLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
                         {t('Đăng nhập')}
                     </button>
-                    <LanguageSwitcher />
-                    <div className="text-sm text-gray-500">
-                        {t('Đã có tài khoản?')}{' '}
-                        <button
-                            type="button"
-                            onClick={() => onNavigate('login')}
-                            className="font-bold text-blue-600 hover:text-blue-700 transition-colors"
-                        >
-                            {t('Đăng nhập ngay')}
-                        </button>
+                    <div className="flex items-center gap-2.5 flex-wrap justify-end">
+                        <div className="flex items-center gap-0.5">
+                            <LanguageSwitcher />
+                            <ThemeSwitcher />
+                        </div>
+                        <span className="hidden sm:block h-4 w-px bg-gray-200" aria-hidden="true" />
+                        <div className="text-sm text-gray-500">
+                            {t('Đã có tài khoản?')}{' '}
+                            <button
+                                type="button"
+                                onClick={() => onNavigate('login')}
+                                className="font-bold text-blue-600 hover:text-blue-700 transition-colors"
+                            >
+                                {t('Đăng nhập ngay')}
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -285,19 +328,35 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
                                     <label htmlFor="phone" className="block text-sm font-semibold text-gray-700 mb-1.5">
                                         {t('Số điện thoại')} <span className="text-red-500">*</span>
                                     </label>
-                                    <div className="relative">
-                                        <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-500 text-xs font-bold pointer-events-none select-none">
-                                            +84
-                                        </span>
+                                    <div className="flex items-center h-11 rounded-xl border-2 border-gray-100 bg-gray-50 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-blue-50 transition-all overflow-hidden">
+                                        <select
+                                            aria-label={t('Mã quốc gia')}
+                                            value={countryCode}
+                                            onChange={(e) => setCountryCode(e.target.value)}
+                                            disabled={isLoading}
+                                            className="h-full pl-2.5 pr-1 bg-transparent text-gray-700 text-xs font-bold outline-none cursor-pointer border-r border-gray-200 shrink-0"
+                                        >
+                                            <option value="+84">🇻🇳 +84</option>
+                                            <option value="+1">🇺🇸 +1</option>
+                                            <option value="+44">🇬🇧 +44</option>
+                                            <option value="+81">🇯🇵 +81</option>
+                                            <option value="+82">🇰🇷 +82</option>
+                                            <option value="+65">🇸🇬 +65</option>
+                                            <option value="+66">🇹🇭 +66</option>
+                                            <option value="+61">🇦🇺 +61</option>
+                                            <option value="+86">🇨🇳 +86</option>
+                                            <option value="+33">🇫🇷 +33</option>
+                                            <option value="+49">🇩🇪 +49</option>
+                                        </select>
                                         <input
                                             id="phone"
                                             type="tel"
                                             value={phone}
-                                            onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))}
-                                            placeholder="901 234 567"
+                                            onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 15))}
+                                            placeholder={countryCode === '+84' ? '901 234 567' : '123 456 789'}
                                             autoComplete="tel"
                                             disabled={isLoading}
-                                            className="w-full h-11 pl-11 pr-4 rounded-xl border-2 border-gray-100 bg-gray-50 text-gray-900 text-sm placeholder:text-gray-500 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50 outline-none transition-all disabled:opacity-50"
+                                            className="w-full h-full px-3 bg-transparent text-gray-900 text-sm placeholder:text-gray-500 outline-none disabled:opacity-50"
                                         />
                                     </div>
                                 </div>
@@ -332,7 +391,7 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
                                 </div>
                                 <div>
                                     <label htmlFor="confirmPassword" className="block text-sm font-semibold text-gray-700 mb-1.5">
-                                        {t('Xác nhận MK')} <span className="text-red-500">*</span>
+                                        {t('Xác nhận mật khẩu')} <span className="text-red-500">*</span>
                                     </label>
                                     <div className="relative">
                                         <input
@@ -370,6 +429,39 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
                                 </div>
                             </div>
 
+                            {/* Suggest strong password & copy */}
+                            <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={handleSuggestPassword}
+                                    disabled={isLoading}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                                >
+                                    <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+                                    {t('Gợi ý mật khẩu mạnh')}
+                                </button>
+                                {password && (
+                                    <button
+                                        type="button"
+                                        onClick={handleCopyPassword}
+                                        disabled={isLoading}
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                                    >
+                                        {copiedPassword ? (
+                                            <>
+                                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                                <span className="text-emerald-700">{t('Đã sao chép')}</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Copy className="w-3.5 h-3.5 text-gray-500" />
+                                                <span>{t('Sao chép mật khẩu')}</span>
+                                            </>
+                                        )}
+                                    </button>
+                                )}
+                            </div>
+
                             {/* Password strength meter */}
                             {password.length > 0 && (
                                 <div className="p-3.5 rounded-xl border border-gray-100 bg-gray-50">
@@ -377,10 +469,8 @@ export default function RegisterPage({ onNavigate, onLoginSuccess }: RegisterPag
                                         {[1, 2, 3, 4].map(level => (
                                             <div
                                                 key={level}
-                                                className="h-1.5 flex-1 rounded-full transition-all duration-300"
-                                                style={{
-                                                    background: level <= strengthScore ? strengthColors[strengthScore] : '#e5e7eb'
-                                                }}
+                                                className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${level <= strengthScore ? '' : 'bg-gray-200'}`}
+                                                style={level <= strengthScore ? { background: strengthColors[strengthScore] } : undefined}
                                             />
                                         ))}
                                     </div>

@@ -31,6 +31,14 @@ const LEGAL_CONTENT: Record<LegalKind, { title: string; sections: { heading: str
             { heading: 'Đồ không được nhận', body: 'Nếu quá hạn kéo dài và không liên hệ được, đồ được lập biên bản và bàn giao cho nhân viên theo quy trình đồ thất lạc.' },
         ],
     },
+    refund: {
+        title: 'Chính sách hoàn tiền',
+        sections: [
+            { heading: 'Mốc hoàn tiền theo thời gian hủy', body: 'Hủy trước giờ gửi dự kiến từ 2 giờ trở lên: hoàn 100% giá trị đơn. Hủy trong khoảng 30 phút đến dưới 2 giờ: hoàn 50% giá trị đơn. Hủy dưới 30 phút hoặc không đến nhận tủ trong 30 phút giữ chỗ: không hoàn tiền.' },
+            { heading: 'Giới hạn chống lạm dụng', body: 'Để đảm bảo công bằng cho khách khác, khách hàng đã hủy 2 đơn trong ngày sẽ không được hoàn tiền ở các lần hủy tiếp theo trong cùng ngày.' },
+            { heading: 'Quy trình đối soát & hoàn tiền', body: 'Yêu cầu hoàn tiền được bộ phận vận hành kiểm tra, đối soát giao dịch VietQR / PayOS và chuyển hoàn trực tiếp về đúng tài khoản ngân hàng đã thanh toán, không thu thêm phí ẩn.' },
+        ],
+    },
 };
 
 /** Hộp thoại chung dựa trên ModalOverlay (Esc, khóa cuộn, nhốt Tab, trả focus); bấm nền để đóng. */
@@ -83,10 +91,10 @@ function SupportBody() {
                 </a>
             )}
             <div className="flex items-start gap-3 rounded-xl border border-slate-200 p-3">
-                <Clock className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" /> <span>{CONTACT.hours}</span>
+                <Clock className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" /> <span>{t(CONTACT.hours)}</span>
             </div>
             <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900">
-                <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" /> <span>{CONTACT.emergencyNote}</span>
+                <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" /> <span>{t(CONTACT.emergencyNote)}</span>
             </div>
         </div>
     );
@@ -121,7 +129,6 @@ export default function GlobalDialogs() {
                                 <p className="leading-relaxed">{t(s.body)}</p>
                             </section>
                         ))}
-                        <p className="text-xs text-slate-500 pt-2 border-t border-slate-100">{t('Nội dung minh họa cho đồ án SmartLocker; cần được nhóm xác nhận trước khi dùng chính thức.')}</p>
                     </div>
                 </Modal>
             )}

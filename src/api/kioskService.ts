@@ -5,6 +5,7 @@ export interface KioskCheckInRequest {
   stationId: string;
   credentialType: 'QR' | 'ACCESS_CODE';
   payload: string;
+  prohibitedItemsAccepted?: boolean;
 }
 
 export interface KioskCheckInResponse {
@@ -104,7 +105,35 @@ export interface KioskStationStatus {
   lockers: KioskLockerItem[];
 }
 
+export interface KioskTempOpenResponse {
+  sessionToken: string;
+  bookingId: string;
+  bookingCode: string;
+  lockerId: string;
+  lockerCode: string;
+  lockerSize: string;
+  doorState: string;
+  openedAt: string;
+  endAt: string;
+  usedCount: number;
+  maxCount: number;
+  message: string;
+}
+
+export interface KioskTempOpenStatus {
+  doorState: string;
+  lastDoorEventAt?: string | null;
+  closedAgain: boolean;
+  bookingStatus: string;
+  endAt: string;
+}
+
 export const kioskApi = {
+  /** Mở tạm ô tủ giữa chừng: lấy / bỏ thêm đồ, đơn vẫn tiếp tục. */
+  tempOpen: async (data: { stationId: string; credentialType: 'QR' | 'ACCESS_CODE'; payload: string }) =>
+    (await apiClient.post<{ success: boolean; data: KioskTempOpenResponse; message?: string }>('/api/kiosk/temp-open', data)).data,
+  tempOpenStatus: async (data: { stationId: string; bookingId: string; sessionToken: string }) =>
+    (await apiClient.post<{ success: boolean; data: KioskTempOpenStatus; message?: string }>('/api/kiosk/temp-open/status', data)).data,
   payOverdue: async (data: KioskCheckOutRequest & { bookingId: string }) =>
     (await apiClient.post<{ success: boolean; data: CreateBookingResponse; message?: string }>('/api/kiosk/pay-overdue', data)).data,
   syncPayment: async (orderCode: number) =>

@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useNetworkStats } from '../../utils/useNetworkStats';
-import { Menu, X, Lock, ArrowRight, Zap } from 'lucide-react';
+import { Menu, X, ArrowRight, Zap } from 'lucide-react';
 import { openSupport } from '../../utils/contact';
 import { useT } from '../../i18n';
 import LanguageSwitcher from '../ui/LanguageSwitcher';
+import ThemeSwitcher from '../ui/ThemeSwitcher';
 
 type ViewMode = 'login' | 'register' | 'verify-otp' | 'forgot-password';
 
@@ -49,14 +50,14 @@ const Header = ({ onNavigate }: HeaderProps) => {
         <div className="w-full px-4 md:px-6 lg:px-8 max-w-[1440px] mx-auto flex items-center justify-between gap-4 h-[72px]">
           {/* Brand Logo */}
           <a href="#" className="flex items-center gap-2.5 group shrink-0">
-            <div className="relative w-10 h-10 rounded-xl bg-primary-container flex items-center justify-center text-white shadow-elevation-1 group-hover:scale-105 group-hover:shadow-elevation-2 transition-all duration-200">
-              <Lock className="w-5 h-5" />
-              <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white animate-pulse"></div>
+            <div className="relative w-10 h-10 rounded-xl shadow-elevation-1 group-hover:scale-105 group-hover:shadow-elevation-2 transition-all duration-200">
+              <img src="/logo-mark.svg?v=20261206" alt="SmartLocker" className="w-10 h-10 rounded-xl object-cover" />
+              <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white dark:border-slate-900 animate-pulse"></div>
             </div>
             <div className="flex flex-col">
               <span className="text-lg font-bold text-on-surface flex items-center gap-2 tracking-tight leading-tight whitespace-nowrap">
                 SmartLocker
-                <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-tertiary-fixed/30 text-emerald-700 border border-emerald-200 uppercase tracking-wider whitespace-nowrap">
+                <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 uppercase tracking-wider whitespace-nowrap">
                   24/7 Online
                 </span>
               </span>
@@ -79,9 +80,13 @@ const Header = ({ onNavigate }: HeaderProps) => {
           </nav>
 
           {/* Right Action Cluster */}
-          <div className="flex items-center gap-2 md:gap-2.5 shrink-0">
-            {/* Secondary Sign In */}
-            <LanguageSwitcher className="hidden md:inline-flex shrink-0" />
+          <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
+            {/* Language & Theme Switchers */}
+            <div className="hidden md:flex items-center gap-0.5">
+              <LanguageSwitcher className="inline-flex shrink-0" />
+              <ThemeSwitcher className="inline-flex shrink-0" />
+            </div>
+            <div className="hidden md:block h-5 w-px bg-outline-soft/70 mx-1" aria-hidden="true" />
             <a 
               href="#login"
               className="hidden md:inline-flex items-center text-secondary hover:text-on-surface px-3 py-2 text-sm font-semibold transition-colors rounded-lg hover:bg-surface-container-low whitespace-nowrap shrink-0"
@@ -145,6 +150,7 @@ const Header = ({ onNavigate }: HeaderProps) => {
             
             {/* Action Buttons */}
             <div className="pt-3 border-t border-outline-variant/30 flex items-center gap-2">
+              <ThemeSwitcher />
               <LanguageSwitcher />
               <a 
                 href="#login"

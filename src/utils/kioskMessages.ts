@@ -30,6 +30,174 @@ const messages = {
     "보관함 예약",
     "预订储物柜"
   ],
+  "walkInDesc": [
+    "Chưa có đơn đặt trước? Thuê tủ & thanh toán QR ngay tại đây",
+    "No booking yet? Rent a locker & pay via QR right here",
+    "予約なしですか？ここで直接予約・QR決済できます",
+    "사전 예약이 없으신가요? 여기서 바로 대여 및 QR 결제",
+    "还没有预订？可在此直接租用并扫码支付"
+  ],
+  "checkingPayment": [
+    "Đang tự động kiểm tra thanh toán PayOS...",
+    "Auto-checking PayOS payment status...",
+    "PayOS決済を自動確認中...",
+    "PayOS 결제 상태 자동 확인 중...",
+    "正在自动确认 PayOS 支付状态..."
+  ],
+  "backToLanguage": [
+    "Đổi ngôn ngữ",
+    "Language",
+    "言語変更",
+    "언어 변경",
+    "切换语言"
+  ],
+  "autoResetIn": [
+    "Tự về màn hình chính sau {s}s",
+    "Returning home in {s}s",
+    "{s}秒後にホームへ戻ります",
+    "{s}초 후 초기화면으로 이동",
+    "{s}秒后返回首页"
+  ],
+  "prohibitedNoticeTitle": [
+    "Lưu ý an toàn & Hàng cấm gửi tủ",
+    "Safety Notice & Prohibited Items",
+    "安全上の注意・預け入れ禁止品",
+    "안전 안내 및 보관 금지 물품",
+    "安全须知与违禁物品提醒"
+  ],
+  "prohibitedConsentLabel": [
+    "Tôi cam kết hành lý không chứa vũ khí, chất cháy nổ, ma túy, hàng cấm theo quy định pháp luật Việt Nam",
+    "I confirm my luggage contains no weapons, explosives, narcotics, or prohibited items under Vietnamese law",
+    "荷物に武器・爆発物・麻薬・ベトナム法で禁止されている物品が含まれていないことを誓約します",
+    "수하물에 무기, 폭발물, 마약 및 베트남 법률상 금지 물품이 포함되어 있지 않음을 확약합니다",
+    "本人承诺行李中不含武器、易燃易爆品、毒品及越南法律禁止的违禁物品"
+  ],
+  "prohibitedViewList": [
+    "Xem danh mục",
+    "View list",
+    "一覧を見る",
+    "목록 보기",
+    "查看清单"
+  ],
+  "prohibitedConsentRequired": [
+    "Vui lòng tick vào ô cam kết không chứa hàng cấm trước khi mở tủ gửi đồ.",
+    "Please check the prohibited items commitment box before opening the locker.",
+    "ロッカーを開ける前に禁止品に関する誓約にチェックを入れてください。",
+    "보관함을 열기 전에 금지 물품 미포함 확약 체크박스를 선택해 주세요.",
+    "开柜寄存前，请先勾选不含违禁物品承诺框。"
+  ],
+  "prohibitedFire": [
+    "Chất cháy nổ / Gas / Pin lớn",
+    "Flammables / Gas / Large batteries",
+    "可燃物・ガス・大容量電池",
+    "인화성 물질 / 가스 / 대용량 배터리",
+    "易燃易爆物 / 燃气 / 大容量电池"
+  ],
+  "prohibitedWeapon": [
+    "Vũ khí, dao kéo, vật sắc nhọn",
+    "Weapons, knives, sharp objects",
+    "武器・刃物・鋭利物",
+    "무기, 칼, 날카로운 물건",
+    "武器、刀具及尖锐物品"
+  ],
+  "prohibitedIllegal": [
+    "Ma túy & Hàng cấm (Luật VN)",
+    "Narcotics & Illegal goods (VN Law)",
+    "麻薬・違法物品（ベトナム法）",
+    "마약 및 불법 물품 (베트남 법)",
+    "毒品及违法物品（越南法律）"
+  ],
+  "prohibitedPerishable": [
+    "Đồ tươi sống, rò rỉ, mùi nặng",
+    "Perishables, leaks, strong odors",
+    "生鮮食品・液体漏れ・強い臭気",
+    "신선식품, 누수, 악취 물품",
+    "生鲜食品、易漏液体及重气味物品"
+  ],
+  "prohibitedModalDesc": [
+    "Theo quy định an toàn trạm SmartLocker và pháp luật Việt Nam, Ban quản lý có quyền phối hợp cơ quan chức năng kiểm tra hoặc niêm phong ngăn tủ nếu phát hiện dấu hiệu bất thường, mùi lạ, rò rỉ hoặc quá hạn quy định.",
+    "Under SmartLocker safety rules and Vietnamese law, management reserves the right to inspect or seal compartments with authorities if abnormal signs, odors, leaks, or severe overdue occur.",
+    "SmartLockerの安全規定およびベトナム法に基づき、異常・異臭・液漏れ・長期超過が検知された場合、管理者は関係機関と連携して確認・封印する権利を有します。",
+    "SmartLocker 안전 규정 및 베트남 법률에 따라 이상 징후, 악취, 누수 또는 장기 연체 시 관리자는 관계 기관과 협력하여 보관함을 점검하거나 봉인할 수 있습니다.",
+    "根据 SmartLocker 安全规定及越南法律，如发现异常迹象、异味、泄漏或严重逾期，管理方有权配合主管部门检查或封存柜位。"
+  ],
+  "safetyConsentSubtitle": [
+    "Vui lòng đọc kỹ quy định an toàn và xác nhận trước khi mở tủ gửi hành lý",
+    "Please review the safety rules and confirm before opening a locker",
+    "ロッカーを開ける前に安全規定をご確認の上、同意してください",
+    "보관함을 열기 전에 안전 규정을 확인하고 동의해 주세요",
+    "开柜寄存前请仔细阅读安全须知并勾选确认"
+  ],
+  "consentPrefix": [
+    "Tôi cam kết hành lý không chứa hàng cấm/nguy hiểm theo quy định pháp luật Việt Nam và đồng ý với ",
+    "I confirm my luggage contains no prohibited/dangerous items under Vietnamese law and agree to SmartLocker's ",
+    "荷物にベトナム法で禁止された危険物等が含まれないことを誓約し、SmartLockerの",
+    "수하물에 베트남 법률상 금지·위험 물품이 포함되지 않음을 확약하며 SmartLocker의 ",
+    "本人承诺行李中不含越南法律规定的违禁/危险物品，并同意 SmartLocker 的"
+  ],
+  "termsLink": [
+    "Điều khoản dịch vụ",
+    "Terms of Service",
+    "利用規約",
+    "서비스 이용약관",
+    "服务条款"
+  ],
+  "consentAnd": [
+    " và ",
+    " and ",
+    "および",
+    " 및 ",
+    "及"
+  ],
+  "privacyLink": [
+    "Chính sách bảo mật",
+    "Privacy Policy",
+    "プライバシーポリシー",
+    "개인정보 처리방침",
+    "隐私政策"
+  ],
+  "consentSuffix": [
+    " của SmartLocker.",
+    ".",
+    "に同意します。",
+    "에 동의합니다.",
+    "。"
+  ],
+  "back": [
+    "Quay lại",
+    "Back",
+    "戻る",
+    "뒤로",
+    "返回"
+  ],
+  "continue": [
+    "Tiếp tục",
+    "Continue",
+    "次へ進む",
+    "계속하기",
+    "继续"
+  ],
+  "closeModal": [
+    "Đóng",
+    "Close",
+    "閉じる",
+    "닫기",
+    "关闭"
+  ],
+  "termsContent": [
+    "1. Khách hàng chịu hoàn toàn trách nhiệm pháp lý đối với toàn bộ vật phẩm gửi trong tủ SmartLocker.\n2. Tuyệt đối không gửi vũ khí, chất cháy nổ, ma túy, hàng cấm theo pháp luật Việt Nam, thực phẩm tươi sống hoặc vật phẩm dễ rò rỉ/mùi nặng.\n3. Ban quản lý có quyền kiểm tra, mở khẩn cấp hoặc phối hợp cơ quan chức năng xử lý nếu phát hiện dấu hiệu mất an toàn hoặc quá hạn lưu trữ theo quy định (72 giờ).\n4. Thanh toán đầy đủ phí thuê và phụ phí quá hạn (nếu có) trước khi nhận lại hành lý.",
+    "1. Users bear full legal responsibility for all items stored inside SmartLocker compartments.\n2. Weapons, explosives, narcotics, illegal goods under Vietnamese law, perishables, and leaking/odorous items are strictly prohibited.\n3. Management reserves the right to inspect, perform emergency unlock, or coordinate with authorities in case of safety anomalies or severe overdue (72 hours).\n4. All rental and applicable overdue fees must be settled prior to retrieval.",
+    "1. 利用者はロッカー内のすべての預け入れ品について法的責任を負います。\n2. 武器、爆発物、麻薬、ベトナム法上の違法物品、生鮮品、液漏れ・悪臭の恐れがある物品の保管は厳禁です。\n3. 安全上の異常や規定超過（72時間）が確認された場合、管理者は緊急解錠・確認・関係機関との連携を行う権利を有します。\n4. 取り出し前に利用料金および超過料金（該当する場合）の精算が必要です。",
+    "1. 이용자는 보관함에 보관된 모든 물품에 대해 전적인 법적 책임을 집니다.\n2. 무기, 폭발물, 마약, 베트남 법률상 금지 물품, 신선식품 및 누수·악취 우려 물품 보관은 엄격히 금지됩니다.\n3. 안전 이상 징후 또는 규정 초과(72시간) 발생 시 관리자는 긴급 개방 및 관계 기관 협조 조치를 취할 수 있습니다.\n4. 물품 회수 전 대여 요금 및 연체료(해당 시)를 정산해야 합니다.",
+    "1. 用户须对存入 SmartLocker 柜内的所有物品承担全部法律责任。\n2. 严禁存放武器、易燃易爆品、毒品、越南法律禁止物品以及生鲜、易漏液或有强烈异味的物品。\n3. 如发现安全异常或逾期超过规定时间（72小时），管理方有权开柜检查并配合有关部门处理。\n4. 取件前须结清全部租用费用及逾期费用（如有）。"
+  ],
+  "privacyContent": [
+    "1. SmartLocker thu thập dữ liệu phiên giao dịch (mã đặt tủ, thời gian đóng/mở cửa, nhật ký xác thực cam kết an toàn) nhằm bảo vệ tài sản và đảm bảo vận hành trạm.\n2. Camera an ninh khu vực Kiosk chỉ phục vụ mục đích an ninh, xử lý sự cố và xác minh bàn giao đồ.\n3. Dữ liệu cá nhân (số điện thoại, email) được mã hóa, bảo mật và không chia sẻ cho bên thứ ba ngoại trừ trường hợp có yêu cầu hợp pháp từ cơ quan chức năng.",
+    "1. SmartLocker records session data (booking code, door open/close timestamps, safety consent audit logs) to protect belongings and ensure station security.\n2. Kiosk area security cameras are used solely for safety, incident resolution, and handover verification.\n3. Personal data (phone, email) is encrypted and never shared with third parties except when legally required by authorities.",
+    "1. SmartLockerは資産保護および安全運用のため、取引セッション情報（予約番号、開閉履歴、安全誓約ログ）を記録します。\n2. キオスク周辺の防犯カメラは安全確保・障害対応・引き渡し確認のみに使用されます。\n3. 個人情報（電話番号・メール等）は暗号化して保護され、法令に基づく要請がある場合を除き第三者に提供されません。",
+    "1. SmartLocker는 자산 보호와 안전한 운영을 위해 거래 기록(예약 번호, 문 개폐 시각, 안전 확약 로그)을 저장합니다.\n2. 키오스크 주변 보안 카메라는 안전 유지, 장애 처리 및 물품 인계 확인 목적으로만 사용됩니다.\n3. 개인정보(전화번호, 이메일)는 암호화되어 보호되며, 법적 요구가 있는 경우를 제외하고 제3자에게 제공되지 않습니다.",
+    "1. SmartLocker 记录交易会话信息（订单号、开关门时间、安全承诺审计日志）以保障财物及站点安全。\n2. 自助终端区域监控仅用于安全防护、故障处理及取件核验。\n3. 个人资料（手机号、邮箱）经加密保护，除依法配合主管部门外绝不向第三方共享。"
+  ],
   "chooseAction": [
     "Chọn thao tác để bắt đầu",
     "Select an action to begin",
@@ -240,6 +408,27 @@ const messages = {
     "연락처",
     "联系电话"
   ],
+  "email": [
+    "Email nhận mã PIN & thông báo tủ",
+    "Email for PIN & locker alerts",
+    "PIN・通知受信用メール",
+    "PIN 및 알림 수신 이메일",
+    "接收PIN与柜门通知的邮箱"
+  ],
+  "emailHint": [
+    "Mã PIN 8 số mở tủ và trạng thái gửi/trả tủ sẽ được gửi về Gmail này.",
+    "Your 8-digit pickup PIN and locker status updates will be sent to this email.",
+    "8桁のPINとロッカー状態通知がこのメールに送信されます。",
+    "8자리 PIN과 보관함 상태 알림이 이 이메일로 발송됩니다.",
+    "8位取件PIN和柜门状态通知将发送至此邮箱。"
+  ],
+  "invalidEmail": [
+    "Vui lòng nhập địa chỉ email hợp lệ (VD: tenban@gmail.com).",
+    "Please enter a valid email address (e.g. name@gmail.com).",
+    "有効なメールアドレスを入力してください。",
+    "유효한 이메일 주소를 입력해 주세요.",
+    "请输入有效的电子邮箱地址。"
+  ],
   "create": [
     "Tạo đơn và xem tiền thuê",
     "Create booking and see price",
@@ -255,11 +444,11 @@ const messages = {
     "付款已确认"
   ],
   "savePin": [
-    "Lưu mã PIN để lấy đồ. Mã không được gửi qua SMS.",
-    "Save your PIN for pickup. It is not sent by SMS.",
-    "受取用PINを保存してください。SMS送信はありません。",
-    "찾을 때 쓸 PIN을 저장하세요. SMS로 전송되지 않습니다.",
-    "请保存取件PIN，不会通过短信发送。"
+    "Lưu mã PIN để lấy đồ (hệ thống cũng đã gửi mã về email của bạn).",
+    "Save your PIN for pickup (also sent to your email).",
+    "受取用PINを保存してください（メールにも送信済み）。",
+    "찾을 때 쓸 PIN을 저장하세요 (이메일로도 발송되었습니다).",
+    "请保存取件PIN（已同步发送至您的邮箱）。"
   ],
   "ready": [
     "Đã lưu mã · Mở tủ gửi đồ",
@@ -374,6 +563,24 @@ const messages = {
   latchSafe: ['Chốt điện an toàn', 'Safe electric latch', '安全な電気ロック', '안전 전기 걸쇠', '安全电控锁'],
   scratchCushion: ['Đệm chống trầy xước', 'Scratch-proof cushion', '傷防止クッション', '스크래치 방지 쿠션', '防刮垫'],
   shockAssist: ['Trợ lực giảm chấn', 'Shock-absorbing assist', '衝撃吸収アシスト', '충격 흡수 보조', '缓冲助力'],
+  stationAddressLabel: ['Địa chỉ trạm', 'Station address', 'ステーション住所', '보관소 주소', '站点地址'],
+  stationHotline: ['Hotline nhân viên trạm', 'Station staff hotline', '店舗スタッフ直通電話', '보관소 직원 연락처', '站点工作人员热线'],
+  supportCenter: ['Tổng đài hỗ trợ hệ thống', 'System support center', 'システムサポート窓口', '시스템 고객센터', '系统客服热线'],
+  supportHoursLabel: ['Giờ trực hỗ trợ', 'Support hours', 'サポート時間', '지원 시간', '服务时间'],
+  supportHoursValue: ['24/7 (kể cả ngày lễ)', '24/7 (including holidays)', '24時間年中無休', '연중무휴 24시간', '24小时全天候（含节假日）'],
+  supportEmailLabel: ['Email hỗ trợ', 'Support email', 'サポートメール', '지원 이메일', '客服邮箱'],
+  activeBookingLabel: ['Mã đơn đang thao tác', 'Active booking code', '操作中の予約番号', '진행 중인 예약 번호', '当前订单编号'],
+  activeLockerLabel: ['Ngăn tủ đang thao tác', 'Active compartment', '操作中のロッカー', '진행 중인 보관함', '当前柜号'],
+  supportCasesTitle: ['Khi gọi nhân viên, vui lòng cung cấp:', 'When contacting staff, please provide:', 'スタッフへ連絡する際にお伝えください：', '직원 문의 시 다음 정보를 알려주세요:', '联系工作人员时请提供：'],
+  supportCase1: ['Tên trạm và mã đơn (dạng BK…) hoặc số điện thoại đặt tủ.', 'Station name, booking code (BK…), or phone number used.', 'ステーション名、予約番号（BK…）、または登録電話番号。', '보관소 이름、예약 번호(BK…) 또는 등록된 전화번호.', '站点名称、订单编号（BK…）或下单手机号。'],
+  supportCase2: ['Trường hợp cửa không mở / kẹt chốt: nhân viên có thể mở khóa khẩn cấp từ xa.', 'Door jammed / won’t open: staff can trigger remote emergency unlock.', '扉が開かない場合：スタッフが遠隔で緊急解錠できます。', '문이 열리지 않는 경우: 직원이 원격으로 긴급 잠금 해제를 진행합니다.', '若柜门卡住无法打开：工作人员可远程紧急开锁。'],
+  supportCase3: ['Trường hợp quên mã PIN / mất vé: giữ màn hình và gọi hotline để xác minh.', 'Forgot PIN / lost ticket: stay at the kiosk and call the hotline.', 'PIN忘れ・チケット紛失時：キオスク前で窓口へお電話ください。', 'PIN 분실 시: 키오스크 앞에서 고객센터로 연락해 주세요.', '忘记PIN或遗失票据：请在自助机前拨打热线核实。'],
+  doorOpenBlocked: ['Cửa ngăn cỡ {size} đang mở — vui lòng đóng chặt cửa tủ để đặt.', 'Compartment size {size} door is open — please close it firmly to book.', 'サイズ{size}の扉が開いています。しっかり閉めてからご予約ください。', '{size} 크기 보관함 문이 열려 있습니다. 문을 닫고 예약해 주세요.', '{size}号柜门处于打开状态，请关紧柜门后再预订。'],
+  deviceOfflineBlocked: ['Thiết bị điều khiển ngăn cỡ {size} đang ngoại tuyến.', 'Controller for size {size} is currently offline.', 'サイズ{size}の制御装置がオフラインです。', '{size} 크기 제어 장치가 오프라인 상태입니다.', '{size}号柜控制设备当前离线。'],
+  sizeBookedOut: ['Ngăn cỡ {size} đã kín chỗ trong khung giờ này (có thể đang được giữ chỗ hoặc đặt trước).', 'Size {size} is currently full or reserved for this time window.', 'サイズ{size}はこの時間帯の空きがありません（予約済みまたは確保中）。', '{size} 크기는 현재 시간대에 모두 예약되었거나 사용 중입니다.', '{size}号柜当前时段已被预订或占用。'],
+  paymentCountdown: ['Giữ chỗ thanh toán còn: {time}', 'Payment hold expires in: {time}', 'お支払い保持期限：{time}', '결제 유지 남은 시간: {time}', '付款保留剩余时间：{time}'],
+  checkPaymentNow: ['Tôi đã thanh toán · Kiểm tra ngay', 'I have paid · Check now', '支払い済み・今すぐ確認', '결제 완료 · 지금 확인', '我已付款 · 立即查询'],
+  walkInPinReminder: ['Hãy chụp ảnh hoặc ghi lại mã PIN trước khi bấm mở tủ.', 'Take a photo or save your PIN before opening the locker.', 'ロッカーを開ける前にPINの写真を撮影または控えてください。', '보관함을 열기 전에 PIN을 사진으로 찍거나 메모해 주세요.', '打开柜门前请先拍照或记下您的取件PIN。'],
 } as const;
 
 export const kioskLocales: Record<KioskLanguage, string> = { VI: 'vi-VN', EN: 'en-US', JA: 'ja-JP', KO: 'ko-KR', ZH: 'zh-CN' };

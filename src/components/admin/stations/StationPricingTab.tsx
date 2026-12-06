@@ -18,6 +18,7 @@ import {
 import adminStationService, {
     type StationAdminDetailDto,
 } from '../../../api/adminStationService';
+import { useLanguage, useT } from '../../../i18n';
 
 interface StationPricingTabProps {
     station: StationAdminDetailDto;
@@ -35,6 +36,9 @@ function toPercentageString(rateValue: number | undefined, fallbackPct: number):
 }
 
 export default function StationPricingTab({ station, onPricingUpdated, onShowToast }: StationPricingTabProps) {
+    const t = useT();
+    const { lang } = useLanguage();
+    const locale = lang === 'EN' ? 'en-US' : 'vi-VN';
     const policyS = station.pricingPolicies?.find((p) => (p.size || '').toUpperCase() === 'S');
     const policyM = station.pricingPolicies?.find((p) => (p.size || '').toUpperCase() === 'M');
     const policyL = station.pricingPolicies?.find((p) => (p.size || '').toUpperCase() === 'L');
@@ -114,57 +118,57 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
 
         const numS = Number(priceS);
         if (Number.isNaN(numS) || numS < 0) {
-            errs.priceS = 'Giá cỡ S phải là số không âm';
+            errs.priceS = t('Giá cỡ S phải là số không âm');
         }
 
         const numM = Number(priceM);
         if (Number.isNaN(numM) || numM < 0) {
-            errs.priceM = 'Giá cỡ M phải là số không âm';
+            errs.priceM = t('Giá cỡ M phải là số không âm');
         }
 
         const numL = Number(priceL);
         if (Number.isNaN(numL) || numL < 0) {
-            errs.priceL = 'Giá cỡ L phải là số không âm';
+            errs.priceL = t('Giá cỡ L phải là số không âm');
         }
 
         const feeS = Number(overdueFeeS);
         if (Number.isNaN(feeS) || feeS < 0) {
-            errs.overdueFeeS = 'Phụ phí quá hạn phải là số >= 0';
+            errs.overdueFeeS = t('Phụ phí quá hạn phải là số >= 0');
         }
 
         const feeM = Number(overdueFeeM);
         if (Number.isNaN(feeM) || feeM < 0) {
-            errs.overdueFeeM = 'Phụ phí quá hạn phải là số >= 0';
+            errs.overdueFeeM = t('Phụ phí quá hạn phải là số >= 0');
         }
 
         const feeL = Number(overdueFeeL);
         if (Number.isNaN(feeL) || feeL < 0) {
-            errs.overdueFeeL = 'Phụ phí quá hạn phải là số >= 0';
+            errs.overdueFeeL = t('Phụ phí quá hạn phải là số >= 0');
         }
 
         const grace = Number(graceMinutes);
         if (Number.isNaN(grace) || grace < 0) {
-            errs.graceMinutes = 'Thời gian ân hạn phải là số phút >= 0';
+            errs.graceMinutes = t('Thời gian ân hạn phải là số phút >= 0');
         }
 
         const cutoff = Number(refundCutoffHours);
         if (Number.isNaN(cutoff) || cutoff < 0) {
-            errs.refundCutoffHours = 'Mốc thời gian hủy đơn phải >= 0 phút';
+            errs.refundCutoffHours = t('Mốc thời gian hủy đơn phải >= 0 phút');
         }
 
         const earlyPct = Number(refundRateEarlyPct);
         if (Number.isNaN(earlyPct) || earlyPct < 0 || earlyPct > 100) {
-            errs.refundRateEarlyPct = 'Tỷ lệ hoàn tiền hủy sớm phải từ 0% đến 100%';
+            errs.refundRateEarlyPct = t('Tỷ lệ hoàn tiền hủy sớm phải từ 0% đến 100%');
         }
 
         const latePct = Number(refundRateLatePct);
         if (Number.isNaN(latePct) || latePct < 0 || latePct > 100) {
-            errs.refundRateLatePct = 'Tỷ lệ hoàn tiền hủy sát giờ phải từ 0% đến 100%';
+            errs.refundRateLatePct = t('Tỷ lệ hoàn tiền hủy sát giờ phải từ 0% đến 100%');
         }
 
         const noShow = Number(noShowWindowMinutes);
         if (Number.isNaN(noShow) || noShow < 5) {
-            errs.noShowWindowMinutes = 'Thời gian giữ chỗ No-Show phải >= 5 phút';
+            errs.noShowWindowMinutes = t('Thời gian giữ chỗ No-Show phải >= 5 phút');
         }
 
         setErrors(errs);
@@ -176,7 +180,7 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
         setFeedback(null);
 
         if (!validate()) {
-            const errMsg = 'Vui lòng kiểm tra lại các ô nhập liệu có viền đỏ phía trên trước khi lưu!';
+            const errMsg = t('Vui lòng kiểm tra lại các ô nhập liệu có viền đỏ phía trên trước khi lưu!');
             setFeedback({
                 type: 'error',
                 message: errMsg,
@@ -236,7 +240,9 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                 }),
             ]);
 
-            const succMsg = `Đã lưu thành công bảng giá (${pricingMode === 'hourly' ? 'Theo giờ' : 'Theo ngày'}), phí phạt quá hạn và chính sách hoàn tiền cho trạm!`;
+            const succMsg = t('Đã lưu thành công bảng giá ({mode}), phí phạt quá hạn và chính sách hoàn tiền cho trạm!', {
+                mode: pricingMode === 'hourly' ? t('Theo giờ') : t('Theo ngày'),
+            });
             setFeedback({
                 type: 'success',
                 message: succMsg,
@@ -245,7 +251,7 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
             onPricingUpdated();
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string } } };
-            const errMsg = axiosErr?.response?.data?.message || 'Có lỗi xảy ra khi lưu cấu hình giá & chính sách hoàn tiền. Vui lòng kiểm tra lại.';
+            const errMsg = axiosErr?.response?.data?.message || t('Có lỗi xảy ra khi lưu cấu hình giá & chính sách hoàn tiền. Vui lòng kiểm tra lại.');
             setFeedback({
                 type: 'error',
                 message: errMsg,
@@ -280,10 +286,10 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                 <div>
                     <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
                         <Tag className="w-4 h-4 text-blue-600" />
-                        <span>Chế độ định giá (Pricing Model)</span>
+                        <span>{t('Chế độ định giá (Pricing Model)')}</span>
                     </h4>
                     <p className="text-xs text-slate-500 mt-0.5">
-                        Lựa chọn áp dụng đơn vị tính block thời gian thuê tủ cho S, M, L
+                        {t('Lựa chọn áp dụng đơn vị tính block thời gian thuê tủ cho S, M, L')}
                     </p>
                 </div>
 
@@ -298,7 +304,7 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                         }`}
                     >
                         <Clock className="w-3.5 h-3.5" />
-                        <span>Theo Giờ (1h/block)</span>
+                        <span>{t('Theo Giờ (1h/block)')}</span>
                     </button>
                     <button
                         type="button"
@@ -310,7 +316,7 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                         }`}
                     >
                         <Tag className="w-3.5 h-3.5" />
-                        <span>Theo Ngày (24h/block)</span>
+                        <span>{t('Theo Ngày (24h/block)')}</span>
                     </button>
                 </div>
             </div>
@@ -320,12 +326,12 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                 <table className="w-full text-left border-collapse">
                     <thead>
                         <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
-                            <th className="py-3 px-4">Kích thước (Size)</th>
+                            <th className="py-3 px-4">{t('Kích thước (Size)')}</th>
                             <th className="py-3 px-4">
-                                {pricingMode === 'hourly' ? 'Giá theo giờ (VNĐ / block)' : 'Giá theo ngày (VNĐ / block)'}
+                                {pricingMode === 'hourly' ? t('Giá theo giờ (VNĐ / block)') : t('Giá theo ngày (VNĐ / block)')}
                             </th>
-                            <th className="py-3 px-4">Phí phạt quá hạn (VNĐ / giờ)</th>
-                            <th className="py-3 px-4">Xem trước hiển thị</th>
+                            <th className="py-3 px-4">{t('Phí phạt quá hạn (VNĐ / giờ)')}</th>
+                            <th className="py-3 px-4">{t('Xem trước hiển thị')}</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-xs">
@@ -337,8 +343,8 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                                         S
                                     </span>
                                     <div>
-                                        <p className="font-bold text-slate-800">Small (Tủ nhỏ)</p>
-                                        <p className="text-xs text-slate-500">Balo, túi xách cá nhân</p>
+                                        <p className="font-bold text-slate-800">{t('Small (Tủ nhỏ)')}</p>
+                                        <p className="text-xs text-slate-500">{t('Balo, túi xách cá nhân')}</p>
                                     </div>
                                 </div>
                             </td>
@@ -380,10 +386,10 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                             </td>
                             <td className="py-3.5 px-4 font-mono">
                                 <div className="font-bold text-blue-600">
-                                    {Number(priceS || 0).toLocaleString('vi-VN')} đ / {pricingMode === 'hourly' ? 'giờ' : 'ngày'}
+                                    {Number(priceS || 0).toLocaleString(locale)} đ / {pricingMode === 'hourly' ? t('giờ') : t('ngày')}
                                 </div>
                                 <div className="text-xs text-rose-600 font-semibold">
-                                    Quá hạn: +{Number(overdueFeeS || 0).toLocaleString('vi-VN')} đ/giờ
+                                    {t('Quá hạn: +{fee} đ/giờ', { fee: Number(overdueFeeS || 0).toLocaleString(locale) })}
                                 </div>
                             </td>
                         </tr>
@@ -396,8 +402,8 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                                         M
                                     </span>
                                     <div>
-                                        <p className="font-bold text-slate-800">Medium (Tủ vừa)</p>
-                                        <p className="text-xs text-slate-500">Vali cabin, túi hành lý 20-inch</p>
+                                        <p className="font-bold text-slate-800">{t('Medium (Tủ vừa)')}</p>
+                                        <p className="text-xs text-slate-500">{t('Vali cabin, túi hành lý 20-inch')}</p>
                                     </div>
                                 </div>
                             </td>
@@ -439,10 +445,10 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                             </td>
                             <td className="py-3.5 px-4 font-mono">
                                 <div className="font-bold text-indigo-600">
-                                    {Number(priceM || 0).toLocaleString('vi-VN')} đ / {pricingMode === 'hourly' ? 'giờ' : 'ngày'}
+                                    {Number(priceM || 0).toLocaleString(locale)} đ / {pricingMode === 'hourly' ? t('giờ') : t('ngày')}
                                 </div>
                                 <div className="text-xs text-rose-600 font-semibold">
-                                    Quá hạn: +{Number(overdueFeeM || 0).toLocaleString('vi-VN')} đ/giờ
+                                    {t('Quá hạn: +{fee} đ/giờ', { fee: Number(overdueFeeM || 0).toLocaleString(locale) })}
                                 </div>
                             </td>
                         </tr>
@@ -455,8 +461,8 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                                         L
                                     </span>
                                     <div>
-                                        <p className="font-bold text-slate-800">Large (Tủ lớn)</p>
-                                        <p className="text-xs text-slate-500">Vali cỡ lớn 28-inch, kiện hàng nặng</p>
+                                        <p className="font-bold text-slate-800">{t('Large (Tủ lớn)')}</p>
+                                        <p className="text-xs text-slate-500">{t('Vali cỡ lớn 28-inch, kiện hàng nặng')}</p>
                                     </div>
                                 </div>
                             </td>
@@ -498,10 +504,10 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                             </td>
                             <td className="py-3.5 px-4 font-mono">
                                 <div className="font-bold text-purple-600">
-                                    {Number(priceL || 0).toLocaleString('vi-VN')} đ / {pricingMode === 'hourly' ? 'giờ' : 'ngày'}
+                                    {Number(priceL || 0).toLocaleString(locale)} đ / {pricingMode === 'hourly' ? t('giờ') : t('ngày')}
                                 </div>
                                 <div className="text-xs text-rose-600 font-semibold">
-                                    Quá hạn: +{Number(overdueFeeL || 0).toLocaleString('vi-VN')} đ/giờ
+                                    {t('Quá hạn: +{fee} đ/giờ', { fee: Number(overdueFeeL || 0).toLocaleString(locale) })}
                                 </div>
                             </td>
                         </tr>
@@ -515,14 +521,14 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                     <div>
                         <h4 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
                             <RotateCcw className="w-4 h-4 text-blue-600" />
-                            <span>Chính Sách Phí Phạt Quá Hạn & Tỷ Lệ Hoàn Tiền Khi Hủy Đơn</span>
+                            <span>{t('Chính Sách Phí Phạt Quá Hạn & Tỷ Lệ Hoàn Tiền Khi Hủy Đơn')}</span>
                         </h4>
                         <p className="text-xs text-slate-500 mt-0.5">
-                            Cấu hình ngưỡng ân hạn quá hạn, mốc giờ hủy đơn tiêu chuẩn và tỷ lệ % hoàn tiền theo thời gian giữ chỗ
+                            {t('Cấu hình ngưỡng ân hạn quá hạn, mốc giờ hủy đơn tiêu chuẩn và tỷ lệ % hoàn tiền theo thời gian giữ chỗ')}
                         </p>
                     </div>
                     <span className="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
-                        ÁP DỤNG S • M • L
+                        {t('ÁP DỤNG S • M • L')}
                     </span>
                 </div>
 
@@ -533,14 +539,14 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                         <div className="flex items-center justify-between">
                             <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                                 <Timer className="w-3.5 h-3.5 text-amber-600" />
-                                <span>Thời gian ân hạn trễ giờ (Grace Period)</span>
+                                <span>{t('Thời gian ân hạn trễ giờ (Grace Period)')}</span>
                             </label>
                             <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                                Miễn phạt đầu giờ
+                                {t('Miễn phạt đầu giờ')}
                             </span>
                         </div>
                         <p className="text-xs text-slate-500">
-                            Số phút khách được phép trễ sau khi hết hạn thuê trước khi hệ thống tính phí phạt quá hạn.
+                            {t('Số phút khách được phép trễ sau khi hết hạn thuê trước khi hệ thống tính phí phạt quá hạn.')}
                         </p>
                         <div className="flex items-center gap-2 pt-1">
                             <input
@@ -551,7 +557,7 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                                 onChange={(e) => setGraceMinutes(e.target.value)}
                                 className="w-28 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-200"
                             />
-                            <span className="text-xs font-semibold text-slate-600">phút</span>
+                            <span className="text-xs font-semibold text-slate-600">{t('phút')}</span>
                         </div>
                         {errors.graceMinutes && (
                             <p className="text-xs text-rose-500">{errors.graceMinutes}</p>
@@ -563,14 +569,14 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                         <div className="flex items-center justify-between">
                             <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                                 <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
-                                <span>Thời gian giữ chỗ tối đa trước No-Show</span>
+                                <span>{t('Thời gian giữ chỗ tối đa trước No-Show')}</span>
                             </label>
                             <span className="text-xs font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
-                                Giải phóng tủ tự động
+                                {t('Giải phóng tủ tự động')}
                             </span>
                         </div>
                         <p className="text-xs text-slate-500">
-                            Thời gian tối đa kể từ giờ bắt đầu đặt trước mà khách chưa mở tủ bỏ đồ trước khi tính No-Show.
+                            {t('Thời gian tối đa kể từ giờ bắt đầu đặt trước mà khách chưa mở tủ bỏ đồ trước khi tính No-Show.')}
                         </p>
                         <div className="flex items-center gap-2 pt-1">
                             <input
@@ -581,7 +587,7 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                                 onChange={(e) => setNoShowWindowMinutes(e.target.value)}
                                 className="w-28 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-200"
                             />
-                            <span className="text-xs font-semibold text-slate-600">phút</span>
+                            <span className="text-xs font-semibold text-slate-600">{t('phút')}</span>
                         </div>
                         {errors.noShowWindowMinutes && (
                             <p className="text-xs text-rose-500">{errors.noShowWindowMinutes}</p>
@@ -593,14 +599,14 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                         <div className="flex items-center justify-between">
                             <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                                 <Clock className="w-3.5 h-3.5 text-blue-600" />
-                                <span>Mốc hủy đơn trong thời gian giữ chỗ ({noShowWindowMinutes || 30} phút)</span>
+                                <span>{t('Mốc hủy đơn trong thời gian giữ chỗ ({m} phút)', { m: noShowWindowMinutes || 30 })}</span>
                             </label>
                             <span className="text-xs font-bold text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded">
-                                Theo thời gian giữ chỗ
+                                {t('Theo thời gian giữ chỗ')}
                             </span>
                         </div>
                         <p className="text-xs text-slate-500">
-                            Dựa trên tổng thời gian giữ chỗ chờ nhận tủ ({noShowWindowMinutes || 30} phút). Ví dụ nếu khách đổi ý hủy trong 15 phút đầu sẽ được coi là hủy sớm.
+                            {t('Dựa trên tổng thời gian giữ chỗ chờ nhận tủ ({m} phút). Ví dụ nếu khách đổi ý hủy trong 15 phút đầu sẽ được coi là hủy sớm.', { m: noShowWindowMinutes || 30 })}
                         </p>
                         <div className="flex items-center gap-2 pt-1">
                             <input
@@ -612,7 +618,7 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                                 onChange={(e) => setRefundCutoffHours(e.target.value)}
                                 className="w-24 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-200"
                             />
-                            <span className="text-xs font-semibold text-slate-600">phút đầu (Mốc hủy sớm)</span>
+                            <span className="text-xs font-semibold text-slate-600">{t('phút đầu (Mốc hủy sớm)')}</span>
                         </div>
                         {errors.refundCutoffHours && (
                             <p className="text-xs text-rose-500">{errors.refundCutoffHours}</p>
@@ -624,17 +630,17 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                         <div className="flex items-center justify-between">
                             <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                                 <Percent className="w-3.5 h-3.5 text-emerald-600" />
-                                <span>Tỷ lệ hoàn tiền khi hủy đơn</span>
+                                <span>{t('Tỷ lệ hoàn tiền khi hủy đơn')}</span>
                             </label>
                             <span className="text-xs font-bold text-purple-700 bg-purple-100/90 px-2 py-0.5 rounded border border-purple-200">
-                                Admin duyệt giải ngân
+                                {t('Admin duyệt giải ngân')}
                             </span>
                         </div>
 
                         <div className="grid grid-cols-2 gap-3 pt-1">
                             <div>
                                 <span className="block text-xs font-semibold text-slate-600 mb-1">
-                                    Hủy trong {refundCutoffHours || 15} phút đầu:
+                                    {t('Hủy trong {m} phút đầu:', { m: refundCutoffHours || 15 })}
                                 </span>
                                 <div className="flex items-center gap-1.5">
                                     <input
@@ -645,7 +651,7 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                                         onChange={(e) => setRefundRateEarlyPct(e.target.value)}
                                         className="w-20 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-200"
                                     />
-                                    <span className="text-xs font-bold text-emerald-700">% hoàn</span>
+                                    <span className="text-xs font-bold text-emerald-700">{t('% hoàn')}</span>
                                 </div>
                                 {errors.refundRateEarlyPct && (
                                     <p className="text-xs text-rose-500 mt-0.5">{errors.refundRateEarlyPct}</p>
@@ -654,7 +660,7 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
 
                             <div>
                                 <span className="block text-xs font-semibold text-slate-600 mb-1">
-                                    Hủy từ phút {refundCutoffHours || 15} - {noShowWindowMinutes || 30}:
+                                    {t('Hủy từ phút {from} - {to}:', { from: refundCutoffHours || 15, to: noShowWindowMinutes || 30 })}
                                 </span>
                                 <div className="flex items-center gap-1.5">
                                     <input
@@ -665,7 +671,7 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                                         onChange={(e) => setRefundRateLatePct(e.target.value)}
                                         className="w-20 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-mono font-bold text-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-200"
                                     />
-                                    <span className="text-xs font-bold text-amber-700">% hoàn</span>
+                                    <span className="text-xs font-bold text-amber-700">{t('% hoàn')}</span>
                                 </div>
                                 {errors.refundRateLatePct && (
                                     <p className="text-xs text-rose-500 mt-0.5">{errors.refundRateLatePct}</p>
@@ -679,14 +685,14 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                 <div className="p-3.5 rounded-xl bg-slate-900 text-white text-xs flex flex-wrap items-center justify-between gap-3">
                     <div className="space-y-0.5">
                         <p className="font-bold text-slate-200">
-                            Tóm tắt quy tắc áp dụng thực tế tại trạm:
+                            {t('Tóm tắt quy tắc áp dụng thực tế tại trạm:')}
                         </p>
                         <p className="text-xs text-slate-300">
-                            • Thời gian giữ chỗ chờ nhận tủ: <strong>{noShowWindowMinutes || 30} phút</strong> &nbsp;|&nbsp;
-                            Hủy trong <strong>{refundCutoffHours || 15} phút đầu</strong>: Đề xuất hoàn <strong>{refundRateEarlyPct || 100}%</strong> &nbsp;|&nbsp;
-                            Hủy từ phút <strong>{refundCutoffHours || 15} - {noShowWindowMinutes || 30}</strong>: Đề xuất hoàn <strong>{refundRateLatePct || 50}%</strong> &nbsp;|&nbsp;
-                            Quá <strong>{noShowWindowMinutes || 30} phút</strong>: Hủy No-Show (0%).<br />
-                            🔒 <em>Lưu ý: Mọi phiếu yêu cầu hoàn tiền sẽ gửi về mục <strong>Duyệt hoàn tiền</strong> để Admin thẩm định và bấm duyệt giải ngân.</em>
+                            • {t('Thời gian giữ chỗ chờ nhận tủ:')} <strong>{t('{m} phút', { m: noShowWindowMinutes || 30 })}</strong> &nbsp;|&nbsp;
+                            {t('Hủy trong {m} phút đầu:', { m: refundCutoffHours || 15 })} {t('Đề xuất hoàn')} <strong>{refundRateEarlyPct || 100}%</strong> &nbsp;|&nbsp;
+                            {t('Hủy từ phút {from} - {to}:', { from: refundCutoffHours || 15, to: noShowWindowMinutes || 30 })} {t('Đề xuất hoàn')} <strong>{refundRateLatePct || 50}%</strong> &nbsp;|&nbsp;
+                            {t('Quá {m} phút:', { m: noShowWindowMinutes || 30 })} {t('Hủy No-Show (0%).')}<br />
+                            🔒 <em>{t('Lưu ý: Mọi phiếu yêu cầu hoàn tiền sẽ gửi về mục')} <strong>{t('Duyệt hoàn tiền')}</strong> {t('để Admin thẩm định và bấm duyệt giải ngân.')}</em>
                         </p>
                     </div>
                 </div>
@@ -721,12 +727,12 @@ export default function StationPricingTab({ station, onPricingUpdated, onShowToa
                     {isSaving ? (
                         <>
                             <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                            <span>Đang lưu cấu hình...</span>
+                            <span>{t('Đang lưu cấu hình...')}</span>
                         </>
                     ) : (
                         <>
                             <Save className="w-4 h-4" />
-                            <span>Lưu & Áp dụng Bảng giá + Chính sách Hoàn tiền</span>
+                            <span>{t('Lưu & Áp dụng Bảng giá + Chính sách Hoàn tiền')}</span>
                         </>
                     )}
                 </button>

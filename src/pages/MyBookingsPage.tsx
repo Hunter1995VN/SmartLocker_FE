@@ -1,8 +1,9 @@
-import { openLegal, openSupport } from '../utils/contact';
-import React, { useState, useEffect } from 'react';
+import { openSupport } from '../utils/contact';
+import CustomerFooter from '../components/layout/CustomerFooter';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
-  ShieldCheck,
   ChevronRight,
+  ChevronLeft,
   Plus,
   AlertTriangle,
   AlertCircle,
@@ -19,11 +20,16 @@ import {
   CheckCircle,
   WifiOff,
   ExternalLink,
-  Zap
+  Zap,
+  X,
+  Star,
+  PackageSearch
 } from 'lucide-react';
 import { ExtendBookingModal } from '../components/booking/ExtendBookingModal';
 import { CancelBookingModal } from '../components/booking/CancelBookingModal';
 import { OfflineTicketModal } from '../components/booking/OfflineTicketModal';
+import StationReviewPanel from '../components/booking/StationReviewPanel';
+import { ReceiptVatModal } from '../components/booking/ReceiptVatModal';
 import { getMyBookings, cancelBooking, payOverdueFee, getOfflineTicket, type BookingListItemDto, type OfflineTicketDto } from '../api/bookingService';
 import { offlineTicketStore } from '../utils/offlineTicketStore';
 import {
@@ -46,6 +52,14 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
     const t = useT();
   const [activeTab, setActiveTab] = useState<'active' | 'history'>('active');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [showHistoryFilter, setShowHistoryFilter] = useState<boolean>(false);
+  const [historyStatusFilter, setHistoryStatusFilter] = useState<'ALL' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED'>('ALL');
+  const [historySizeFilter, setHistorySizeFilter] = useState<'ALL' | 'S' | 'M' | 'L'>('ALL');
+  const [historySort, setHistorySort] = useState<'newest' | 'oldest'>('newest');
+  const [historyPage, setHistoryPage] = useState<number>(1);
+  const [activePage, setActivePage] = useState<number>(1);
+  const HISTORY_PAGE_SIZE = 5;
+  const ACTIVE_PAGE_SIZE = 5;
 
   // API State
   const [activeBookings, setActiveBookings] = useState<BookingListItemDto[]>([]);
@@ -54,10 +68,13 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
 
   // Modals state
   const [showOverdueModal, setShowOverdueModal] = useState<boolean>(false);
+  const [isPayingOverdue, setIsPayingOverdue] = useState<boolean>(false);
   const [showExtendModal, setShowExtendModal] = useState<boolean>(false);
   const [quickExtendHours, setQuickExtendHours] = useState<number>(3);
   const [autoStartExtendPayment, setAutoStartExtendPayment] = useState<boolean>(false);
   const [showCancelModal, setShowCancelModal] = useState<boolean>(false);
+  const [reviewBooking, setReviewBooking] = useState<BookingListItemDto | null>(null);
+  const [receiptBooking, setReceiptBooking] = useState<BookingListItemDto | null>(null);
   const [cancelledDetailBooking, setCancelledDetailBooking] = useState<BookingListItemDto | null>(null);
   const [userGps, setUserGps] = useState<{ lat: number; lng: number } | null>(null);
 
@@ -97,6 +114,33 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
 
   const formatCurrency = (val: number) => {
     return new Intl.NumberFormat('vi-VN').format(val);
+  };
+
+  const getEffectiveOverdueInfo = (b: BookingListItemDto) => {
+    const grace = b.gracePeriodMinutes ?? 15;
+    const defaultRate = b.size === 'L' ? 30000 : b.size === 'M' ? 22500 : 15000;
+    const rate =
+      b.overdueFeePerHour && b.overdueFeePerHour > 0
+        ? b.overdueFeePerHour
+        : b.hourlyRate && b.hourlyRate > 0
+          ? Math.round(b.hourlyRate * 1.5)
+          : defaultRate;
+
+    const endMs = parseServerTime(b.endAt);
+    const overdueMinutes = Number.isFinite(endMs)
+      ? Math.max(0, (Date.now() - endMs) / 60000 - grace)
+      : 0;
+    const fallbackHours = overdueMinutes > 0 ? Math.ceil(overdueMinutes / 60) : 0;
+    const hours = b.overdueHours && b.overdueHours > 0 ? b.overdueHours : fallbackHours;
+
+    const fee =
+      b.currentOverdueFee != null && b.currentOverdueFee > 0
+        ? b.currentOverdueFee
+        : b.isOverdue
+          ? hours * rate
+          : 0;
+
+    return { grace, rate, hours, fee };
   };
 
   const fetchBookings = async () => {
@@ -165,11 +209,126 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
     });
   }, [activeBookings.length, userGps?.lat, userGps?.lng]);
 
-  // Filter history
-  const filteredHistory = historyBookings.filter(item =>
-    item.stationName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    item.bookingCode.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const activeHistoryFilterCount =
+    (historyStatusFilter !== 'ALL' ? 1 : 0) +
+    (historySizeFilter !== 'ALL' ? 1 : 0) +
+    (historySort !== 'newest' ? 1 : 0);
+
+  const isWithinLostItemWindow = (item: BookingListItemDto) => {
+    if (!['COMPLETED', 'COMPLETED_MANUAL'].includes(item.status)) return false;
+    const raw = item.checkedOutAt || item.endAt;
+    if (!raw) return false;
+    const checkoutMs = parseServerTime(raw);
+    return Number.isFinite(checkoutMs) && Date.now() >= checkoutMs && Date.now() - checkoutMs <= 7 * 86400000;
+  };
+
+  const resetHistoryFilters = () => {
+    setSearchQuery('');
+    setHistoryStatusFilter('ALL');
+    setHistorySizeFilter('ALL');
+    setHistorySort('newest');
+  };
+
+  // Filter & sort history
+  const filteredHistory = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = historyBookings.filter((item) => {
+      if (q) {
+        const hay = `${item.stationName} ${item.bookingCode} ${item.lockerCode ?? ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (historyStatusFilter === 'COMPLETED') {
+        if (!['COMPLETED', 'COMPLETED_MANUAL'].includes(item.status)) return false;
+      } else if (historyStatusFilter === 'CANCELLED') {
+        if (item.status !== 'CANCELLED') return false;
+      } else if (historyStatusFilter === 'EXPIRED') {
+        if (!['EXPIRED', 'NO_SHOW'].includes(item.status)) return false;
+      }
+      if (historySizeFilter !== 'ALL' && item.size !== historySizeFilter) return false;
+      return true;
+    });
+
+    return [...list].sort((a, b) => {
+      const ta = new Date(parseServerTime(a.startAt)).getTime();
+      const tb = new Date(parseServerTime(b.startAt)).getTime();
+      return historySort === 'newest' ? tb - ta : ta - tb;
+    });
+  }, [historyBookings, searchQuery, historyStatusFilter, historySizeFilter, historySort]);
+
+  useEffect(() => {
+    setHistoryPage(1);
+  }, [searchQuery, historyStatusFilter, historySizeFilter, historySort]);
+
+  const totalHistoryPages = Math.max(1, Math.ceil(filteredHistory.length / HISTORY_PAGE_SIZE));
+  const safeHistoryPage = Math.min(historyPage, totalHistoryPages);
+  const paginatedHistory = useMemo(() => {
+    const start = (safeHistoryPage - 1) * HISTORY_PAGE_SIZE;
+    return filteredHistory.slice(start, start + HISTORY_PAGE_SIZE);
+  }, [filteredHistory, safeHistoryPage]);
+
+  const totalActivePages = Math.max(1, Math.ceil(activeBookings.length / ACTIVE_PAGE_SIZE));
+  const safeActivePage = Math.min(activePage, totalActivePages);
+  const paginatedActive = useMemo(() => {
+    const start = (safeActivePage - 1) * ACTIVE_PAGE_SIZE;
+    return activeBookings.slice(start, start + ACTIVE_PAGE_SIZE);
+  }, [activeBookings, safeActivePage]);
+
+  const renderPaginationBar = (
+    currentPage: number,
+    totalPages: number,
+    totalItems: number,
+    pageSize: number,
+    onPageChange: (page: number) => void,
+    ariaLabel: string
+  ) => {
+    if (totalPages <= 1) return null;
+    return (
+      <nav aria-label={ariaLabel} className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p className="text-xs text-secondary font-medium">
+          {t('Hiển thị {from}–{to} / {total} đơn', {
+            from: (currentPage - 1) * pageSize + 1,
+            to: Math.min(currentPage * pageSize, totalItems),
+            total: totalItems,
+          })}
+        </p>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <button
+            type="button"
+            disabled={currentPage <= 1}
+            onClick={() => onPageChange(Math.max(1, currentPage - 1))}
+            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+            <span>{t('Trang trước')}</span>
+          </button>
+          {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+            <button
+              key={pageNum}
+              type="button"
+              onClick={() => onPageChange(pageNum)}
+              aria-current={pageNum === currentPage ? 'page' : undefined}
+              className={`h-8 min-w-[32px] px-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                pageNum === currentPage
+                  ? 'bg-primary-container text-white shadow-xs'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              {pageNum}
+            </button>
+          ))}
+          <button
+            type="button"
+            disabled={currentPage >= totalPages}
+            onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
+            className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer"
+          >
+            <span>{t('Trang sau')}</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </nav>
+    );
+  };
 
   return (
     <div className="bg-surface-bright text-on-surface font-body-md antialiased min-h-screen flex flex-col selection:bg-primary-container selection:text-white pb-12">
@@ -210,18 +369,22 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
         <div className="space-y-3">
           {/* Smart Distance & ETA Alert + 1-Tap PayOS Upsell */}
           {smartAlerts.map(({ booking: b, alert }) => (
-            <div key={`smart-eta-${b.id}`} className="p-4 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs animate-fade-in-up">
+            <div key={`smart-eta-${b.id}`} className="p-4 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/50 dark:to-orange-950/35 border-2 border-amber-300 dark:border-amber-500/40 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs animate-fade-in-up">
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5">
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-xs text-amber-950 font-extrabold">
-                    {alert.title} · Đơn #{b.bookingCode}
+                  <p className="text-xs text-amber-950 dark:text-amber-200 font-extrabold">
+                    {alert.title} · {t('Đơn #{code}', { code: b.bookingCode })}
                   </p>
-                  <p className="text-xs text-amber-900 leading-relaxed">{alert.message}</p>
-                  <p className="text-[11px] text-amber-800 font-semibold">
-                    Gia hạn +{alert.recommendedHours}h chỉ {formatCurrency(alert.extensionFee)}đ · Tránh phí quá hạn {formatCurrency(alert.effectiveOverdueFee)}đ/h
+                  <p className="text-xs text-amber-900 dark:text-amber-300 leading-relaxed">{alert.message}</p>
+                  <p className="text-[11px] text-amber-800 dark:text-amber-300/90 font-semibold">
+                    {t('Gia hạn +{hours}h chỉ {fee}đ · Tránh phí quá hạn {overdueFee}đ/h', {
+                      hours: alert.recommendedHours,
+                      fee: formatCurrency(alert.extensionFee),
+                      overdueFee: formatCurrency(alert.effectiveOverdueFee),
+                    })}
                   </p>
                 </div>
               </div>
@@ -231,7 +394,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                   className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold rounded-xl transition-colors shadow-xs cursor-pointer active:scale-95 inline-flex items-center gap-1.5"
                 >
                   <Zap className="w-3.5 h-3.5" />
-                  <span>Gia hạn +{alert.recommendedHours}h ngay (PayOS)</span>
+                  <span>{t('Gia hạn +{hours}h ngay (PayOS)', { hours: alert.recommendedHours })}</span>
                 </button>
                 <a
                   href={buildGoogleMapsDirectionsUrl({
@@ -248,27 +411,42 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                   className="px-3 py-2 bg-white hover:bg-amber-100/70 border border-amber-300 text-amber-950 text-xs font-bold rounded-xl transition-colors inline-flex items-center gap-1"
                 >
                   <Navigation className="w-3.5 h-3.5" />
-                  <span>Chỉ đường</span>
+                  <span>{t('Chỉ đường')}</span>
                 </a>
               </div>
             </div>
           ))}
 
-          {activeBookings.filter(b => b.status === 'STORED' && !b.isOverdue).map((b) => (
+          {activeBookings.filter(b => b.status === 'STORED' && !b.isOverdue).map((b) => {
+             const info = getEffectiveOverdueInfo(b);
+             return (
              <div key={`notice-${b.id}`} className="p-4 rounded-xl bg-amber-50/90 border border-amber-200/80 flex items-start gap-3.5 shadow-xs">
                <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5 shrink-0" />
                <div className="flex-1">
-                 <p className="text-sm text-amber-900 font-bold">Locker {b.lockerCode} Session Active</p>
+                 <p className="text-sm text-amber-900 font-bold">{t('Ngăn tủ {code} đang hoạt động', { code: b.lockerCode ?? '' })}</p>
                  <p className="text-sm text-amber-800 mt-0.5">{t('Có thể áp dụng thời gian ân hạn miễn phí. Xem chi tiết trong vé mở tủ.')}</p>
                </div>
-               <button onClick={() => alert('Chính sách lưu trữ: Miễn phí 15 phút ân hạn sau giờ kết thúc. Sau 15 phút, tính phí 15,000 VND mỗi 30 phút.')} className="text-xs text-amber-900 underline hover:text-amber-950 self-center hidden sm:block cursor-pointer">
-                 View Policies
+               <button
+                 onClick={() =>
+                   alert(
+                     t(
+                       'Chính sách lưu trữ: Miễn phí {grace} phút ân hạn sau giờ kết thúc. Sau thời gian ân hạn, phí quá hạn là {rate} VND/giờ (làm tròn lên theo giờ).',
+                       { grace: info.grace, rate: formatCurrency(info.rate) }
+                     )
+                   )
+                 }
+                 className="text-xs text-amber-900 underline hover:text-amber-950 self-center hidden sm:block cursor-pointer"
+               >
+                 {t('Xem chính sách')}
                </button>
              </div>
-          ))}
+             );
+          })}
 
           {/* Overdue Fee Notice (UC-T09) */}
-          {activeBookings.filter(b => b.isOverdue).map((b) => (
+          {activeBookings.filter(b => b.isOverdue).map((b) => {
+            const overdueInfo = getEffectiveOverdueInfo(b);
+            return (
             <div key={`overdue-${b.id}`} className="p-4 rounded-xl bg-red-50 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs animate-fade-in-up">
               <div className="flex items-start sm:items-center gap-3">
                 <div className="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center shrink-0">
@@ -279,7 +457,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                     {t('Đơn')} {b.bookingCode} {t('đã quá hạn')}
                   </p>
                   <p className="text-sm text-secondary">
-                    {t('Tủ')} {b.lockerCode} ({b.stationName}{t('). Phí phát sinh thêm:')} <span className="font-semibold text-slate-900">{formatCurrency(b.currentOverdueFee || 0)} VND</span>
+                    {t('Tủ')} {b.lockerCode} ({b.stationName}{t('). Phí phát sinh thêm:')} <span className="font-semibold text-slate-900">{formatCurrency(overdueInfo.fee)} VND</span>
                   </p>
                 </div>
               </div>
@@ -293,7 +471,8 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                 {t('Thanh toán phí quá hạn ngay')}
               </button>
             </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* NAVIGATION TABS */}
@@ -338,7 +517,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
             </div>
 
             {/* Loop through Active Locker Cards */}
-            {activeBookings.map((booking) => {
+            {paginatedActive.map((booking) => {
               const start = parseServerTime(booking.startAt);
               const end = parseServerTime(booking.endAt);
               const now = Date.now();
@@ -402,7 +581,11 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-100 text-[11px] font-semibold text-blue-800 mt-1">
                                 <Navigation className="w-3 h-3 text-blue-600 shrink-0" />
                                 <span>
-                                  Cách bạn {formatDistance(distKm)} · 🛵 ~{eta.drivingMinutes}p / 🚶 ~{eta.walkingMinutes}p
+                                  {t('Cách bạn {dist} · 🛵 ~{drive}p / 🚶 ~{walk}p', {
+                                    dist: formatDistance(distKm),
+                                    drive: eta.drivingMinutes,
+                                    walk: eta.walkingMinutes,
+                                  })}
                                 </span>
                               </div>
                             );
@@ -560,6 +743,14 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                 </div>
               );
             })}
+            {renderPaginationBar(
+              safeActivePage,
+              totalActivePages,
+              activeBookings.length,
+              ACTIVE_PAGE_SIZE,
+              setActivePage,
+              t('Phân trang đơn đang hoạt động')
+            )}
           </section>
         )}
 
@@ -575,7 +766,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
               onClick={() => onNavigate('find-station')}
               className="mt-2 px-5 py-2.5 bg-primary-container text-white text-xs font-bold rounded-xl shadow-xs hover:bg-on-primary-fixed-variant cursor-pointer"
             >
-              Find Stations &amp; Book Now
+              {t('Tìm trạm & Đặt tủ ngay')}
             </button>
           </div>
         )}
@@ -589,27 +780,139 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                 <p className="text-sm text-secondary">{t('Các lần gửi đồ đã xác nhận, đã hoàn tất và hóa đơn điện tử')}</p>
               </div>
               {/* Search & Filter Controls */}
-              <div className="flex items-center gap-2">
-                <div className="relative">
-                  <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative flex-1 sm:flex-initial">
+                  <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="h-9 pl-9 pr-3 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-primary-container focus:border-primary-container bg-white w-56"
+                    className="h-9 pl-9 pr-8 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-primary-container focus:border-primary-container bg-white w-full sm:w-72"
                     placeholder={t('Tìm theo trạm hoặc mã đơn...')}
                     type="text"
                   />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label={t('Xóa tìm kiếm')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
-                <button className="h-9 px-3 border border-slate-200 rounded-xl bg-white text-xs font-semibold text-slate-700 flex items-center gap-1 hover:bg-slate-50 cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => setShowHistoryFilter((prev) => !prev)}
+                  aria-expanded={showHistoryFilter}
+                  className={`h-9 px-3 border rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    showHistoryFilter || activeHistoryFilterCount > 0
+                      ? 'border-blue-500 bg-blue-50 text-blue-700'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
-                  Filter
+                  <span>{t('Bộ lọc')}</span>
+                  {activeHistoryFilterCount > 0 && (
+                    <span className="px-1.5 py-0.2 rounded-full bg-blue-600 text-white text-[10px] font-bold">
+                      {activeHistoryFilterCount}
+                    </span>
+                  )}
                 </button>
               </div>
             </div>
 
+            {showHistoryFilter && (
+              <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-4">
+                  {/* Status Filter */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-bold text-slate-500 mr-1">{t('Trạng thái')}:</span>
+                    {(
+                      [
+                        { id: 'ALL', label: t('Tất cả') },
+                        { id: 'COMPLETED', label: t('Hoàn tất') },
+                        { id: 'CANCELLED', label: t('Đã hủy') },
+                        { id: 'EXPIRED', label: t('Hết hạn') },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setHistoryStatusFilter(opt.id)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                          historyStatusFilter === opt.id
+                            ? 'bg-slate-900 text-white'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Size Filter */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-bold text-slate-500 mr-1">{t('Cỡ tủ')}:</span>
+                    {(['ALL', 'S', 'M', 'L'] as const).map((sz) => (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() => setHistorySizeFilter(sz)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                          historySizeFilter === sz
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }`}
+                      >
+                        {sz === 'ALL' ? t('Tất cả') : sz}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between lg:justify-end gap-2.5">
+                  <select
+                    aria-label={t('Sắp xếp')}
+                    value={historySort}
+                    onChange={(e) => setHistorySort(e.target.value as 'newest' | 'oldest')}
+                    className="h-8 px-2.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="newest">{t('Mới nhất')}</option>
+                    <option value="oldest">{t('Cũ nhất')}</option>
+                  </select>
+                  {(activeHistoryFilterCount > 0 || searchQuery.trim().length > 0) && (
+                    <button
+                      type="button"
+                      onClick={resetHistoryFilters}
+                      className="h-8 px-2.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                    >
+                      {t('Xóa bộ lọc')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Past Bookings List */}
+            {filteredHistory.length === 0 ? (
+              <div className="bg-white border border-outline-variant/30 rounded-2xl p-10 text-center space-y-2">
+                <p className="text-sm font-bold text-slate-800">{t('Không tìm thấy đơn đặt chỗ phù hợp')}</p>
+                <p className="text-xs text-secondary">{t('Thử thay đổi từ khóa hoặc bộ lọc trạng thái để xem lại lịch sử.')}</p>
+                {(activeHistoryFilterCount > 0 || searchQuery.trim().length > 0) && (
+                  <button
+                    type="button"
+                    onClick={resetHistoryFilters}
+                    className="mt-2 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    {t('Xóa bộ lọc')}
+                  </button>
+                )}
+              </div>
+            ) : (
+            <>
             <div className="space-y-3">
-              {filteredHistory.map((item) => (
+              {paginatedHistory.map((item) => (
                 <div
                   key={item.id}
                   className="bg-white border border-outline-variant/30 rounded-2xl p-5 hover:border-slate-300 transition-all shadow-xs"
@@ -632,7 +935,13 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                           }`}>
                             {item.status}
                           </span>
-                          <span className="font-mono text-xs text-slate-900 font-bold">{item.bookingCode}</span>
+                          <button
+                            type="button"
+                            onClick={() => onNavigate('booking-detail', { bookingId: item.id })}
+                            className="font-mono text-xs text-slate-900 font-bold hover:text-blue-600 hover:underline cursor-pointer"
+                          >
+                            {item.bookingCode}
+                          </button>
                           <span className="text-xs text-slate-500">·</span>
                           <span className="text-xs text-secondary">{new Date(parseServerTime(item.startAt)).toLocaleDateString('vi-VN')}</span>
                         </div>
@@ -649,29 +958,86 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                           {formatCurrency(item.baseAmount)} VND
                         </p>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {['COMPLETED', 'COMPLETED_MANUAL'].includes(item.status) && (
                           <>
                             <button
-                              onClick={() => showToast(t('Đang tải hóa đơn VAT cho đơn {code}...', { code: item.bookingCode }))}
+                              type="button"
+                              onClick={() => onNavigate('booking-detail', { bookingId: item.id })}
                               className="px-3 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
                             >
-                              View Receipt / VAT
+                              {t('Chi tiết')}
+                            </button>
+                            {isWithinLostItemWindow(item) && (
+                              <button
+                                type="button"
+                                onClick={() => onNavigate('booking-detail', { bookingId: item.id })}
+                                className="px-3 py-2 bg-orange-50 border border-orange-200 text-orange-800 hover:bg-orange-100 text-xs font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <PackageSearch className="w-3.5 h-3.5 text-orange-600" />
+                                <span>{t('Gửi báo quên đồ')}</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setReviewBooking(item)}
+                              className="px-3 py-2 bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 text-xs font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
+                              <span>{t('Xem / Đánh giá')}</span>
                             </button>
                             <button
-                              onClick={() => onNavigate('find-station')}
+                              type="button"
+                              onClick={() => setReceiptBooking(item)}
+                              className="px-3 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                            >
+                              {t('Xem biên lai / VAT')}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (item.stationId) {
+                                  onNavigate('station-booking', {
+                                    stationId: item.stationId,
+                                    bookingData: {
+                                      stationId: item.stationId,
+                                      size: item.size,
+                                    },
+                                  });
+                                } else {
+                                  onNavigate('find-station');
+                                }
+                              }}
                               className="px-3.5 py-2 bg-surface-container-low text-primary-container hover:bg-blue-100 text-xs font-bold rounded-xl transition-colors cursor-pointer"
                             >
-                              Book Again
+                              {t('Đặt lại')}
                             </button>
                           </>
                         )}
                         {item.status === 'CANCELLED' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => onNavigate('booking-detail', { bookingId: item.id })}
+                              className="px-3 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                            >
+                              {t('Chi tiết')}
+                            </button>
+                            <button
+                              onClick={() => setCancelledDetailBooking(item)}
+                              className="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                            >
+                              {t('Chi tiết hủy đơn')}
+                            </button>
+                          </>
+                        )}
+                        {!['COMPLETED', 'COMPLETED_MANUAL', 'CANCELLED'].includes(item.status) && (
                           <button
-                            onClick={() => setCancelledDetailBooking(item)}
-                            className="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                            type="button"
+                            onClick={() => onNavigate('booking-detail', { bookingId: item.id })}
+                            className="px-3 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
                           >
-                            Cancellation Details
+                            {t('Chi tiết')}
                           </button>
                         )}
                       </div>
@@ -680,12 +1046,25 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                 </div>
               ))}
             </div>
+
+            {renderPaginationBar(
+              safeHistoryPage,
+              totalHistoryPages,
+              filteredHistory.length,
+              HISTORY_PAGE_SIZE,
+              setHistoryPage,
+              t('Phân trang lịch sử đặt chỗ')
+            )}
+            </>
+            )}
           </section>
         )}
       </main>
 
       {/* OVERDUE PAYMENT MODAL (UC-T09) */}
-      {showOverdueModal && selectedBooking && (
+      {showOverdueModal && selectedBooking && (() => {
+        const selectedOverdue = getEffectiveOverdueInfo(selectedBooking);
+        return (
         <div className="fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white w-full max-w-md rounded-2xl border border-outline-variant/30 shadow-2xl p-6 space-y-5 animate-fade-in-up">
             <div className="flex items-center justify-between border-b border-outline-variant/30 pb-3">
@@ -693,49 +1072,75 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                 <AlertCircle className="w-5 h-5 text-rose-600" />
                 <h3 className="text-base font-bold text-on-surface">{t('Thanh toán phí phạt quá hạn')}</h3>
               </div>
-              <button onClick={() => setShowOverdueModal(false)} className="text-secondary hover:text-on-surface">✕</button>
+              <button onClick={() => !isPayingOverdue && setShowOverdueModal(false)} className="text-secondary hover:text-on-surface cursor-pointer">✕</button>
             </div>
 
             <div className="bg-rose-50 border border-rose-200 rounded-xl p-3.5 space-y-1 text-xs">
               <p className="font-bold text-rose-900">{t('Đơn hàng')} {selectedBooking.bookingCode} {t('quá hạn')}</p>
               <p className="text-rose-700">{t('Trạm')} {selectedBooking.stationName} {t('· Ô tủ')} {selectedBooking.lockerCode}</p>
-              <p className="text-rose-600">{t('Theo quy định: Phí phạt 15,000 VND cho mỗi 30 phút quá hạn.')}</p>
+              <p className="text-rose-600">
+                {t('Theo quy định: Sau {grace} phút ân hạn miễn phí, phí quá hạn là {rate} VND/giờ (làm tròn lên theo giờ).', {
+                  grace: selectedOverdue.grace,
+                  rate: formatCurrency(selectedOverdue.rate),
+                })}
+              </p>
             </div>
 
-            <div className="bg-surface-container-low p-4 rounded-xl flex justify-between items-center text-xs">
-              <span className="font-semibold text-slate-700">{t('Tổng phí cần nộp:')}</span>
-              <span className="font-mono text-xl font-extrabold text-rose-600">{formatCurrency(selectedBooking.currentOverdueFee || 0)} VND</span>
+            <div className="bg-surface-container-low p-4 rounded-xl space-y-2 text-xs">
+              {selectedOverdue.hours > 0 && (
+                <div className="flex justify-between items-center text-slate-600 pb-2 border-b border-outline-variant/30">
+                  <span>{t('Thời gian quá hạn tính phí:')}</span>
+                  <span className="font-semibold text-slate-800">
+                    {selectedOverdue.hours} {t('giờ')} × {formatCurrency(selectedOverdue.rate)} VND
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-between items-center">
+                <span className="font-semibold text-slate-700">{t('Tổng phí cần nộp:')}</span>
+                <span className="font-mono text-xl font-extrabold text-rose-600">{formatCurrency(selectedOverdue.fee)} VND</span>
+              </div>
             </div>
 
             <div className="flex gap-3 pt-2">
               <button
+                disabled={isPayingOverdue}
                 onClick={() => setShowOverdueModal(false)}
-                className="flex-1 py-2.5 rounded-xl border border-outline-variant text-xs font-semibold text-secondary hover:bg-slate-50 cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl border border-outline-variant text-xs font-semibold text-secondary hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
               >
                 {t('Để sau')}
               </button>
               <button
+                disabled={isPayingOverdue}
                 onClick={async () => {
+                  setIsPayingOverdue(true);
                   try {
                     const res = await payOverdueFee(selectedBooking.id);
                     if (res.success && res.data?.paymentUrl) {
-                      window.open(res.data.paymentUrl, '_blank');
                       showToast(t('Đang chuyển hướng đến trang thanh toán...'));
+                      window.location.href = res.data.paymentUrl;
+                    } else {
+                      showToast(res.message || t('Có lỗi xảy ra khi tạo thanh toán phí phạt.'));
+                      setShowOverdueModal(false);
+                      void fetchBookings();
                     }
-                  } catch (e) {
-                    showToast(t('Có lỗi xảy ra khi tạo thanh toán phí phạt.'));
-                  } finally {
+                  } catch (e: any) {
+                    const errMsg = e?.response?.data?.message || t('Có lỗi xảy ra khi tạo thanh toán phí phạt.');
+                    showToast(errMsg);
                     setShowOverdueModal(false);
+                    void fetchBookings();
+                  } finally {
+                    setIsPayingOverdue(false);
                   }
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
               >
-                {t('Xác nhận thanh toán')}
+                {isPayingOverdue ? t('Đang xử lý...') : t('Xác nhận thanh toán')}
               </button>
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* OFFLINE TICKET PASS MODAL */}
       <OfflineTicketModal
@@ -763,7 +1168,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
           currentEndTime={new Date(parseServerTime(selectedBooking.endAt)).toLocaleString('vi-VN')}
           hourlyRate={selectedBooking.hourlyRate}
           maxHours={selectedBooking.maxHours}
-          overdueFee={selectedBooking.currentOverdueFee}
+          overdueFee={getEffectiveOverdueInfo(selectedBooking).fee}
           initialHours={quickExtendHours}
           autoCreatePayment={autoStartExtendPayment}
           onExtended={async () => {
@@ -779,8 +1184,8 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
           isOpen={showCancelModal}
           onClose={() => setShowCancelModal(false)}
           bookingId={selectedBooking.id}
-          onSuccess={async (reason, _refundAmount) => {
-            const res = await cancelBooking(selectedBooking.id, { reason });
+          onSuccess={async (reason, _refundAmount, refundDestination) => {
+            const res = await cancelBooking(selectedBooking.id, { reason, refundDestination });
             if (res.success) {
               showToast(t('Đã hủy đơn {code} thành công.', { code: selectedBooking.bookingCode }));
               setShowCancelModal(false);
@@ -904,7 +1309,7 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
                 onClick={() => setCancelledDetailBooking(null)}
                 className="w-full py-2.5 rounded-xl bg-primary-container hover:bg-on-primary-fixed-variant text-white text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
               >
-                Close Receipt
+                {t('Đóng biên lai')}
               </button>
             </div>
           </div>
@@ -919,26 +1324,47 @@ const MyBookingsPage: React.FC<MyBookingsPageProps> = ({ onNavigate }) => {
         </div>
       )}
 
-      {/* FOOTER */}
-      <footer className="bg-white border-t border-outline-variant/30 mt-12">
-        <div className="w-full py-6 px-4 md:px-8 flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left max-w-7xl mx-auto">
-          <div className="space-y-1">
-            <div className="flex items-center justify-center md:justify-start gap-2">
-              <ShieldCheck className="w-5 h-5 text-primary" />
-              <span className="text-base text-primary font-bold">SmartLocker</span>
+      {/* RECEIPT / VAT MODAL */}
+      {receiptBooking && (
+        <ReceiptVatModal
+          booking={receiptBooking}
+          onClose={() => setReceiptBooking(null)}
+        />
+      )}
+
+      {/* REVIEW MODAL (View or Submit Review from History) */}
+      {reviewBooking && (
+        <div
+          className="fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setReviewBooking(null)}
+        >
+          <div
+            className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-2xl border border-outline-variant/30 p-4 sm:p-5 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs font-mono font-bold text-slate-600">
+                #{reviewBooking.bookingCode} · {reviewBooking.stationName}
+              </p>
+              <button
+                type="button"
+                onClick={() => setReviewBooking(null)}
+                aria-label={t('Đóng')}
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
-            <p className="text-sm text-on-surface-variant">
-              © {new Date().getFullYear()} {t('SmartLocker. Bản quyền thuộc về SmartLocker.')}
-            </p>
-          </div>
-          <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 text-xs text-on-surface-variant">
-            <a className="link-target hover:text-primary transition-colors" href="#support" onClick={(e) => { e.preventDefault(); openLegal('privacy'); }}>{t('Quyền riêng tư')}</a>
-            <a className="link-target hover:text-primary transition-colors" href="#support" onClick={(e) => { e.preventDefault(); openLegal('terms'); }}>{t('Điều khoản dịch vụ')}</a>
-            <a className="link-target hover:text-primary transition-colors" href="#support" onClick={(e) => { e.preventDefault(); openSupport(); }}>{t('Hỗ trợ')}</a>
-            <span className="text-primary font-bold hidden md:inline">Hotline: 1900 1234</span>
+            <StationReviewPanel
+              bookingId={reviewBooking.id}
+              status={reviewBooking.status}
+              stationName={reviewBooking.stationName}
+            />
           </div>
         </div>
-      </footer>
+      )}
+
+      <CustomerFooter onNavigate={onNavigate} />
     </div>
   );
 };

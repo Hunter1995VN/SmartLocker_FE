@@ -16,6 +16,7 @@ import {
     Radio,
     Info,
     ShieldCheck,
+    RotateCcw,
 } from 'lucide-react';
 import adminStationService, {
     type IoTDeviceDto,
@@ -24,16 +25,20 @@ import adminStationService, {
 import { getApiErrorMessage } from '../../../api/client';
 import ModalOverlay from '../../ui/ModalOverlay';
 import Pagination, { usePagination } from '../Pagination';
+import { useLanguage, useT } from '../../../i18n';
 
 interface IoTDeviceFleetManagementViewProps {
     onShowToast?: (message: string, type?: 'success' | 'error') => void;
 }
 
 export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceFleetManagementViewProps) {
+    const t = useT();
+    const { lang } = useLanguage();
     const [devices, setDevices] = useState<IoTDeviceDto[]>([]);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [searchQuery, setSearchQuery] = useState<string>('');
     const [filterStatus, setFilterStatus] = useState<'all' | 'ONLINE' | 'OFFLINE' | 'UNPROVISIONED'>('all');
+    const [wifiFilter, setWifiFilter] = useState<'all' | 'STRONG' | 'WEAK'>('all');
 
     // Selected action states
     const [selectedDeviceForReboot, setSelectedDeviceForReboot] = useState<IoTDeviceDto | null>(null);
@@ -74,20 +79,37 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
 
     // Filtered devices
     const filteredDevices = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
         return devices.filter(d => {
             const matchSearch =
-                d.deviceCode.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                d.stationName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                d.stationAddress.toLowerCase().includes(searchQuery.toLowerCase());
+                !q ||
+                (d.deviceCode || '').toLowerCase().includes(q) ||
+                (d.stationName || '').toLowerCase().includes(q) ||
+                (d.stationAddress || '').toLowerCase().includes(q) ||
+                (d.firmwareVersion || '').toLowerCase().includes(q);
 
             if (!matchSearch) return false;
             if (filterStatus === 'UNPROVISIONED') {
-                return !d.isProvisioned || d.connectivityStatus === 'UNPROVISIONED';
+                if (d.isProvisioned && d.connectivityStatus !== 'UNPROVISIONED') return false;
+            } else if (filterStatus !== 'all' && d.connectivityStatus !== filterStatus) {
+                return false;
             }
-            if (filterStatus !== 'all' && d.connectivityStatus !== filterStatus) return false;
+
+            if (wifiFilter === 'STRONG') {
+                return typeof d.wifiRssi === 'number' && d.wifiRssi >= -65;
+            }
+            if (wifiFilter === 'WEAK') {
+                return typeof d.wifiRssi === 'number' && d.wifiRssi < -65;
+            }
             return true;
         });
-    }, [devices, searchQuery, filterStatus]);
+    }, [devices, searchQuery, filterStatus, wifiFilter]);
+    const hasActiveFilter = searchQuery.trim() !== '' || filterStatus !== 'all' || wifiFilter !== 'all';
+    const resetFilters = () => {
+        setSearchQuery('');
+        setFilterStatus('all');
+        setWifiFilter('all');
+    };
     const pgDevices = usePagination(filteredDevices, 10);
 
     // Handle Reboot (UC-S09)
@@ -98,7 +120,7 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
         try {
             const res = await adminStationService.rebootDevice(selectedDeviceForReboot.stationId);
             if (res.success) {
-                if (onShowToast) onShowToast(res.data?.message || 'Đã phát lệnh khởi động lại ESP32!', 'success');
+                if (onShowToast) onShowToast(res.data?.message || t('Đã phát lệnh khởi động lại ESP32!'), 'success');
                 // Tạm thời hiển thị REBOOTING trên giao diện
                 setDevices(prev =>
                     prev.map(d =>
@@ -108,10 +130,10 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                     )
                 );
             } else {
-                if (onShowToast) onShowToast(res.message || 'Không thể gửi lệnh Reboot', 'error');
+                if (onShowToast) onShowToast(res.message || t('Không thể gửi lệnh Reboot'), 'error');
             }
         } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : 'Lỗi kết nối';
+            const msg = err instanceof Error ? err.message : t('Lỗi kết nối');
             if (onShowToast) onShowToast(msg, 'error');
         } finally {
             setIsRebooting(false);
@@ -131,7 +153,8 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
             const result = await adminStationService.triggerSelfTest(device.stationId);
             setDiagnosticsModal({ device, result });
         } catch (err: unknown) {
-            onShowToast?.(getApiErrorMessage(err, err instanceof Error ? err.message : 'Không thể chạy Self-Test.'), 'error');
+            const message = getApiErrorMessage(err, err instanceof Error ? err.message : 'Không thể chạy Self-Test.');
+            onShowToast?.(t(message), 'error');
         } finally {
             setTestingDeviceId(null);
         }
@@ -150,10 +173,10 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                         </span>
                         <div>
                             <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
-                                Quản lý & Giám sát Thiết bị IoT (ESP32 Fleet)
+                                {t('Quản lý & Giám sát Thiết bị IoT (ESP32 Fleet)')}
                             </h1>
                             <p className="text-xs text-slate-500">
-                                Theo dõi tín hiệu Heartbeat thời gian thực (UC-S01), kích hoạt chu trình chẩn đoán rơ-le/cảm biến (UC-S07) và khởi động lại vi điều khiển từ xa (UC-S09).
+                                {t('Theo dõi tín hiệu Heartbeat thời gian thực (UC-S01), kích hoạt chu trình chẩn đoán rơ-le/cảm biến (UC-S07) và khởi động lại vi điều khiển từ xa (UC-S09).')}
                             </p>
                         </div>
                     </div>
@@ -165,7 +188,7 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                     className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 text-xs font-semibold flex items-center gap-2 shadow-xs cursor-pointer"
                 >
                     <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-                    <span>Làm mới danh sách</span>
+                    <span>{t('Làm mới danh sách')}</span>
                 </button>
             </div>
 
@@ -173,87 +196,111 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
                     <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-                        Trạm có mạch phần cứng
+                        {t('Trạm có mạch phần cứng')}
                     </span>
                     <div className="flex items-baseline gap-2 mt-1">
                         <span className="text-2xl font-extrabold text-slate-900">{provisionedCount}</span>
-                        <span className="text-xs text-slate-500 font-medium">/ {totalCount} trạm</span>
+                        <span className="text-xs text-slate-500 font-medium">{t('/ {count} trạm', { count: totalCount })}</span>
                     </div>
                 </div>
 
                 <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
                     <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block">
-                        Đang kết nối (Online)
+                        {t('Đang kết nối (Online)')}
                     </span>
                     <div className="flex items-baseline gap-2 mt-1">
                         <span className="text-2xl font-extrabold text-emerald-600">{onlineCount}</span>
-                        <span className="text-xs text-emerald-700 font-medium">thiết bị</span>
+                        <span className="text-xs text-emerald-700 font-medium">{t('thiết bị')}</span>
                     </div>
                 </div>
 
                 <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
                     <span className="text-xs font-bold text-rose-500 uppercase tracking-wider block">
-                        Mất kết nối (Offline)
+                        {t('Mất kết nối (Offline)')}
                     </span>
                     <div className="flex items-baseline gap-2 mt-1">
                         <span className="text-2xl font-extrabold text-rose-600">{offlineCount}</span>
-                        <span className="text-xs text-rose-500 font-medium">thiết bị</span>
+                        <span className="text-xs text-rose-500 font-medium">{t('thiết bị')}</span>
                     </div>
                 </div>
 
                 <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs">
                     <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-                        Chưa gắn phần cứng
+                        {t('Chưa gắn phần cứng')}
                     </span>
                     <div className="flex items-baseline gap-2 mt-1">
                         <span className="text-2xl font-extrabold text-slate-600">{unprovisionedCount}</span>
-                        <span className="text-xs text-slate-500 font-medium">chưa lắp đặt</span>
+                        <span className="text-xs text-slate-500 font-medium">{t('chưa lắp đặt')}</span>
                     </div>
                 </div>
             </div>
 
             {/* Filter and Search Bar */}
             <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
-                <div className="relative min-w-[280px] flex-1 max-w-md">
+                <div className="relative min-w-[240px] flex-1 max-w-md">
                     <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                         type="text"
                         value={searchQuery}
                         onChange={e => setSearchQuery(e.target.value)}
-                        placeholder="Tìm theo mã thiết bị, tên trạm hoặc địa chỉ..."
+                        placeholder={t('Tìm theo mã thiết bị, firmware, tên trạm hoặc địa chỉ...')}
                         className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     />
                 </div>
 
-                <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
-                    <button
-                        type="button"
-                        onClick={() => setFilterStatus('all')}
-                        className={`px-3 py-1 rounded-lg cursor-pointer ${filterStatus === 'all' ? 'bg-white text-slate-800 shadow-xs' : 'text-slate-500 hover:text-slate-800'}`}
+                <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+                        <button
+                            type="button"
+                            onClick={() => setFilterStatus('all')}
+                            className={`px-3 py-1 rounded-lg cursor-pointer ${filterStatus === 'all' ? 'bg-white text-slate-800 shadow-xs' : 'text-slate-500 hover:text-slate-800'}`}
+                        >
+                            {t('Tất cả ({count})', { count: totalCount })}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setFilterStatus('ONLINE')}
+                            className={`px-3 py-1 rounded-lg cursor-pointer ${filterStatus === 'ONLINE' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-500'}`}
+                        >
+                            Online ({onlineCount})
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setFilterStatus('OFFLINE')}
+                            className={`px-3 py-1 rounded-lg cursor-pointer ${filterStatus === 'OFFLINE' ? 'bg-white text-rose-700 shadow-xs' : 'text-slate-500'}`}
+                        >
+                            Offline ({offlineCount})
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setFilterStatus('UNPROVISIONED')}
+                            className={`px-3 py-1 rounded-lg cursor-pointer ${filterStatus === 'UNPROVISIONED' ? 'bg-white text-slate-700 shadow-xs' : 'text-slate-500'}`}
+                        >
+                            {t('Chưa gắn mạch ({count})', { count: unprovisionedCount })}
+                        </button>
+                    </div>
+
+                    <select
+                        aria-label={t('Lọc theo cường độ sóng Wi-Fi')}
+                        value={wifiFilter}
+                        onChange={e => setWifiFilter(e.target.value as 'all' | 'STRONG' | 'WEAK')}
+                        className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:bg-white focus:border-blue-500 focus:outline-none cursor-pointer"
                     >
-                        Tất cả ({totalCount})
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setFilterStatus('ONLINE')}
-                        className={`px-3 py-1 rounded-lg cursor-pointer ${filterStatus === 'ONLINE' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-500'}`}
-                    >
-                        Online ({onlineCount})
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setFilterStatus('OFFLINE')}
-                        className={`px-3 py-1 rounded-lg cursor-pointer ${filterStatus === 'OFFLINE' ? 'bg-white text-rose-700 shadow-xs' : 'text-slate-500'}`}
-                    >
-                        Offline ({offlineCount})
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setFilterStatus('UNPROVISIONED')}
-                        className={`px-3 py-1 rounded-lg cursor-pointer ${filterStatus === 'UNPROVISIONED' ? 'bg-white text-slate-700 shadow-xs' : 'text-slate-500'}`}
-                    >
-                        Chưa gắn mạch ({unprovisionedCount})
-                    </button>
+                        <option value="all">{t('Mọi tín hiệu Wi-Fi')}</option>
+                        <option value="STRONG">{t('Wi-Fi tốt (≥ -65 dBm)')}</option>
+                        <option value="WEAK">{t('Wi-Fi yếu (< -65 dBm)')}</option>
+                    </select>
+
+                    {hasActiveFilter && (
+                        <button
+                            type="button"
+                            onClick={resetFilters}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-xs font-semibold transition cursor-pointer"
+                        >
+                            <RotateCcw className="w-3 h-3" />
+                            {t('Xóa lọc ({filtered}/{total})', { filtered: filteredDevices.length, total: totalCount })}
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -263,12 +310,12 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                     <table className="w-full text-left text-xs">
                         <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase text-xs tracking-wider font-bold">
                             <tr>
-                                <th className="px-5 py-3.5">Mã thiết bị / Trạm liên kết</th>
-                                <th className="px-4 py-3.5">Trạng thái kết nối</th>
-                                <th className="px-4 py-3.5">Sóng Wi-Fi & Phần cứng</th>
-                                <th className="px-4 py-3.5">Thời gian hoạt động (Uptime)</th>
-                                <th className="px-4 py-3.5">Lần cuối Heartbeat</th>
-                                <th className="px-5 py-3.5 text-right">Điều khiển & Chẩn đoán</th>
+                                <th className="px-5 py-3.5">{t('Mã thiết bị / Trạm liên kết')}</th>
+                                <th className="px-4 py-3.5">{t('Trạng thái kết nối')}</th>
+                                <th className="px-4 py-3.5">{t('Sóng Wi-Fi & Phần cứng')}</th>
+                                <th className="px-4 py-3.5">{t('Thời gian hoạt động (Uptime)')}</th>
+                                <th className="px-4 py-3.5">{t('Lần cuối Heartbeat')}</th>
+                                <th className="px-5 py-3.5 text-right">{t('Điều khiển & Chẩn đoán')}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 font-medium">
@@ -276,15 +323,15 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                                 <tr>
                                     <td colSpan={6} className="py-12 text-center text-slate-500">
                                         <div className="w-7 h-7 border-2 border-blue-500/20 border-t-blue-500 rounded-full animate-spin mx-auto mb-2" />
-                                        <p className="text-xs">Đang tải danh sách thiết bị vi điều khiển...</p>
+                                        <p className="text-xs">{t('Đang tải danh sách thiết bị vi điều khiển...')}</p>
                                     </td>
                                 </tr>
                             ) : filteredDevices.length === 0 ? (
                                 <tr>
                                     <td colSpan={6} className="py-12 text-center text-slate-500">
                                         <Cpu className="w-8 h-8 text-slate-300 mx-auto mb-2 stroke-[1.5]" />
-                                        <p className="text-xs font-semibold text-slate-600">Không tìm thấy thiết bị IoT nào</p>
-                                        <p className="text-xs text-slate-500 mt-0.5">Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc</p>
+                                        <p className="text-xs font-semibold text-slate-600">{t('Không tìm thấy thiết bị IoT nào')}</p>
+                                        <p className="text-xs text-slate-500 mt-0.5">{t('Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc')}</p>
                                     </td>
                                 </tr>
                             ) : (
@@ -311,7 +358,7 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                                                             <span className={`font-mono text-xs font-bold ${
                                                                 isUnprovisioned ? 'text-slate-500' : 'text-slate-900'
                                                             }`}>
-                                                                {isUnprovisioned ? 'CHƯA_GẮN_MẠCH' : device.deviceCode}
+                                                                {isUnprovisioned ? t('CHƯA_GẮN_MẠCH') : device.deviceCode}
                                                             </span>
                                                             {!isUnprovisioned && (
                                                                 <span className="text-xs px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200 font-mono">
@@ -353,25 +400,25 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                                                                 : 'bg-slate-400'
                                                         }`}
                                                     />
-                                                    {isOnline ? 'Online' : isReboot ? 'Rebooting...' : isOffline ? 'Offline' : 'Chưa gắn mạch'}
+                                                    {isOnline ? 'Online' : isReboot ? 'Rebooting...' : isOffline ? 'Offline' : t('Chưa gắn mạch')}
                                                 </span>
                                             </td>
 
                                             {/* Wi-Fi & Spec */}
                                             <td className="px-4 py-4">
                                                 {isUnprovisioned ? (
-                                                    <span className="text-xs text-slate-500 font-mono">-- (Chưa lắp đặt)</span>
+                                                    <span className="text-xs text-slate-500 font-mono">{t('-- (Chưa lắp đặt)')}</span>
                                                 ) : (
                                                     <div className="space-y-0.5 text-xs text-slate-600">
                                                         <div className="flex items-center gap-1.5">
                                                             <Wifi className={`w-3.5 h-3.5 ${isOnline ? 'text-emerald-600' : 'text-slate-500'} shrink-0`} />
                                                             <span className="font-mono font-bold text-xs">
-                                                                {device.wifiRssi ? `${device.wifiRssi} dBm` : 'Mất tín hiệu'}
+                                                                {device.wifiRssi ? `${device.wifiRssi} dBm` : t('Mất tín hiệu')}
                                                             </span>
-                                                            {isOnline && <span className="text-xs text-emerald-600 font-semibold">(Tốt)</span>}
+                                                            {isOnline && <span className="text-xs text-emerald-600 font-semibold">{t('(Tốt)')}</span>}
                                                         </div>
                                                         <p className="text-xs text-slate-500 font-mono">
-                                                            Loại: <span className="text-slate-600 font-bold">{device.deviceType}</span>
+                                                            {t('Loại:')} <span className="text-slate-600 font-bold">{device.deviceType}</span>
                                                         </p>
                                                     </div>
                                                 )}
@@ -386,7 +433,7 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                                                         <Clock className="w-3.5 h-3.5 text-slate-500" />
                                                         <span>
                                                             {device.uptimeSeconds
-                                                                ? `${Math.floor(device.uptimeSeconds / 60)} phút ${device.uptimeSeconds % 60}s`
+                                                                ? t('{minutes} phút {seconds}s', { minutes: Math.floor(device.uptimeSeconds / 60), seconds: device.uptimeSeconds % 60 })
                                                                 : '--'}
                                                         </span>
                                                     </div>
@@ -396,18 +443,18 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                                             {/* Last Seen */}
                                             <td className="px-4 py-4 text-slate-500 text-xs">
                                                 {isUnprovisioned ? (
-                                                    <span className="text-slate-500">Chưa kích hoạt</span>
+                                                    <span className="text-slate-500">{t('Chưa kích hoạt')}</span>
                                                 ) : device.lastSeenAt ? (
-                                                    <span>{new Date(device.lastSeenAt).toLocaleString('vi-VN')}</span>
+                                                    <span>{new Date(device.lastSeenAt).toLocaleString(lang === 'EN' ? 'en-US' : 'vi-VN')}</span>
                                                 ) : (
-                                                    <span className="text-slate-500">Chưa có dữ liệu</span>
+                                                    <span className="text-slate-500">{t('Chưa có dữ liệu')}</span>
                                                 )}
                                             </td>
 
                                             {/* Actions */}
                                             <td className="px-5 py-4 text-right">
                                                 {isUnprovisioned ? (
-                                                    <span className="text-xs text-slate-500 italic">Cần gắn mạch để điều khiển</span>
+                                                    <span className="text-xs text-slate-500 italic">{t('Cần gắn mạch để điều khiển')}</span>
                                                 ) : (
                                                     <div className="flex items-center justify-end gap-2">
                                                         <button
@@ -415,7 +462,7 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                                                             onClick={() => handleRunSelfTest(device)}
                                                             disabled={!isOnline || testingDeviceId !== null}
                                                             className="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200/80 font-bold text-xs transition flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                                                            title={isOnline ? 'Chạy Self-Test phần cứng' : 'Thiết bị cần online để chạy Self-Test'}
+                                                            title={isOnline ? t('Kích hoạt chu trình chẩn đoán tự động (UC-S07)') : t('Thiết bị cần online để chạy Self-Test')}
                                                         >
                                                             <Activity className={`w-3.5 h-3.5 ${testingDeviceId === device.id ? 'animate-spin' : ''}`} />
                                                             <span>{testingDeviceId === device.id ? 'Testing...' : 'Self-Test'}</span>
@@ -426,7 +473,7 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                                                             onClick={() => setSelectedDeviceForReboot(device)}
                                                             disabled={isReboot}
                                                             className="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-200 border border-slate-200 font-bold text-xs transition flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                                                            title="Khởi động lại ESP32 từ xa qua MQTT (UC-S09)"
+                                                            title={t('Khởi động lại ESP32 từ xa qua MQTT (UC-S09)')}
                                                         >
                                                             <RotateCw className="w-3.5 h-3.5" />
                                                             <span>Reboot</span>
@@ -457,10 +504,13 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                                 </span>
                                 <div>
                                     <h3 className="text-sm font-bold text-slate-900">
-                                        Báo cáo Chẩn đoán Phần cứng (UC-S07)
+                                        {t('Báo cáo Chẩn đoán Phần cứng (UC-S07)')}
                                     </h3>
                                     <p className="text-xs text-slate-500 font-mono">
-                                        Thiết bị: {diagnosticsModal.device.deviceCode} · Trạm: {diagnosticsModal.device.stationName}
+                                        {t('Thiết bị: {device} · Trạm: {station}', {
+                                            device: diagnosticsModal.device.deviceCode,
+                                            station: diagnosticsModal.device.stationName,
+                                        })}
                                     </p>
                                 </div>
                             </div>
@@ -476,7 +526,7 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                         <div className={`p-3 border rounded-xl flex items-center justify-between text-xs ${isHealthy ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800'}`}>
                             <span className="font-bold flex items-center gap-1.5">
                                 {isHealthy ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
-                                {diagnosticsModal.result.simulated ? 'Mô phỏng' : 'Thiết bị'} báo {diagnosticsModal.result.status}
+                                {t(diagnosticsModal.result.simulated ? 'Mô phỏng báo {status}' : 'Thiết bị báo {status}', { status: diagnosticsModal.result.status })}
                             </span>
                             <span className="font-mono font-semibold">{diagnosticsModal.result.durationMs} ms</span>
                         </div>
@@ -485,15 +535,15 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                         <div className="grid grid-cols-2 gap-3 text-xs">
                             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
                                 <span className="font-bold text-slate-700 uppercase text-xs tracking-wider block">
-                                    Rơ-le khóa Solenoid
+                                    {t('Rơ-le khóa Solenoid')}
                                 </span>
                                 <div className="space-y-1 font-mono text-xs">
                                     {(['S', 'M', 'L'] as const).map(size => {
                                         const pin = size === 'S' ? 26 : size === 'M' ? 25 : 33;
-                                        const relayStatus = diagnosticsModal.result.relays?.[size] || 'Chưa có dữ liệu';
+                                        const relayStatus = diagnosticsModal.result.relays?.[size] || t('Chưa có dữ liệu');
                                         return (
                                             <div key={size} className="flex justify-between items-center">
-                                                <span>Rơ-le {size} (GPIO {pin}):</span>
+                                                <span>{t('Rơ-le {size} (GPIO {pin}):', { size, pin })}</span>
                                                 <span className={`font-bold ${relayStatus.startsWith('OK') ? 'text-emerald-600' : 'text-amber-700'}`}>{relayStatus}</span>
                                             </div>
                                         );
@@ -503,16 +553,16 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
 
                             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
                                 <span className="font-bold text-slate-700 uppercase text-xs tracking-wider block">
-                                    Cảm biến hành trình cửa
+                                    {t('Cảm biến hành trình cửa')}
                                 </span>
                                 <div className="space-y-1 font-mono text-xs">
                                     {(['S', 'M', 'L'] as const).map(size => {
                                         const pin = size === 'S' ? 27 : size === 'M' ? 32 : 23;
-                                        const state = diagnosticsModal.result.doors?.[size] || 'Chưa có dữ liệu';
+                                        const state = diagnosticsModal.result.doors?.[size] || t('Chưa có dữ liệu');
                                         const isOpen = state === 'OPEN';
                                         return (
                                             <div key={size} className="flex justify-between items-center">
-                                                <span>Cửa {size} (GPIO {pin}):</span>
+                                                <span>{t('Cửa {size} (GPIO {pin}):', { size, pin })}</span>
                                                 <span className={`font-bold px-1.5 py-0.5 rounded text-xs ${
                                                     isOpen ? 'text-amber-700 bg-amber-100' : 'text-slate-800 bg-slate-200'
                                                 }`}>
@@ -531,7 +581,7 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                                 onClick={() => setDiagnosticsModal(null)}
                                 className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-semibold cursor-pointer"
                             >
-                                Đóng báo cáo
+                                {t('Đóng báo cáo')}
                             </button>
                         </div>
                     </div>
@@ -547,17 +597,17 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                                 <AlertTriangle className="w-5 h-5" />
                             </div>
                             <div>
-                                <h4 className="text-sm font-bold text-slate-900">Khởi động lại vi điều khiển?</h4>
-                                <p className="text-xs text-slate-500">UC-S09: Khởi động lại từ xa qua MQTT</p>
+                                <h4 className="text-sm font-bold text-slate-900">{t('Khởi động lại vi điều khiển?')}</h4>
+                                <p className="text-xs text-slate-500">{t('UC-S09: Khởi động lại từ xa qua MQTT')}</p>
                             </div>
                         </div>
 
                         <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
-                            <p><b>Thiết bị:</b> {selectedDeviceForReboot.deviceCode}</p>
-                            <p><b>Trạm:</b> {selectedDeviceForReboot.stationName}</p>
+                            <p><b>{t('Thiết bị:')}</b> {selectedDeviceForReboot.deviceCode}</p>
+                            <p><b>{t('Trạm:')}</b> {selectedDeviceForReboot.stationName}</p>
                             <p className="text-amber-700 font-medium pt-1 flex items-center gap-1">
                                 <Info className="w-3.5 h-3.5" />
-                                Vi điều khiển sẽ ngắt kết nối trong 3-5 giây và tự động boot lại.
+                                {t('Vi điều khiển sẽ ngắt kết nối trong 3-5 giây và tự động boot lại.')}
                             </p>
                         </div>
 
@@ -567,7 +617,7 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                                 onClick={() => setSelectedDeviceForReboot(null)}
                                 className="px-3.5 py-1.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
                             >
-                                Hủy bỏ
+                                {t('Hủy bỏ')}
                             </button>
                             <button
                                 type="button"
@@ -575,7 +625,7 @@ export default function IoTDeviceFleetManagementView({ onShowToast }: IoTDeviceF
                                 disabled={isRebooting}
                                 className="px-3.5 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold transition shadow-xs cursor-pointer disabled:opacity-50"
                             >
-                                {isRebooting ? 'Đang gửi...' : 'Xác nhận Reboot'}
+                                {isRebooting ? t('Đang gửi...') : t('Xác nhận Reboot')}
                             </button>
                         </div>
                     </div>

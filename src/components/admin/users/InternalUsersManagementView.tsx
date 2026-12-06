@@ -16,10 +16,11 @@ import type {
     UserRole,
 } from '../../../api/adminUserService';
 import UserKpiSummaryCards from './UserKpiSummaryCards';
-import UserFilterBar from './UserFilterBar';
+import UserFilterBar, { type UserSortKey } from './UserFilterBar';
 import UserTable from './UserTable';
 import UserDetailControlPanel from './UserDetailControlPanel';
 import UserActionConfirmModal, { type ActionType } from './UserActionConfirmModal';
+import { useT } from '../../../i18n';
 
 interface NotificationState {
     type: 'success' | 'error';
@@ -33,6 +34,7 @@ interface InternalUsersManagementViewProps {
 export default function InternalUsersManagementView({
     onNavigateDebt,
 }: InternalUsersManagementViewProps = {}) {
+    const t = useT();
     // 1. Current Logged-in User & Authorization check
     const currentAdminUser = useMemo(() => {
         try {
@@ -57,6 +59,9 @@ export default function InternalUsersManagementView({
     const [searchQuery, setSearchQuery] = useState('');
     const [statusFilter, setStatusFilter] = useState<string>('ALL'); // 'ALL' | 'ACTIVE' | 'BOOKING_BLOCKED' | 'SUSPENDED' | 'PENDING_VERIFICATION'
     const [roleFilter, setRoleFilter] = useState<string>('ALL'); // 'ALL' | 'STAFF' | 'ADMIN' | 'TRAVELER'
+    const [fromDate, setFromDate] = useState('');
+    const [toDate, setToDate] = useState('');
+    const [sortBy, setSortBy] = useState<UserSortKey>('NEWEST');
 
     // 4. Feedback / Toast
     const [notification, setNotification] = useState<NotificationState | null>(null);
@@ -112,9 +117,12 @@ export default function InternalUsersManagementView({
         loadUsers();
     }, [loadUsers]);
 
-    // 7. Filter & Search Logic
+    // 7. Filter, Date Range & Sort Logic
     const filteredUsers = useMemo(() => {
-        return users.filter((u) => {
+        const fromTs = fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : null;
+        const toTs = toDate ? new Date(`${toDate}T23:59:59.999`).getTime() : null;
+
+        const list = users.filter((u) => {
             // Search match (name, email, phone)
             const query = searchQuery.trim().toLowerCase();
             const matchSearch =
@@ -145,9 +153,45 @@ export default function InternalUsersManagementView({
                 roleFilter === 'ALL' ||
                 (u.role || '').toUpperCase() === roleFilter.toUpperCase();
 
-            return matchSearch && matchStatus && matchRole;
+            // Created date range filter
+            let matchDate = true;
+            if (fromTs !== null || toTs !== null) {
+                const createdTs = u.createdAt ? new Date(u.createdAt).getTime() : NaN;
+                if (isNaN(createdTs)) matchDate = false;
+                else {
+                    if (fromTs !== null && createdTs < fromTs) matchDate = false;
+                    if (toTs !== null && createdTs > toTs) matchDate = false;
+                }
+            }
+
+            return matchSearch && matchStatus && matchRole && matchDate;
         });
-    }, [users, searchQuery, statusFilter, roleFilter]);
+
+        if (sortBy === 'NAME_ASC') {
+            return [...list].sort((a, b) => (a.fullName || a.email || '').localeCompare(b.fullName || b.email || '', 'vi'));
+        }
+        if (sortBy === 'DEBT_DESC') {
+            return [...list].sort((a, b) => Number(b.overdueDebt || 0) - Number(a.overdueDebt || 0));
+        }
+        return [...list].sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+    }, [users, searchQuery, statusFilter, roleFilter, fromDate, toDate, sortBy]);
+
+    const hasActiveFilter =
+        searchQuery.trim() !== '' ||
+        statusFilter !== 'ALL' ||
+        roleFilter !== 'ALL' ||
+        fromDate !== '' ||
+        toDate !== '' ||
+        sortBy !== 'NEWEST';
+
+    const handleResetFilters = () => {
+        setSearchQuery('');
+        setStatusFilter('ALL');
+        setRoleFilter('ALL');
+        setFromDate('');
+        setToDate('');
+        setSortBy('NEWEST');
+    };
 
     // Counters for Quick Tab Badges
     const counters = useMemo(() => {
@@ -204,35 +248,39 @@ export default function InternalUsersManagementView({
             if (confirmActionType === 'LOCK') {
                 const res = await adminUserService.updateUserStatus(confirmTargetUser.id, {
                     status: 'SUSPENDED',
-                    reason: reason || 'Quản trị viên tạm khóa đăng nhập hệ thống',
+                    reason: reason || t('Quản trị viên tạm khóa đăng nhập hệ thống'),
                 });
                 if (res.success) {
                     setNotification({
                         type: 'success',
-                        message: `Đã tạm khóa đăng nhập tài khoản của ${confirmTargetUser.fullName || confirmTargetUser.email} thành công.`,
+                        message: t('Đã tạm khóa đăng nhập tài khoản của {name} thành công.', {
+                            name: confirmTargetUser.fullName || confirmTargetUser.email,
+                        }),
                     });
                     await loadUsers(true);
                 } else {
                     setNotification({
                         type: 'error',
-                        message: res.message || 'Thao tác tạm khóa tài khoản thất bại.',
+                        message: res.message ? t(res.message) : t('Thao tác tạm khóa tài khoản thất bại.'),
                     });
                 }
             } else if (confirmActionType === 'ACTIVATE') {
                 const res = await adminUserService.updateUserStatus(confirmTargetUser.id, {
                     status: 'ACTIVE',
-                    reason: 'Quản trị viên kích hoạt tài khoản đăng nhập',
+                    reason: t('Quản trị viên kích hoạt tài khoản đăng nhập'),
                 });
                 if (res.success) {
                     setNotification({
                         type: 'success',
-                        message: `Đã mở khóa đăng nhập tài khoản của ${confirmTargetUser.fullName || confirmTargetUser.email} thành công.`,
+                        message: t('Đã mở khóa đăng nhập tài khoản của {name} thành công.', {
+                            name: confirmTargetUser.fullName || confirmTargetUser.email,
+                        }),
                     });
                     await loadUsers(true);
                 } else {
                     setNotification({
                         type: 'error',
-                        message: res.message || 'Thao tác kích hoạt tài khoản thất bại.',
+                        message: res.message ? t(res.message) : t('Thao tác kích hoạt tài khoản thất bại.'),
                     });
                 }
             } else if (confirmActionType === 'CHANGE_ROLE' && confirmTargetRole) {
@@ -242,13 +290,15 @@ export default function InternalUsersManagementView({
                 if (res.success) {
                     setNotification({
                         type: 'success',
-                        message: `Đã cập nhật vai trò tài khoản thành ${confirmTargetRole} thành công.`,
+                        message: t('Đã cập nhật vai trò tài khoản thành {role} thành công.', {
+                            role: confirmTargetRole,
+                        }),
                     });
                     await loadUsers(true);
                 } else {
                     setNotification({
                         type: 'error',
-                        message: res.message || 'Cập nhật vai trò thất bại.',
+                        message: res.message ? t(res.message) : t('Cập nhật vai trò thất bại.'),
                     });
                 }
             }
@@ -257,7 +307,7 @@ export default function InternalUsersManagementView({
             const axiosErr = err as { response?: { data?: { message?: string } } };
             setNotification({
                 type: 'error',
-                message: axiosErr.response?.data?.message || 'Có lỗi xảy ra khi thực hiện thao tác.',
+                message: axiosErr.response?.data?.message ? t(axiosErr.response.data.message) : t('Có lỗi xảy ra khi thực hiện thao tác.'),
             });
         } finally {
             setIsProcessingAction(false);
@@ -271,20 +321,20 @@ export default function InternalUsersManagementView({
             if (res.success) {
                 setNotification({
                     type: 'success',
-                    message: `Đã cập nhật vai trò tài khoản thành ${newRole} thành công.`,
+                    message: t('Đã cập nhật vai trò tài khoản thành {role} thành công.', { role: newRole }),
                 });
                 await loadUsers(true);
             } else {
                 setNotification({
                     type: 'error',
-                    message: res.message || 'Cập nhật vai trò thất bại.',
+                    message: res.message ? t(res.message) : t('Cập nhật vai trò thất bại.'),
                 });
             }
         } catch (err: unknown) {
             const axiosErr = err as { response?: { data?: { message?: string } } };
             setNotification({
                 type: 'error',
-                message: axiosErr.response?.data?.message || 'Có lỗi xảy ra khi cập nhật vai trò.',
+                message: axiosErr.response?.data?.message ? t(axiosErr.response.data.message) : t('Có lỗi xảy ra khi cập nhật vai trò.'),
             });
         } finally {
             setIsUpdatingRole(false);
@@ -296,12 +346,12 @@ export default function InternalUsersManagementView({
         if (filteredUsers.length === 0) {
             setNotification({
                 type: 'error',
-                message: 'Không có dữ liệu tài khoản để xuất CSV.',
+                message: t('Không có dữ liệu tài khoản để xuất CSV.'),
             });
             return;
         }
 
-        const headers = ['ID', 'Họ và tên', 'Email', 'Số điện thoại', 'Vai trò', 'Trạng thái tài khoản', 'Dư nợ quá hạn (VNĐ)', 'Ngày tạo'];
+        const headers = ['ID', t('Họ và tên'), 'Email', t('Số điện thoại'), t('Vai trò'), t('Trạng thái tài khoản'), t('Dư nợ quá hạn (VNĐ)'), t('Ngày tạo')];
         const csvRows = [headers.join(',')];
 
         filteredUsers.forEach((u) => {
@@ -312,12 +362,12 @@ export default function InternalUsersManagementView({
 
             const displayStatus =
                 (u.status || '').toUpperCase() === 'SUSPENDED'
-                    ? 'Tạm khóa đăng nhập'
+                    ? t('Tạm khóa đăng nhập')
                     : isBlockedBooking
-                    ? 'Tạm khóa đặt tủ'
+                    ? t('Tạm khóa đặt tủ')
                     : (u.status || '').toUpperCase() === 'PENDING_VERIFICATION'
-                    ? 'Chờ xác nhận'
-                    : 'Hoạt động bình thường';
+                    ? t('Chờ xác nhận')
+                    : t('Hoạt động bình thường');
 
             const row = [
                 `"${u.id}"`,
@@ -343,7 +393,7 @@ export default function InternalUsersManagementView({
 
         setNotification({
             type: 'success',
-            message: `Đã xuất danh sách ${filteredUsers.length} tài khoản ra file CSV!`,
+            message: t('Đã xuất danh sách {n} tài khoản ra file CSV!', { n: filteredUsers.length }),
         });
     };
 
@@ -352,12 +402,12 @@ export default function InternalUsersManagementView({
             {/* Top Breadcrumb & Page Header */}
             <div>
                 <nav className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-1.5">
-                    <span>Quản trị</span>
+                    <span>{t('Quản trị')}</span>
                     <span>/</span>
-                    <span>Quản trị hệ thống</span>
+                    <span>{t('Quản trị hệ thống')}</span>
                     <span>/</span>
                     <span className="text-blue-600 font-bold">
-                        Quản lý tài khoản
+                        {t('Quản lý tài khoản')}
                     </span>
                 </nav>
 
@@ -365,14 +415,14 @@ export default function InternalUsersManagementView({
                     <div>
                         <div className="flex items-center gap-2.5 flex-wrap">
                             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-                                Quản Lý Tài Khoản Hệ Thống
+                                {t('Quản Lý Tài Khoản Hệ Thống')}
                             </h1>
                             <span className="px-2 py-0.5 rounded-md text-xs font-extrabold uppercase bg-blue-100 text-blue-700 border border-blue-200">
-                                TOÀN BỘ TÀI KHOẢN (TRAVELER, STAFF, ADMIN)
+                                {t('TOÀN BỘ TÀI KHOẢN (TRAVELER, STAFF, ADMIN)')}
                             </span>
                         </div>
                         <p className="text-xs text-slate-500 mt-0.5">
-                            Quản lý toàn bộ tài khoản trong hệ thống, phân quyền vai trò và phân định rõ ràng giữa tạm khóa đăng nhập hệ thống vs tạm khóa quyền đặt tủ mới.
+                            {t('Quản lý toàn bộ tài khoản trong hệ thống, phân quyền vai trò và phân định rõ ràng giữa tạm khóa đăng nhập hệ thống vs tạm khóa quyền đặt tủ mới.')}
                         </p>
                     </div>
 
@@ -385,7 +435,7 @@ export default function InternalUsersManagementView({
                                 className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold rounded-xl border border-amber-200 transition cursor-pointer"
                             >
                                 <Receipt className="w-4 h-4 text-amber-600" />
-                                <span>Quản lý dư nợ (Travelers)</span>
+                                <span>{t('Quản lý dư nợ (Travelers)')}</span>
                                 <ArrowRight className="w-3.5 h-3.5 text-amber-600" />
                             </button>
                         )}
@@ -431,6 +481,15 @@ export default function InternalUsersManagementView({
                 onStatusFilterChange={setStatusFilter}
                 roleFilter={roleFilter}
                 onRoleFilterChange={setRoleFilter}
+                fromDate={fromDate}
+                onFromDateChange={setFromDate}
+                toDate={toDate}
+                onToDateChange={setToDate}
+                sortBy={sortBy}
+                onSortByChange={setSortBy}
+                filteredCount={filteredUsers.length}
+                hasActiveFilter={hasActiveFilter}
+                onResetFilters={handleResetFilters}
                 totalCount={counters.total}
                 activeCount={counters.active}
                 bookingBlockedCount={counters.bookingBlocked}

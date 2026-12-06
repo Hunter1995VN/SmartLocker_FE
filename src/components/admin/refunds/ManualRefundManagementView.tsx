@@ -35,6 +35,7 @@ import type {
 import CreateManualRefundModal from './CreateManualRefundModal';
 import ReviewManualRefundModal from './ReviewManualRefundModal';
 import Pagination, { usePagination } from '../Pagination';
+import { useT } from '../../../i18n';
 
 interface ManualRefundManagementViewProps {
     userRole?: string;
@@ -102,6 +103,7 @@ export default function ManualRefundManagementView({
     onNavigateReconciliation,
     onNavigateAudit,
 }: ManualRefundManagementViewProps) {
+    const t = useT();
     const [isAdmin] = useState<boolean>(() => {
         if (userRole) return userRole.trim().toUpperCase() === 'ADMIN';
         try {
@@ -165,14 +167,14 @@ export default function ManualRefundManagementView({
                 showToast(
                     'error',
                     axiosErr.response?.data?.message ||
-                        'Không thể kết nối API Quản lý Lệnh Hoàn tiền Ngoại lệ.'
+                        t('Không thể kết nối API Quản lý Lệnh Hoàn tiền Ngoại lệ.')
                 );
             } finally {
                 setLoading(false);
                 setRefreshing(false);
             }
         },
-        [statusFilter, categoryFilter, searchQuery, candidateSearch, showToast]
+        [statusFilter, categoryFilter, searchQuery, candidateSearch, showToast, t]
     );
 
     useEffect(() => {
@@ -182,14 +184,14 @@ export default function ManualRefundManagementView({
     const handleCreateSubmit = async (payload: CreateManualRefundRequest) => {
         const res = await adminManualRefundService.createRequest(payload);
         if (!res.success) throw new Error(res.message);
-        showToast('success', res.message || 'Đã lập lệnh đề xuất hoàn tiền ngoại lệ thành công!');
+        showToast('success', res.message || t('Đã lập lệnh đề xuất hoàn tiền ngoại lệ thành công!'));
         await fetchAll(true);
     };
 
     const handleApproveSubmit = async (refundId: string, body: ApproveManualRefundRequest) => {
         const res = await adminManualRefundService.approveRequest(refundId, body);
         if (!res.success) throw new Error(res.message);
-        showToast('success', res.message || 'Đã phê duyệt lệnh hoàn tiền ngoại lệ!');
+        showToast('success', res.message || t('Đã phê duyệt lệnh hoàn tiền ngoại lệ!'));
         await fetchAll(true);
     };
 
@@ -198,7 +200,7 @@ export default function ManualRefundManagementView({
             rejectionReason: reason,
         });
         if (!res.success) throw new Error(res.message);
-        showToast('success', res.message || 'Đã từ chối lệnh hoàn tiền ngoại lệ.');
+        showToast('success', res.message || t('Đã từ chối lệnh hoàn tiền ngoại lệ.'));
         await fetchAll(true);
     };
 
@@ -208,7 +210,7 @@ export default function ManualRefundManagementView({
     ) => {
         const res = await adminManualRefundService.confirmDisbursement(refundId, body);
         if (!res.success) throw new Error(res.message);
-        showToast('success', res.message || 'Đã xác nhận tất toán chuyển khoản hoàn tiền!');
+        showToast('success', res.message || t('Đã xác nhận tất toán chuyển khoản hoàn tiền!'));
         await fetchAll(true);
     };
 
@@ -299,16 +301,16 @@ export default function ManualRefundManagementView({
                     <div>
                         <div className="flex items-center gap-2 flex-wrap">
                             <h1 className="text-lg font-extrabold text-slate-900">
-                                Phê Duyệt Lệnh Hoàn Tiền Thủ Công (Trường Hợp Ngoại Lệ)
+                                {t('Phê Duyệt Lệnh Hoàn Tiền Thủ Công (Trường Hợp Ngoại Lệ)')}
                             </h1>
                             <span className="px-2 py-0.5 text-xs font-bold uppercase tracking-wider rounded-full bg-purple-50 text-purple-700 border border-purple-200">
-                                DUYỆT HOÀN TIỀN NGOẠI LỆ
+                                {t('DUYỆT HOÀN TIỀN NGOẠI LỆ')}
                             </span>
                         </div>
                         <p className="text-xs text-slate-500 mt-1">
-                            Xử lý hoàn tiền ngoài quy tắc tự động (kẹt khóa điện từ IoT, mất kết nối trạm, thu trùng
-                            PayOS, khiếu nại bất khả kháng) với hàng rào <strong>chống hoàn vượt thực thu</strong> và
-                            hạch toán trực tiếp sang sổ đối soát <code className="font-mono">Payments</code>.
+                            {t('Xử lý hoàn tiền ngoài quy tắc tự động (kẹt khóa điện từ IoT, mất kết nối trạm, thu trùng PayOS, khiếu nại bất khả kháng) với hàng rào')}{' '}
+                            <strong>{t('chống hoàn vượt thực thu')}</strong> {t('và hạch toán trực tiếp sang sổ đối soát')}{' '}
+                            <code className="font-mono">Payments</code>.
                         </p>
                     </div>
                 </div>
@@ -320,7 +322,7 @@ export default function ManualRefundManagementView({
                             onClick={onNavigateReconciliation}
                             className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-blue-700 flex items-center gap-1.5 transition cursor-pointer"
                         >
-                            <span>Bảng Đối soát PayOS</span>
+                            <span>{t('Bảng Đối soát PayOS')}</span>
                             <ExternalLink className="w-3.5 h-3.5" />
                         </button>
                     )}
@@ -334,7 +336,7 @@ export default function ManualRefundManagementView({
                         <RefreshCw
                             className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-purple-600' : ''}`}
                         />
-                        <span>Làm mới</span>
+                        <span>{t('Làm mới')}</span>
                     </button>
 
                     <button
@@ -343,7 +345,7 @@ export default function ManualRefundManagementView({
                         className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5 transition cursor-pointer"
                     >
                         <Download className="w-3.5 h-3.5 text-slate-500" />
-                        <span>Xuất CSV</span>
+                        <span>{t('Xuất CSV')}</span>
                     </button>
 
                     <button
@@ -355,7 +357,7 @@ export default function ManualRefundManagementView({
                         className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-sm shadow-purple-600/25 flex items-center gap-1.5 transition cursor-pointer"
                     >
                         <Plus className="w-4 h-4" />
-                        <span>+ Lập Lệnh Hoàn Tiền Ngoại Lệ</span>
+                        <span>{t('+ Lập Lệnh Hoàn Tiền Ngoại Lệ')}</span>
                     </button>
                 </div>
             </div>
@@ -365,15 +367,15 @@ export default function ManualRefundManagementView({
                 <div className="bg-white rounded-2xl border border-amber-200/90 p-4 shadow-xs">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-amber-700">
-                            Chờ Admin Phê Duyệt
+                            {t('Chờ Admin Phê Duyệt')}
                         </span>
                         <Clock className="w-4 h-4 text-amber-600" />
                     </div>
                     <p className="text-2xl font-extrabold text-amber-700 mt-1.5">
-                        {loading ? '...' : overview?.pendingApprovalCount ?? 0} lệnh
+                        {loading ? '...' : t('{count} lệnh', { count: overview?.pendingApprovalCount ?? 0 })}
                     </p>
                     <p className="text-xs text-slate-500 mt-1">
-                        Tổng đề xuất chờ duyệt:{' '}
+                        {t('Tổng đề xuất chờ duyệt:')}{' '}
                         <strong className="text-slate-800">
                             {formatVnd(overview?.pendingApprovalAmount ?? 0)}
                         </strong>
@@ -383,15 +385,15 @@ export default function ManualRefundManagementView({
                 <div className="bg-white rounded-2xl border border-blue-200/90 p-4 shadow-xs">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-blue-700">
-                            Đã Duyệt · Chờ Chuyển Khoản
+                            {t('Đã Duyệt · Chờ Chuyển Khoản')}
                         </span>
                         <Landmark className="w-4 h-4 text-blue-600" />
                     </div>
                     <p className="text-2xl font-extrabold text-blue-700 mt-1.5">
-                        {loading ? '...' : overview?.approvedPendingPayoutCount ?? 0} lệnh
+                        {loading ? '...' : t('{count} lệnh', { count: overview?.approvedPendingPayoutCount ?? 0 })}
                     </p>
                     <p className="text-xs text-slate-500 mt-1">
-                        Giá trị chờ giải ngân:{' '}
+                        {t('Giá trị chờ giải ngân:')}{' '}
                         <strong className="text-slate-800">
                             {formatVnd(overview?.approvedPendingPayoutAmount ?? 0)}
                         </strong>
@@ -401,7 +403,7 @@ export default function ManualRefundManagementView({
                 <div className="bg-white rounded-2xl border border-emerald-200/90 p-4 shadow-xs">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                            Đã Hoàn Tiền Ngoại Lệ
+                            {t('Đã Hoàn Tiền Ngoại Lệ')}
                         </span>
                         <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                     </div>
@@ -409,23 +411,23 @@ export default function ManualRefundManagementView({
                         {loading ? '...' : formatVnd(overview?.totalDisbursedAmount ?? 0)}
                     </p>
                     <p className="text-xs text-slate-500 mt-1">
-                        {overview?.disbursedCount ?? 0} lệnh hoàn tất · TB{' '}
-                        <strong>{formatVnd(overview?.averageRefundAmount ?? 0)}/lệnh</strong>
+                        {t('{count} lệnh hoàn tất · TB', { count: overview?.disbursedCount ?? 0 })}{' '}
+                        <strong>{t('{amount}/lệnh', { amount: formatVnd(overview?.averageRefundAmount ?? 0) })}</strong>
                     </p>
                 </div>
 
                 <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                            Đã Từ Chối / Bảo Vệ Quỹ
+                            {t('Đã Từ Chối / Bảo Vệ Quỹ')}
                         </span>
                         <ShieldCheck className="w-4 h-4 text-purple-600" />
                     </div>
                     <p className="text-2xl font-extrabold text-slate-900 mt-1.5">
-                        {loading ? '...' : overview?.rejectedCount ?? 0} lệnh
+                        {loading ? '...' : t('{count} lệnh', { count: overview?.rejectedCount ?? 0 })}
                     </p>
                     <p className="text-xs text-emerald-600 font-semibold mt-1">
-                        Chặn 100% hoàn vượt thực thu PayOS
+                        {t('Chặn 100% hoàn vượt thực thu PayOS')}
                     </p>
                 </div>
             </div>
@@ -465,7 +467,7 @@ export default function ManualRefundManagementView({
                             }`}
                         >
                             <Icon className="w-3.5 h-3.5" />
-                            <span>{tab.label}</span>
+                            <span>{t(tab.label)}</span>
                             {typeof tab.badge === 'number' && (
                                 <span
                                     className={`px-1.5 py-0.2 rounded-full text-xs font-extrabold ${
@@ -491,7 +493,7 @@ export default function ManualRefundManagementView({
                                 type="text"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Tìm mã lệnh MRF-..., mã đơn BK-..., Mã đơn PayOS, tên khách..."
+                                placeholder={t('Tìm mã lệnh MRF-..., mã đơn BK-..., Mã đơn PayOS, tên khách...')}
                                 className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:border-purple-600 focus:outline-none"
                             />
                         </div>
@@ -502,11 +504,11 @@ export default function ManualRefundManagementView({
                                 onChange={(e) => setStatusFilter(e.target.value)}
                                 className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-700"
                             >
-                                <option value="ALL">Tất cả trạng thái</option>
-                                <option value="PENDING_APPROVAL">Chờ Admin duyệt</option>
-                                <option value="APPROVED_PENDING_PAYOUT">Chờ chuyển khoản</option>
-                                <option value="DISBURSED">Đã hoàn tiền</option>
-                                <option value="REJECTED">Đã từ chối</option>
+                                <option value="ALL">{t('Tất cả trạng thái')}</option>
+                                <option value="PENDING_APPROVAL">{t('Chờ Admin duyệt')}</option>
+                                <option value="APPROVED_PENDING_PAYOUT">{t('Chờ chuyển khoản')}</option>
+                                <option value="DISBURSED">{t('Đã hoàn tiền')}</option>
+                                <option value="REJECTED">{t('Đã từ chối')}</option>
                             </select>
 
                             <select
@@ -514,11 +516,11 @@ export default function ManualRefundManagementView({
                                 onChange={(e) => setCategoryFilter(e.target.value)}
                                 className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-700"
                             >
-                                <option value="ALL">Mọi nhóm ngoại lệ</option>
-                                <option value="HARDWARE_LOCK_JAM">Sự cố kẹt khóa / IoT</option>
-                                <option value="STATION_OUTAGE">Mất điện / Mất kết nối trạm</option>
-                                <option value="DUPLICATE_OR_OVERCHARGE">Thu trùng / Lệch phí PayOS</option>
-                                <option value="FORCE_MAJEURE_COMPLAINT">Bất khả kháng / CSKH</option>
+                                <option value="ALL">{t('Mọi nhóm ngoại lệ')}</option>
+                                <option value="HARDWARE_LOCK_JAM">{t('Sự cố kẹt khóa / IoT')}</option>
+                                <option value="STATION_OUTAGE">{t('Mất điện / Mất kết nối trạm')}</option>
+                                <option value="DUPLICATE_OR_OVERCHARGE">{t('Thu trùng / Lệch phí PayOS')}</option>
+                                <option value="FORCE_MAJEURE_COMPLAINT">{t('Bất khả kháng / CSKH')}</option>
                             </select>
                         </div>
                     </div>
@@ -528,32 +530,31 @@ export default function ManualRefundManagementView({
                         <table className="w-full text-left border-collapse text-xs">
                             <thead>
                                 <tr className="bg-slate-50/90 border-b border-slate-200 text-xs font-bold uppercase text-slate-500">
-                                    <th className="py-3 px-4">Mã Lệnh & Thời gian</th>
-                                    <th className="py-3 px-4">Đơn đặt & Giao dịch Gốc</th>
-                                    <th className="py-3 px-4">Nhóm Ngoại lệ & Lý do</th>
-                                    <th className="py-3 px-4">Số tiền Hoàn / Thu gốc</th>
-                                    <th className="py-3 px-4">Người Đề xuất / Duyệt</th>
-                                    <th className="py-3 px-4">Trạng thái</th>
-                                    <th className="py-3 px-4 text-right">Thẩm định</th>
+                                    <th className="py-3 px-4">{t('Mã Lệnh & Thời gian')}</th>
+                                    <th className="py-3 px-4">{t('Đơn đặt & Giao dịch Gốc')}</th>
+                                    <th className="py-3 px-4">{t('Nhóm Ngoại lệ & Lý do')}</th>
+                                    <th className="py-3 px-4">{t('Số tiền Hoàn / Thu gốc')}</th>
+                                    <th className="py-3 px-4">{t('Người Đề xuất / Duyệt')}</th>
+                                    <th className="py-3 px-4">{t('Trạng thái')}</th>
+                                    <th className="py-3 px-4 text-right">{t('Thẩm định')}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
                                 {loading ? (
                                     <tr>
                                         <td colSpan={7} className="py-12 text-center text-slate-500">
-                                            Đang tải danh sách lệnh hoàn tiền ngoại lệ...
+                                            {t('Đang tải danh sách lệnh hoàn tiền ngoại lệ...')}
                                         </td>
                                     </tr>
                                 ) : items.length === 0 ? (
                                     <tr>
                                         <td colSpan={7} className="py-12 text-center space-y-2">
                                             <p className="text-slate-500 font-semibold">
-                                                Chưa có lệnh hoàn tiền ngoại lệ nào trong bộ lọc hiện tại.
+                                                {t('Chưa có lệnh hoàn tiền ngoại lệ nào trong bộ lọc hiện tại.')}
                                             </p>
                                             <p className="text-xs text-slate-500">
-                                                Nhấn nút <strong>+ Lập Lệnh Hoàn Tiền Ngoại Lệ</strong> hoặc chuyển sang
-                                                tab <strong>Tra cứu Giao dịch PAID</strong> để khởi tạo đề xuất từ giao
-                                                dịch thực tế.
+                                                {t('Nhấn nút')} <strong>{t('+ Lập Lệnh Hoàn Tiền Ngoại Lệ')}</strong> {t('hoặc chuyển sang tab')}{' '}
+                                                <strong>{t('Tra cứu Giao dịch PAID')}</strong> {t('để khởi tạo đề xuất từ giao dịch thực tế.')}
                                             </p>
                                         </td>
                                     </tr>
@@ -590,7 +591,7 @@ export default function ManualRefundManagementView({
                                                     <span
                                                         className={`inline-block px-2 py-0.5 rounded-full text-xs font-extrabold border ${cat.cls}`}
                                                     >
-                                                        {cat.label}
+                                                        {t(cat.label)}
                                                     </span>
                                                     <p className="text-slate-700 mt-1 line-clamp-2">
                                                         {item.reasonSummary}
@@ -608,8 +609,10 @@ export default function ManualRefundManagementView({
                                                         {formatVnd(item.approvedAmount ?? item.requestedAmount)}
                                                     </p>
                                                     <p className="text-xs text-slate-500">
-                                                        / Thu gốc {formatVnd(item.originalPaidAmount)} (
-                                                        {item.refundPercentOfPaid}%)
+                                                        {t('/ Thu gốc {amount} ({percent}%)', {
+                                                            amount: formatVnd(item.originalPaidAmount),
+                                                            percent: item.refundPercentOfPaid,
+                                                        })}
                                                     </p>
                                                     {item.gatewayTransferRef && (
                                                         <p className="text-xs font-mono text-emerald-700 font-bold">
@@ -620,12 +623,12 @@ export default function ManualRefundManagementView({
 
                                                 <td className="py-3.5 px-4">
                                                     <p className="text-slate-700">
-                                                        Đề xuất: <strong>{item.requestedByName}</strong> (
+                                                        {t('Đề xuất:')} <strong>{item.requestedByName}</strong> (
                                                         {item.requestedByRole})
                                                     </p>
                                                     {item.reviewedByName && (
                                                         <p className="text-xs text-emerald-700 mt-0.5">
-                                                            Duyệt: <strong>{item.reviewedByName}</strong>
+                                                            {t('Duyệt:')} <strong>{item.reviewedByName}</strong>
                                                         </p>
                                                     )}
                                                 </td>
@@ -634,7 +637,7 @@ export default function ManualRefundManagementView({
                                                     <span
                                                         className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${st.cls}`}
                                                     >
-                                                        {st.label}
+                                                        {t(st.label)}
                                                     </span>
                                                 </td>
 
@@ -653,10 +656,10 @@ export default function ManualRefundManagementView({
                                                         <Eye className="w-3.5 h-3.5" />
                                                         <span>
                                                             {item.status === 'PENDING_APPROVAL' && isAdmin
-                                                                ? 'Xét duyệt ngay'
+                                                                ? t('Xét duyệt ngay')
                                                                 : item.status === 'APPROVED_PENDING_PAYOUT' && isAdmin
-                                                                ? 'Xác nhận Chi'
-                                                                : 'Chi tiết hồ sơ'}
+                                                                ? t('Xác nhận Chi')
+                                                                : t('Chi tiết hồ sơ')}
                                                         </span>
                                                     </button>
                                                 </td>
@@ -679,11 +682,10 @@ export default function ManualRefundManagementView({
                     <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                             <h3 className="text-sm font-extrabold text-slate-900">
-                                Danh sách Giao dịch Đã Thu Tiền (PAID) & Hạn Mức Còn Được Phép Hoàn
+                                {t('Danh sách Giao dịch Đã Thu Tiền (PAID) & Hạn Mức Còn Được Phép Hoàn')}
                             </h3>
                             <p className="text-xs text-slate-500">
-                                Chọn nhanh 1 giao dịch thực tế để khởi tạo lệnh hoàn tiền ngoại lệ chuẩn xác, không lo
-                                nhập sai mã đơn hoặc vượt số tiền thực thu.
+                                {t('Chọn nhanh 1 giao dịch thực tế để khởi tạo lệnh hoàn tiền ngoại lệ chuẩn xác, không lo nhập sai mã đơn hoặc vượt số tiền thực thu.')}
                             </p>
                         </div>
                         <div className="relative w-full sm:w-72">
@@ -692,7 +694,7 @@ export default function ManualRefundManagementView({
                                 type="text"
                                 value={candidateSearch}
                                 onChange={(e) => setCandidateSearch(e.target.value)}
-                                placeholder="Tìm OrderCode, BK-..., khách hàng..."
+                                placeholder={t('Tìm OrderCode, BK-..., khách hàng...')}
                                 className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs focus:border-purple-600 focus:outline-none"
                             />
                         </div>
@@ -702,20 +704,20 @@ export default function ManualRefundManagementView({
                         <table className="w-full text-left border-collapse text-xs">
                             <thead>
                                 <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-500">
-                                    <th className="py-3 px-4">Mã đơn PayOS</th>
-                                    <th className="py-3 px-4">Đơn đặt & Trạng thái</th>
-                                    <th className="py-3 px-4">Khách hàng & Trạm</th>
-                                    <th className="py-3 px-4">Thực thu Gốc</th>
-                                    <th className="py-3 px-4">Đã hoàn / Đang chờ</th>
-                                    <th className="py-3 px-4">Trần hoàn khả dụng</th>
-                                    <th className="py-3 px-4 text-right">Thao tác</th>
+                                    <th className="py-3 px-4">{t('Mã đơn PayOS')}</th>
+                                    <th className="py-3 px-4">{t('Đơn đặt & Trạng thái')}</th>
+                                    <th className="py-3 px-4">{t('Khách hàng & Trạm')}</th>
+                                    <th className="py-3 px-4">{t('Thực thu Gốc')}</th>
+                                    <th className="py-3 px-4">{t('Đã hoàn / Đang chờ')}</th>
+                                    <th className="py-3 px-4">{t('Trần hoàn khả dụng')}</th>
+                                    <th className="py-3 px-4 text-right">{t('Thao tác')}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
                                 {candidates.length === 0 ? (
                                     <tr>
                                         <td colSpan={7} className="py-10 text-center text-slate-500">
-                                            Không tìm thấy giao dịch PAID nào khớp từ khóa.
+                                            {t('Không tìm thấy giao dịch PAID nào khớp từ khóa.')}
                                         </td>
                                     </tr>
                                 ) : (
@@ -731,7 +733,9 @@ export default function ManualRefundManagementView({
                                                 <p className="font-bold text-blue-600">{c.bookingCode}</p>
                                                 <span className="text-xs text-slate-500">
                                                     {c.bookingStatus}{' '}
-                                                    {c.lockerCode ? `· Ô ${c.lockerCode}` : `· Size ${c.lockerSize}`}
+                                                    {c.lockerCode
+                                                        ? t('· Ô {code}', { code: c.lockerCode })
+                                                        : t('· Size {size}', { size: c.lockerSize })}
                                                 </span>
                                             </td>
                                             <td className="py-3 px-4">
@@ -757,12 +761,12 @@ export default function ManualRefundManagementView({
                                                         }}
                                                         className="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-bold text-xs transition cursor-pointer"
                                                     >
-                                                        Lập lệnh hoàn tiền →
+                                                        {t('Lập lệnh hoàn tiền →')}
                                                     </button>
                                                 ) : (
                                                     <span className="inline-flex items-center gap-1 text-xs text-slate-500 font-semibold">
                                                         <XCircle className="w-3.5 h-3.5" />
-                                                        Đã hoàn tối đa
+                                                        {t('Đã hoàn tối đa')}
                                                     </span>
                                                 )}
                                             </td>
@@ -783,7 +787,7 @@ export default function ManualRefundManagementView({
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                     <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-3.5">
                         <h3 className="text-sm font-extrabold text-slate-900">
-                            Phân bổ Giá trị Hoàn tiền theo Nhóm Nguyên nhân Ngoại lệ
+                            {t('Phân bổ Giá trị Hoàn tiền theo Nhóm Nguyên nhân Ngoại lệ')}
                         </h3>
                         <div className="space-y-3">
                             {(overview?.categoryBreakdown ?? []).map((stat) => (
@@ -793,9 +797,9 @@ export default function ManualRefundManagementView({
                                 >
                                     <div>
                                         <p className="text-xs font-extrabold text-slate-800">
-                                            {stat.categoryLabel}
+                                            {t(stat.categoryLabel)}
                                         </p>
-                                        <p className="text-xs text-slate-500">{stat.count} hồ sơ phát sinh</p>
+                                        <p className="text-xs text-slate-500">{t('{count} hồ sơ phát sinh', { count: stat.count })}</p>
                                     </div>
                                     <span className="font-mono text-sm font-extrabold text-purple-700">
                                         {formatVnd(stat.totalAmount)}
@@ -808,7 +812,7 @@ export default function ManualRefundManagementView({
                     <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-3.5 text-xs">
                         <div className="flex items-center justify-between">
                             <h3 className="text-sm font-extrabold text-slate-900">
-                                Quy tắc Kiểm soát Nội bộ & Hạch toán Kế toán
+                                {t('Quy tắc Kiểm soát Nội bộ & Hạch toán Kế toán')}
                             </h3>
                             {onNavigateAudit && (
                                 <button
@@ -816,7 +820,7 @@ export default function ManualRefundManagementView({
                                     onClick={onNavigateAudit}
                                     className="text-blue-600 hover:underline font-bold flex items-center gap-1 cursor-pointer"
                                 >
-                                    <span>Mở Nhật ký kiểm tra</span>
+                                    <span>{t('Mở Nhật ký kiểm tra')}</span>
                                     <ExternalLink className="w-3.5 h-3.5" />
                                 </button>
                             )}
@@ -824,26 +828,28 @@ export default function ManualRefundManagementView({
 
                         <div className="space-y-2.5 text-slate-600">
                             <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-950">
-                                <p className="font-bold">1. Chốt chặn Chống hoàn lố (Anti-Over-Refund Guardrail)</p>
+                                <p className="font-bold">{t('1. Chốt chặn Chống hoàn lố (Anti-Over-Refund Guardrail)')}</p>
                                 <p className="mt-0.5 text-xs">
-                                    Tổng tiền hoàn lũy kế + các lệnh đang chờ duyệt trên cùng một đơn đặt tủ không bao
-                                    giờ được phép vượt quá tổng thực thu đã khớp trạng thái <code className="font-mono">PAID</code> từ cổng PayOS.
+                                    {t('Tổng tiền hoàn lũy kế + các lệnh đang chờ duyệt trên cùng một đơn đặt tủ không bao giờ được phép vượt quá tổng thực thu đã khớp trạng thái')}{' '}
+                                    <code className="font-mono">PAID</code> {t('từ cổng PayOS.')}
                                 </p>
                             </div>
                             <div className="p-3 rounded-xl bg-purple-50/70 border border-purple-200 text-purple-950">
-                                <p className="font-bold">2. Phân tách Nhiệm vụ (Segregation of Duties — RBAC)</p>
+                                <p className="font-bold">{t('2. Phân tách Nhiệm vụ (Segregation of Duties — RBAC)')}</p>
                                 <p className="mt-0.5 text-xs">
-                                    Nhân viên hiện trường (<strong>STAFF</strong>) được phép lập đề xuất kèm biên bản sự
-                                    cố nhưng bị khóa hoàn toàn quyền phê duyệt. Chỉ Quản trị viên (<strong>ADMIN</strong>) mới có thẩm quyền phê duyệt và xác nhận tất toán chuyển khoản.
+                                    {t('Nhân viên hiện trường (')}<strong>STAFF</strong>
+                                    {t(') được phép lập đề xuất kèm biên bản sự cố nhưng bị khóa hoàn toàn quyền phê duyệt. Chỉ Quản trị viên (')}
+                                    <strong>ADMIN</strong>
+                                    {t(') mới có thẩm quyền phê duyệt và xác nhận tất toán chuyển khoản.')}
                                 </p>
                             </div>
                             <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200 text-blue-950">
-                                <p className="font-bold">3. Đồng bộ Sổ cái Đối soát PayOS</p>
+                                <p className="font-bold">{t('3. Đồng bộ Sổ cái Đối soát PayOS')}</p>
                                 <p className="mt-0.5 text-xs">
-                                    Ngay khi xác nhận giải ngân, hệ thống tự động sinh dòng bút toán{' '}
-                                    <code className="font-mono">Kind = REFUND, Status = REFUNDED</code> vào bảng{' '}
-                                    <code className="font-mono">Payments</code> kèm mã FT ngân hàng, tự động khấu trừ
-                                    chính xác vào Doanh thu thực nhận (Net Revenue).
+                                    {t('Ngay khi xác nhận giải ngân, hệ thống tự động sinh dòng bút toán')}{' '}
+                                    <code className="font-mono">Kind = REFUND, Status = REFUNDED</code> {t('vào bảng')}{' '}
+                                    <code className="font-mono">Payments</code>{' '}
+                                    {t('kèm mã FT ngân hàng, tự động khấu trừ chính xác vào Doanh thu thực nhận (Net Revenue).')}
                                 </p>
                             </div>
                         </div>

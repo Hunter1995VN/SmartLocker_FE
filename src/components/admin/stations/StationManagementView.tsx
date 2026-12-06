@@ -10,6 +10,7 @@ import adminStationService, {
     type CreateStationRequest,
     type UpdateStationRequest,
 } from '../../../api/adminStationService';
+import { useT } from '../../../i18n';
 import StationKpiSummary from './StationKpiSummary';
 import StationListColumn from './StationListColumn';
 import StationDetailPanel from './StationDetailPanel';
@@ -17,7 +18,12 @@ import AddStationModal from './AddStationModal';
 import DeleteStationModal from './DeleteStationModal';
 import BatchPricingModal from './BatchPricingModal';
 
-export default function StationManagementView() {
+interface StationManagementViewProps {
+    initialTab?: 'info' | 'lockers' | 'pricing' | 'hardware';
+}
+
+export default function StationManagementView({ initialTab = 'info' }: StationManagementViewProps) {
+    const t = useT();
     // 1. Data States
     const [stations, setStations] = useState<StationAdminDetailDto[]>([]);
     const [selectedStation, setSelectedStation] = useState<StationAdminDetailDto | null>(null);
@@ -66,11 +72,11 @@ export default function StationManagementView() {
         } catch {
             setStations([]);
             setSelectedStation(null);
-            showToast('Không thể kết nối đến máy chủ lấy danh sách trạm', 'error');
+            showToast(t('Không thể kết nối đến máy chủ lấy danh sách trạm'), 'error');
         } finally {
             setIsLoading(false);
         }
-    }, [showToast]);
+    }, [showToast, t]);
 
     useEffect(() => {
         let isMounted = true;
@@ -90,16 +96,16 @@ export default function StationManagementView() {
         try {
             const res = await adminStationService.createStation(req);
             if (res.success && res.data) {
-                showToast(`Đã thêm mới thành công trạm "${res.data.name}"!`);
+                showToast(t('Đã thêm mới thành công trạm "{name}"!', { name: res.data.name }));
                 setIsAddModalOpen(false);
                 await fetchStations(res.data.id);
                 return true;
             } else {
-                showToast(res.message || 'Lỗi khi tạo trạm tủ', 'error');
+                showToast(res.message || t('Lỗi khi tạo trạm tủ'), 'error');
                 return false;
             }
         } catch {
-            showToast('Lỗi máy chủ khi tạo trạm tủ', 'error');
+            showToast(t('Lỗi máy chủ khi tạo trạm tủ'), 'error');
             return false;
         } finally {
             setIsSubmittingAdd(false);
@@ -113,16 +119,16 @@ export default function StationManagementView() {
         try {
             const res = await adminStationService.updateStation(selectedStation.id, req);
             if (res.success && res.data) {
-                showToast(`Đã cập nhật trạm "${res.data.name}" thành công!`);
+                showToast(t('Đã cập nhật trạm "{name}" thành công!', { name: res.data.name }));
                 setSelectedStation(res.data);
                 setStations(prev => prev.map(s => s.id === res.data.id ? res.data : s));
                 return true;
             } else {
-                showToast(res.message || 'Lỗi cập nhật trạm tủ', 'error');
+                showToast(res.message || t('Lỗi cập nhật trạm tủ'), 'error');
                 return false;
             }
         } catch {
-            showToast('Lỗi máy chủ khi cập nhật trạm tủ', 'error');
+            showToast(t('Lỗi máy chủ khi cập nhật trạm tủ'), 'error');
             return false;
         } finally {
             setIsUpdating(false);
@@ -136,14 +142,14 @@ export default function StationManagementView() {
         try {
             const res = await adminStationService.deleteStation(selectedStation.id);
             if (res.success) {
-                showToast(`Đã ngưng hoạt động trạm "${selectedStation.name}" thành công!`);
+                showToast(t('Đã ngưng hoạt động trạm "{name}" thành công!', { name: selectedStation.name }));
                 setIsDeleteModalOpen(false);
                 await fetchStations();
             } else {
-                showToast(res.message || 'Không thể xóa trạm tủ', 'error');
+                showToast(res.message || t('Không thể xóa trạm tủ'), 'error');
             }
         } catch {
-            showToast('Lỗi máy chủ khi xóa trạm tủ', 'error');
+            showToast(t('Lỗi máy chủ khi xóa trạm tủ'), 'error');
         } finally {
             setIsDeleting(false);
         }
@@ -173,18 +179,18 @@ export default function StationManagementView() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <div className="text-xs font-semibold text-slate-500 mb-1">
-                        Operations / <span className="text-blue-600 font-bold">Quản lý trạm & ô tủ</span>
+                        {t('Vận hành')} / <span className="text-blue-600 font-bold">{t('Quản lý trạm & ô tủ')}</span>
                     </div>
                     <div className="flex items-center gap-2.5 flex-wrap">
                         <h1 className="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">
-                            Station Network & Compartment Configuration
+                            {t('Mạng lưới trạm & Cấu hình ngăn tủ')}
                         </h1>
                         <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-bold tracking-wider uppercase border border-slate-200">
-                            QUẢN LÝ TRẠM & BẢNG GIÁ
+                            {t('QUẢN LÝ TRẠM & BẢNG GIÁ')}
                         </span>
                     </div>
                     <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-                        Add, edit station metadata, high-precision GPS coordinates, S/M/L compartment layout allocation, and multi-tier pricing policy matrix.
+                        {t('Thêm, chỉnh sửa thông tin trạm, tọa độ GPS chính xác cao, phân bổ ngăn tủ S/M/L và ma trận chính sách giá đa tầng.')}
                     </p>
                 </div>
 
@@ -193,7 +199,7 @@ export default function StationManagementView() {
                     {/* Live Sync Status */}
                     <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 shadow-xs text-xs font-mono font-semibold text-slate-700">
                         <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                        <span>MQTT Edge Sync: <b>{activeStationsCount} Stations Active</b></span>
+                        <span>{t('Đồng bộ MQTT Edge:')} <b>{t('{n} trạm đang hoạt động', { n: activeStationsCount })}</b></span>
                     </div>
 
                     {/* Áp dụng giá hàng loạt */}
@@ -203,7 +209,7 @@ export default function StationManagementView() {
                         className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-xs transition cursor-pointer"
                     >
                         <Tag className="w-3.5 h-3.5 text-blue-600" />
-                        <span>Áp dụng giá hàng loạt</span>
+                        <span>{t('Áp dụng giá hàng loạt')}</span>
                     </button>
 
                     {/* Add New Station */}
@@ -213,7 +219,7 @@ export default function StationManagementView() {
                         className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm shadow-blue-500/20 transition cursor-pointer"
                     >
                         <Plus className="w-4 h-4" />
-                        <span>+ Thêm trạm mới</span>
+                        <span>{t('Thêm trạm mới')}</span>
                     </button>
                 </div>
             </div>
@@ -243,6 +249,7 @@ export default function StationManagementView() {
                     <StationDetailPanel
                         station={selectedStation}
                         isLoading={isLoading}
+                        initialTab={initialTab}
                         onUpdateStation={handleUpdateStation}
                         onDeleteRequest={() => setIsDeleteModalOpen(true)}
                         onRefreshStation={() => void fetchStations(selectedStation?.id)}
@@ -256,21 +263,21 @@ export default function StationManagementView() {
             <div className="p-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-3">
                     <span className="font-bold text-slate-800 uppercase tracking-wider text-xs">
-                        EDGE MESH NETWORK STATUS
+                        {t('TRẠNG THÁI MẠNG EDGE MESH')}
                     </span>
                     <div className="w-32 h-2 rounded-full bg-slate-100 overflow-hidden">
                         <div className="h-full bg-emerald-500 w-[95.8%]" />
                     </div>
                     <span className="text-slate-500 font-medium">
-                        {activeStationsCount}/{stations.length} Controllers responding &lt; 50ms
+                        {t('{active}/{total} Bộ điều khiển phản hồi < 50ms', { active: activeStationsCount, total: stations.length })}
                     </span>
                 </div>
 
                 <div className="flex items-center gap-3">
                     <span className="font-mono font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                        24ms Latency
+                        {t('Độ trễ 24ms')}
                     </span>
-                    <span className="font-bold text-slate-700">95.8% Ready</span>
+                    <span className="font-bold text-slate-700">{t('95.8% Sẵn sàng')}</span>
                 </div>
             </div>
 

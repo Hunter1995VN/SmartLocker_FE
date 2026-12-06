@@ -3,12 +3,16 @@ import {
     User, Phone, Shield, Key, AlertTriangle, CheckCircle2,
     Clock, ArrowLeft, Lock, Save,
     RefreshCw, AlertCircle, Calendar,
-    ChevronRight, Camera, Trash2
+    ChevronRight, Camera, Trash2,
+    Eye, EyeOff, Sparkles, Copy, Check
 } from 'lucide-react';
 import CustomerHeader from '../components/layout/CustomerHeader';
+import CustomerFooter from '../components/layout/CustomerFooter';
 import profileService from '../api/profileService';
 import type { UserProfileDto, UserOverdueDebtResponse } from '../api/profileService';
 import { getApiErrorMessage, resolveAssetUrl } from '../api/client';
+import { validateFullName } from '../utils/nameValidation';
+import { generateStrongPassword } from '../utils/passwordGenerator';
 import { useT } from '../i18n';
 
 export const PROFILE_UPDATED_EVENT = 'smartlocker:profile-updated';
@@ -16,6 +20,11 @@ const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 /** Ghi lại hồ sơ mới vào localStorage và báo cho header/dashboard cập nhật ngay. */
+function isPlaceholderPhone(value?: string | null): boolean {
+    if (!value) return false;
+    return /^00\d{8}$/.test(value.trim());
+}
+
 function syncStoredUser(patch: { fullName?: string; phone?: string; avatarUrl?: string | null }) {
     try {
         const stored = localStorage.getItem('smartlocker_user');
@@ -75,6 +84,27 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
     const [changingPassword, setChangingPassword] = useState<boolean>(false);
     const [pwdSuccessMsg, setPwdSuccessMsg] = useState<string>('');
     const [pwdErrorMsg, setPwdErrorMsg] = useState<string>('');
+    const [showNewPassword, setShowNewPassword] = useState<boolean>(false);
+    const [copiedPassword, setCopiedPassword] = useState<boolean>(false);
+
+    const handleSuggestPassword = () => {
+        const suggested = generateStrongPassword(16);
+        setNewPassword(suggested);
+        setConfirmPassword(suggested);
+        setShowNewPassword(true);
+        setCopiedPassword(false);
+    };
+
+    const handleCopyPassword = async () => {
+        if (!newPassword) return;
+        try {
+            await navigator.clipboard.writeText(newPassword);
+            setCopiedPassword(true);
+            setTimeout(() => setCopiedPassword(false), 2000);
+        } catch {
+            // Clipboard API may be unavailable in non-HTTPS contexts
+        }
+    };
 
     // Optional debt summary (for blocking warning pill linking to /overdue-debt)
     const [debtData, setDebtData] = useState<UserOverdueDebtResponse | null>(null);
@@ -94,7 +124,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
             if (profileRes.success && profileRes.data) {
                 setProfile(profileRes.data);
                 setFullName(profileRes.data.fullName || '');
-                setPhone(profileRes.data.phone || '');
+                setPhone(isPlaceholderPhone(profileRes.data.phone) ? '' : (profileRes.data.phone || ''));
 
                 // Cập nhật lại localStorage để header/dashboard đồng bộ
                 syncStoredUser({
@@ -147,7 +177,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
                 setProfileErrorMsg(res.message || t('Không tải được ảnh lên.'));
             }
         } catch (err) {
-            setProfileErrorMsg(getApiErrorMessage(err, t('Không tải được ảnh lên. Vui lòng thử lại.')));
+            setProfileErrorMsg(t(getApiErrorMessage(err, 'Không tải được ảnh lên. Vui lòng thử lại.')));
         } finally {
             setUploadingAvatar(false);
         }
@@ -168,7 +198,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
                 setProfileErrorMsg(res.message || t('Không xóa được ảnh.'));
             }
         } catch (err) {
-            setProfileErrorMsg(getApiErrorMessage(err, t('Không xóa được ảnh. Vui lòng thử lại.')));
+            setProfileErrorMsg(t(getApiErrorMessage(err, 'Không xóa được ảnh. Vui lòng thử lại.')));
         } finally {
             setUploadingAvatar(false);
         }
@@ -180,10 +210,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
         setProfileSuccessMsg('');
         setProfileErrorMsg('');
 
-        if (!fullName.trim() || fullName.trim().length < 2) {
-            setProfileErrorMsg(t('Họ và tên phải có ít nhất 2 ký tự.'));
+        const nameCheck = validateFullName(fullName);
+        if (!nameCheck.isValid) {
+            setProfileErrorMsg(t(nameCheck.errorKey!));
             return;
         }
+        setFullName(nameCheck.normalized);
 
         if (!phone.trim()) {
             setProfileErrorMsg(t('Vui lòng nhập số điện thoại.'));
@@ -194,13 +226,14 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
         try {
             // Không gửi avatarUrl: ảnh đại diện được đổi riêng bằng nút tải ảnh lên.
             const res = await profileService.updateProfile({
-                fullName: fullName.trim(),
+                fullName: nameCheck.normalized,
                 phone: phone.trim(),
             });
 
             if (res.success && res.data) {
                 setProfile(res.data);
                 syncStoredUser({ fullName: res.data.fullName, phone: res.data.phone });
+                window.dispatchEvent(new CustomEvent('smartlocker:notifications-refresh'));
                 setProfileSuccessMsg(t('Cập nhật thông tin cá nhân thành công!'));
                 setTimeout(() => setProfileSuccessMsg(''), 4000);
             } else {
@@ -244,6 +277,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
             });
 
             if (res.success) {
+                window.dispatchEvent(new CustomEvent('smartlocker:notifications-refresh'));
                 setPwdSuccessMsg(res.message || t('Đổi mật khẩu thành công!'));
                 setCurrentPassword('');
                 setNewPassword('');
@@ -384,7 +418,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
                                         <span className="text-on-surface-muted flex items-center gap-1.5">
                                             <Phone className="w-3.5 h-3.5" /> {t('Số điện thoại:')}
                                         </span>
-                                        <span className="font-semibold text-on-surface">{profile.phone || '--'}</span>
+                                        <span className="font-semibold text-on-surface">
+                                            {profile.phone && !isPlaceholderPhone(profile.phone) ? profile.phone : t('Chưa cập nhật')}
+                                        </span>
                                     </div>
 
                                     <div className="flex items-center justify-between">
@@ -479,11 +515,16 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
                                                 type="tel"
                                                 value={phone}
                                                 onChange={(e) => setPhone(e.target.value)}
-                                                placeholder="0901234567"
+                                                placeholder={t('Nhập số điện thoại liên hệ (VD: 0901234567)')}
                                                 aria-label={t('Số điện thoại liên hệ')}
                                                 className="w-full px-4 py-2.5 rounded-xl text-xs border border-outline-soft focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all text-on-surface"
                                                 required
                                             />
+                                            {isPlaceholderPhone(profile?.phone) && !phone.trim() && (
+                                                <p className="mt-1.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                                                    {t('Tài khoản Google chưa có số điện thoại thật. Vui lòng tự cập nhật số liên hệ của bạn.')}
+                                                </p>
+                                            )}
                                         </div>
                                     </div>
 
@@ -592,31 +633,81 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
                                             <label className="block text-xs font-bold text-on-surface mb-1.5">
                                                 {t('Mật khẩu mới')} <span className="text-rose-500">*</span>
                                             </label>
-                                            <input
-                                                type="password"
-                                                value={newPassword}
-                                                onChange={(e) => setNewPassword(e.target.value)}
-                                                placeholder={t('Tối thiểu 6 ký tự')}
-                                                aria-label={t('Mật khẩu mới')}
-                                                className="w-full px-4 py-2.5 rounded-xl text-xs border border-outline-soft focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all text-on-surface"
-                                                required
-                                            />
+                                            <div className="relative">
+                                                <input
+                                                    type={showNewPassword ? 'text' : 'password'}
+                                                    value={newPassword}
+                                                    onChange={(e) => setNewPassword(e.target.value)}
+                                                    placeholder={t('Tối thiểu 6 ký tự')}
+                                                    aria-label={t('Mật khẩu mới')}
+                                                    className="w-full px-4 py-2.5 pr-10 rounded-xl text-xs border border-outline-soft focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all text-on-surface"
+                                                    required
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowNewPassword(!showNewPassword)}
+                                                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-on-surface-muted hover:text-on-surface transition-colors"
+                                                    aria-label={showNewPassword ? t('Ẩn mật khẩu') : t('Hiện mật khẩu')}
+                                                >
+                                                    {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                                </button>
+                                            </div>
                                         </div>
 
                                         <div>
                                             <label className="block text-xs font-bold text-on-surface mb-1.5">
                                                 {t('Xác nhận mật khẩu mới')} <span className="text-rose-500">*</span>
                                             </label>
-                                            <input
-                                                type="password"
-                                                value={confirmPassword}
-                                                onChange={(e) => setConfirmPassword(e.target.value)}
-                                                placeholder={t('Nhập lại mật khẩu mới')}
-                                                aria-label={t('Xác nhận mật khẩu mới')}
-                                                className="w-full px-4 py-2.5 rounded-xl text-xs border border-outline-soft focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all text-on-surface"
-                                                required
-                                            />
+                                            <div className="relative">
+                                                <input
+                                                    type={showNewPassword ? 'text' : 'password'}
+                                                    value={confirmPassword}
+                                                    onChange={(e) => setConfirmPassword(e.target.value)}
+                                                    placeholder={t('Nhập lại mật khẩu mới')}
+                                                    aria-label={t('Xác nhận mật khẩu mới')}
+                                                    className="w-full px-4 py-2.5 pr-10 rounded-xl text-xs border border-outline-soft focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all text-on-surface"
+                                                    required
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowNewPassword(!showNewPassword)}
+                                                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-on-surface-muted hover:text-on-surface transition-colors"
+                                                    aria-label={showNewPassword ? t('Ẩn mật khẩu') : t('Hiện mật khẩu')}
+                                                >
+                                                    {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                                </button>
+                                            </div>
                                         </div>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={handleSuggestPassword}
+                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-soft bg-surface hover:bg-surface-muted text-on-surface text-xs font-semibold transition-colors cursor-pointer"
+                                        >
+                                            <Sparkles className="w-3.5 h-3.5 text-primary" />
+                                            {t('Gợi ý mật khẩu mạnh')}
+                                        </button>
+                                        {newPassword && (
+                                            <button
+                                                type="button"
+                                                onClick={handleCopyPassword}
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-soft bg-surface hover:bg-surface-muted text-on-surface text-xs font-semibold transition-colors cursor-pointer"
+                                            >
+                                                {copiedPassword ? (
+                                                    <>
+                                                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                                        <span className="text-emerald-600">{t('Đã sao chép')}</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Copy className="w-3.5 h-3.5 text-on-surface-muted" />
+                                                        <span>{t('Sao chép mật khẩu')}</span>
+                                                    </>
+                                                )}
+                                            </button>
+                                        )}
                                     </div>
 
                                     <div className="flex justify-end pt-2">
@@ -636,6 +727,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onLogout, onNavigate }
                 )}
 
             </main>
+            <CustomerFooter onNavigate={onNavigate} />
         </div>
     );
 };

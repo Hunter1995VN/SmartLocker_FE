@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import type { Station } from '../../api/stationService';
 import { useT } from '../../i18n';
+import BrandLoader from '../ui/BrandLoader';
 import { buildGoogleMapsDirectionsUrl, estimateTravelTime } from '../../utils/kioskNavigation';
 
 interface InteractiveStationMapProps {
@@ -254,7 +255,7 @@ export default function InteractiveStationMap({
             <div style="display:flex;flex-direction:column;align-items:center;cursor:grab;">
                 <div style="background:#dc2626;color:#ffffff;padding:3px 9px;border-radius:9999px;font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:800;white-space:nowrap;border:2px solid #ffffff;box-shadow:0 4px 12px rgba(220,38,38,0.45);display:flex;align-items:center;gap:4px;">
                     <span>📍</span>
-                    <span>Vị trí của bạn</span>
+                    <span>${t('Vị trí của bạn')}</span>
                 </div>
                 <div style="width:16px;height:16px;border-radius:9999px;background:#dc2626;border:3px solid #ffffff;box-shadow:0 0 0 5px rgba(220,38,38,0.28);margin-top:2px;"></div>
             </div>
@@ -425,7 +426,7 @@ export default function InteractiveStationMap({
     }
 
     return (
-        <div className={`w-full h-full relative overflow-hidden bg-[#e8f0fe] ${pickLocationMode ? 'cursor-crosshair' : ''}`}>
+        <div className={`w-full h-full relative isolate z-0 overflow-hidden bg-[#e8f0fe] ${pickLocationMode ? 'cursor-crosshair' : ''}`}>
             {/* Map Canvas */}
             <div ref={mapContainerRef} className="w-full h-full z-0" />
 
@@ -453,11 +454,8 @@ export default function InteractiveStationMap({
 
             {/* Loading overlay while Leaflet initializes */}
             {!leafletReady && (
-                <div className="absolute inset-0 z-20 flex items-center justify-center bg-surface-container-low/90">
-                    <div className="text-center">
-                        <div className="w-11 h-11 border-4 border-primary-container border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-                        <p className="text-sm text-on-surface font-semibold">{t('Đang khởi tạo bản đồ số GPS...')}</p>
-                    </div>
+                <div className="absolute inset-0 z-20 flex items-center justify-center bg-surface-container-low/90 backdrop-blur-xs">
+                    <BrandLoader label={t('Đang khởi tạo bản đồ số GPS...')} />
                 </div>
             )}
 
