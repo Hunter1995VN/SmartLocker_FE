@@ -3,20 +3,6 @@ import type { KioskLanguage } from './kioskI18n';
 /** Văn bản cho chức năng "Mở tạm" ở kiosk, theo thứ tự VI, EN, JA, KO, ZH (giống kioskMessages). */
 const messages = {
   tempOpenTitle: ['Mở tạm', 'Open temporarily', '一時的に開ける', '임시 열기', '临时开柜'],
-  tempOpenButton: [
-    'Mở tạm — lấy / bỏ thêm đồ, vẫn giữ tủ',
-    'Open temporarily — take or add items, keep your locker',
-    '一時的に開ける — 荷物の出し入れ、ロッカーはそのまま',
-    '임시 열기 — 짐을 꺼내거나 넣고 보관함 유지',
-    '临时开柜 — 取放物品，继续保留柜位',
-  ],
-  tempOpenDesc: [
-    'Không kết thúc đơn, không tính thêm tiền. Tối đa {max} lần mỗi đơn.',
-    'Your booking continues at no extra cost. Up to {max} times per booking.',
-    '予約は継続し、追加料金はかかりません。1件につき最大{max}回。',
-    '예약은 계속되며 추가 요금이 없습니다. 예약당 최대 {max}회.',
-    '订单继续有效，不额外收费。每笔订单最多{max}次。',
-  ],
   tempOpenOpened: [
     'Ô {code} đã mở',
     'Compartment {code} is open',

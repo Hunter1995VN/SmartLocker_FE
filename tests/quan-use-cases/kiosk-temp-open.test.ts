@@ -23,7 +23,8 @@ test('every temp-open message is translated for all kiosk languages with the sam
 test('placeholders are filled and unknown languages fall back to Vietnamese', () => {
   assert.equal(tempOpenText('EN')('tempOpenRemaining', { left: 2, max: 3 }), '2 of 3 temporary opens left.');
   assert.equal(tempOpenText('VI')('tempOpenOpened', { code: 'S-01' }), 'Ô S-01 đã mở');
-  assert.equal(tempOpenText('VI')('tempOpenDesc'), 'Không kết thúc đơn, không tính thêm tiền. Tối đa {max} lần mỗi đơn.');
+  assert.equal(tempOpenText('VI')('tempOpenTitle'), 'Mở tạm');
+  assert.equal(tempOpenText('VI')('tempOpenRemaining', { left: 1 }), 'Còn 1/{max} lần mở tạm.');
   // @ts-expect-error -- ngôn ngữ không hỗ trợ
   assert.equal(tempOpenText('FR')('tempOpenDone'), 'Xong');
 });
