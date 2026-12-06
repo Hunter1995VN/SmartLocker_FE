@@ -492,7 +492,7 @@ export default function DashboardPage({ onLogout, onNavigateToMap, onNavigateToA
                                                         className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shrink-0 shadow-xs cursor-pointer"
                                                     >
                                                         <Zap className="w-4 h-4" />
-                                                        <span>Gia hạn +{activeSmartAlert.recommendedHours}h ngay (PayOS)</span>
+                                                        <span>{t('Gia hạn +{hours}h ngay (PayOS)', { hours: activeSmartAlert.recommendedHours })}</span>
                                                     </button>
                                                 </div>
                                             )}
