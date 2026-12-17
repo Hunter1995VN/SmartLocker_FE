@@ -182,7 +182,7 @@ export const NotificationPreferencesModal: React.FC<NotificationPreferencesModal
                                                     {t('Email Điện Tử (Gmail SMTP)')}
                                                 </p>
                                                 <p className="text-xs text-on-surface-variant mt-0.5 leading-relaxed">
-                                                    {t('Nhận vé QR, mã PIN 6 số, hóa đơn điện tử & biên bản thanh toán')}
+                                                    {t('Nhận vé QR, mã PIN 8 số, hóa đơn điện tử & biên bản thanh toán')}
                                                 </p>
                                             </div>
                                         </div>
@@ -242,11 +242,11 @@ export const NotificationPreferencesModal: React.FC<NotificationPreferencesModal
                                     >
                                         <span className="flex items-center gap-2.5 font-semibold text-on-surface min-w-0">
                                             <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                                            <span>{t('Xác nhận đặt tủ & Cấp mã PIN 6 số')}</span>
+                                            <span>{t('Xác nhận đặt tủ & Cấp mã PIN 8 số')}</span>
                                         </span>
                                         <ToggleSwitch
                                             checked={prefs.bookingConfirmAlert}
-                                            label={t('Xác nhận đặt tủ & Cấp mã PIN 6 số')}
+                                            label={t('Xác nhận đặt tủ & Cấp mã PIN 8 số')}
                                         />
                                     </button>
 

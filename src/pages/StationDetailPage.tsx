@@ -583,7 +583,7 @@ export default function StationDetailPage({
                                     <div className="p-3.5 rounded-xl bg-surface-bright border border-surface-container flex items-start gap-2">
                                         <Clock className="w-5 h-5 text-primary-container shrink-0 mt-0.5" />
                                         <p className="text-xs text-on-surface">
-                                            <strong>{t('Hỗ trợ Kiosk & Offline QR:')}</strong> {t('Mở khóa ngăn tủ bằng mã PIN 6 số hoặc mã QR động tại màn hình Kiosk trạm.')}
+                                            <strong>{t('Hỗ trợ Kiosk & Offline QR:')}</strong> {t('Mở khóa ngăn tủ bằng mã PIN 8 số hoặc mã QR động tại màn hình Kiosk trạm.')}
                                         </p>
                                     </div>
                                 </div>
