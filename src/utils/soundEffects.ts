@@ -129,6 +129,33 @@ class SoundEffects {
     } catch {}
   }
 
+  /**
+   * Còi báo động cửa tủ chưa đóng: chuỗi 4 tiếng tít ngắn, cao và to (sóng vuông, xen kẽ 2 tần số).
+   * Gọi mỗi giây để tạo tiếng kêu dồn dập.
+   */
+  playDoorAlarm() {
+    try {
+      const ctx = this.getContext();
+      if (!ctx) return;
+      const start = ctx.currentTime;
+      [0, 0.12, 0.24, 0.36].forEach((offset, i) => {
+        const t = start + offset;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(i % 2 === 0 ? 2900 : 2300, t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(0.45, t + 0.005);
+        gain.gain.setValueAtTime(0.45, t + 0.07);
+        gain.gain.linearRampToValueAtTime(0.0001, t + 0.085);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.09);
+      });
+    } catch {}
+  }
+
   /** Âm thanh phát ra khi cửa mở (Door Open Chime) */
   playDoorOpenChime() {
     this.playScanSuccess();

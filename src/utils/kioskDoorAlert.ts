@@ -2,13 +2,14 @@ import type { KioskLanguage } from './kioskI18n';
 
 /**
  * Nhắc khách đóng cửa tủ ở kiosk.
- * - Lấy đồ: sau 45 giây cửa vẫn mở thì báo động (khách đã lấy xong, chỉ cần đóng cửa).
- * - Gửi đồ: sau 2 phút (cần thời gian bỏ hành lý vào).
- * - Sau 5 phút hệ thống báo nhân viên (khớp DoorAlert:OpenMinutes ở backend).
+ * - Lấy đồ: sau 20 giây cửa vẫn mở thì báo động (khách đã lấy xong, chỉ cần đóng cửa).
+ * - Gửi đồ: sau 1 phút (cần thời gian bỏ hành lý vào).
+ * - Báo động kêu dồn dập mỗi giây đến khi cửa đóng.
+ * - Sau 3 phút hệ thống báo nhân viên (khớp DoorAlert:OpenMinutes ở backend).
  */
-export const DOOR_ALERT_STAFF_AFTER_SEC = 300;
-export const DOOR_ALERT_REMIND_AFTER_SEC = { CHECK_OUT: 45, CHECK_IN: 120 } as const;
-export const DOOR_ALERT_BEEP_EVERY_SEC = 3;
+export const DOOR_ALERT_STAFF_AFTER_SEC = 180;
+export const DOOR_ALERT_REMIND_AFTER_SEC = { CHECK_OUT: 20, CHECK_IN: 60 } as const;
+export const DOOR_ALERT_BEEP_EVERY_SEC = 1;
 
 export type DoorAlertMode = keyof typeof DOOR_ALERT_REMIND_AFTER_SEC;
 
