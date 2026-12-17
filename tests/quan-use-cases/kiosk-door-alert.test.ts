@@ -12,21 +12,24 @@ import {
 
 test('no alarm while the door is closed or only open for a short time', () => {
   assert.equal(doorAlertState('CHECK_OUT', 'CLOSED', 600).level, 'none');
-  assert.equal(doorAlertState('CHECK_OUT', 'OPEN', 30).level, 'none');
-  assert.equal(doorAlertState('CHECK_IN', 'OPEN', 90).level, 'none');
+  assert.equal(doorAlertState('CHECK_OUT', 'OPEN', 15).level, 'none');
+  assert.equal(doorAlertState('CHECK_IN', 'OPEN', 50).level, 'none');
   assert.equal(doorAlertState('CHECK_OUT', 'UNKNOWN', 200).level, 'none');
 });
 
-test('pickup alarms after 45s, deposit after 2 minutes, staff after 5 minutes', () => {
-  const pickup = doorAlertState('CHECK_OUT', 'OPEN', 45);
+test('pickup alarms after 20s, deposit after 1 minute, beeps every second, staff after 3 minutes', () => {
+  const pickup = doorAlertState('CHECK_OUT', 'OPEN', 20);
   assert.equal(pickup.level, 'alarm');
-  assert.equal(pickup.secondsToStaff, DOOR_ALERT_STAFF_AFTER_SEC - 45);
+  assert.equal(pickup.secondsToStaff, DOOR_ALERT_STAFF_AFTER_SEC - 20);
+  assert.equal(DOOR_ALERT_STAFF_AFTER_SEC, 180);
   assert.equal(pickup.beep, true);
-  assert.equal(doorAlertState('CHECK_OUT', 'OPEN', 46).beep, false);
-  assert.equal(doorAlertState('CHECK_IN', 'OPEN', 120).level, 'alarm');
-  const staff = doorAlertState('CHECK_OUT', 'OPEN', 301);
+  assert.equal(doorAlertState('CHECK_OUT', 'OPEN', 21).beep, true);
+  assert.equal(doorAlertState('CHECK_OUT', 'OPEN', 22).beep, true);
+  assert.equal(doorAlertState('CHECK_IN', 'OPEN', 60).level, 'alarm');
+  const staff = doorAlertState('CHECK_OUT', 'OPEN', 181);
   assert.equal(staff.level, 'staff');
   assert.equal(staff.secondsToStaff, 0);
+  assert.equal(staff.beep, true);
 });
 
 test('countdown is shown as m:ss', () => {

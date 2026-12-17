@@ -281,7 +281,7 @@ export default function KioskPage() {
 
   // Tiếng tít tít báo động khi cửa mở quá lâu.
   useEffect(() => {
-    if (step === 'LOCKER_ACTIVE' && soundEnabled && doorAlert.level !== 'none' && doorAlert.beep) sounds.playWarningAlert();
+    if (step === 'LOCKER_ACTIVE' && soundEnabled && doorAlert.level !== 'none' && doorAlert.beep) sounds.playDoorAlarm();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doorTimerSeconds]);
 
