@@ -11,6 +11,7 @@ import ProhibitedItemsNotice from '../../components/kiosk/ProhibitedItemsNotice'
 import KioskTempOpenPanel from '../../components/kiosk/KioskTempOpenPanel';
 import { TempOpenIcon3D } from '../../components/kiosk/TempOpenIcon3D';
 import { tempOpenText } from '../../utils/kioskTempOpenMessages';
+import { doorAlertState, doorAlertText, formatCountdown } from '../../utils/kioskDoorAlert';
 import { sounds } from '../../utils/soundEffects';
 import { CONTACT } from '../../utils/contact';
 import { QRCodeSVG } from 'qrcode.react';
@@ -99,6 +100,7 @@ export default function KioskPage() {
   const accessGrantedRef = useRef(false);
   const submittingRef = useRef(false);
   const operationStartedRef = useRef(0);
+  const doorOpenedAtRef = useRef(0);
   const activeLockerIdRef = useRef<string>('');
   const activeLockerCodeRef = useRef<string>('');
   useEffect(() => {
@@ -262,6 +264,26 @@ export default function KioskPage() {
       if (interval) clearInterval(interval);
     };
   }, [step, activeDoorState]);
+
+  // Ghi lại thời điểm cửa bắt đầu mở để nhắc khách đóng cửa (báo nhân viên sau 5 phút ở backend).
+  useEffect(() => {
+    if (activeDoorState === 'OPEN') {
+      if (!doorOpenedAtRef.current) doorOpenedAtRef.current = Date.now();
+    } else {
+      doorOpenedAtRef.current = 0;
+    }
+  }, [activeDoorState]);
+
+  const doorOpenSeconds = step === 'LOCKER_ACTIVE' && doorOpenedAtRef.current
+    ? Math.floor((Date.now() - doorOpenedAtRef.current) / 1000) : 0;
+  const doorAlert = doorAlertState(opMode, step === 'LOCKER_ACTIVE' ? activeDoorState : 'UNKNOWN', doorOpenSeconds);
+  const dx = doorAlertText(lang);
+
+  // Tiếng tít tít báo động khi cửa mở quá lâu.
+  useEffect(() => {
+    if (step === 'LOCKER_ACTIVE' && soundEnabled && doorAlert.level !== 'none' && doorAlert.beep) sounds.playWarningAlert();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doorTimerSeconds]);
 
   // Countdown timer when on SUCCESS screen -> resets to WELCOME (Language Selection)
   useEffect(() => {
@@ -1092,6 +1114,19 @@ export default function KioskPage() {
               <p className="text-lg font-bold leading-snug">
                 {activeDoorState === 'OPEN' ? t.doorCloseInstruction : x('waitingDoor')}
               </p>
+
+              {doorAlert.level !== 'none' && (
+                <div role="alert" className={`rounded-2xl border-2 p-4 space-y-1 animate-pulse ${
+                  outdoorMode ? 'bg-red-50 border-red-400 text-red-800' : 'bg-red-950/60 border-red-500 text-red-100'
+                }`}>
+                  <p className="text-xl font-extrabold">{dx('doorAlertTitle')}</p>
+                  <p className="text-sm font-semibold leading-snug">
+                    {doorAlert.level === 'alarm'
+                      ? dx('doorAlertCountdown', { time: formatCountdown(doorAlert.secondsToStaff) })
+                      : dx('doorAlertStaffNotified')}
+                  </p>
+                </div>
+              )}
 
               {opMode === 'CHECK_IN' && (
                 <ProhibitedItemsNotice
