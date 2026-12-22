@@ -11,7 +11,7 @@ import ProhibitedItemsNotice from '../../components/kiosk/ProhibitedItemsNotice'
 import KioskTempOpenPanel from '../../components/kiosk/KioskTempOpenPanel';
 import { TempOpenIcon3D } from '../../components/kiosk/TempOpenIcon3D';
 import { tempOpenText } from '../../utils/kioskTempOpenMessages';
-import { doorAlertState, doorAlertText, formatCountdown } from '../../utils/kioskDoorAlert';
+import { DOOR_ALERT_STAFF_AFTER_SEC, doorAlertState, doorAlertText, formatCountdown } from '../../utils/kioskDoorAlert';
 import { sounds } from '../../utils/soundEffects';
 import { CONTACT } from '../../utils/contact';
 import { QRCodeSVG } from 'qrcode.react';
@@ -106,6 +106,7 @@ export default function KioskPage() {
   const activeLockerCodeRef = useRef<string>('');
   const soundEnabledRef = useRef<boolean>(soundEnabled);
   const unclosedAlertRef = useRef<{ lockerId: string; lockerCode: string } | null>(unclosedAlertLocker);
+  const openSinceByLockerRef = useRef<Map<string, number>>(new Map());
   useEffect(() => {
     activeLockerIdRef.current = activeLockerId;
     activeLockerCodeRef.current = activeLockerCode;
@@ -299,17 +300,44 @@ export default function KioskPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doorTimerSeconds]);
 
-  // Nếu BE đã tự hoàn tất đơn vì quá hạn đóng cửa nhưng cửa ngoài thực tế vẫn OPEN, tiếp tục kêu còi cho đến khi đóng hẳn.
+  // Theo dõi mọi ngăn tủ tại trạm: nếu mở quá 30s (kể cả khi BE đã tự hoàn tất đơn hoặc khách rời màn hình),
+  // tiếp tục bật cảnh báo + còi kêu cho đến khi nhân viên hoặc khách hàng đóng cửa hẳn.
   useEffect(() => {
-    if (!unclosedAlertLocker) return;
-    const matched = stationStatus?.lockers.find(l => l.lockerId === unclosedAlertLocker.lockerId);
-    if (matched && matched.doorState === 'CLOSED') {
-      setUnclosedAlertLocker(null);
+    const lockers = stationStatus?.lockers ?? [];
+    const now = Date.now();
+    const openTracker = openSinceByLockerRef.current;
+    const activeIds = new Set<string>();
+    let overdueLocker: { lockerId: string; lockerCode: string } | null = null;
+
+    for (const locker of lockers) {
+      activeIds.add(locker.lockerId);
+      const ignoredForMaintenance = locker.businessStatus === 'MAINTENANCE' || locker.businessStatus === 'DISABLED';
+      if (locker.doorState === 'OPEN' && !ignoredForMaintenance) {
+        if (!openTracker.has(locker.lockerId)) openTracker.set(locker.lockerId, now);
+        const openMs = now - (openTracker.get(locker.lockerId) ?? now);
+        if (!overdueLocker && (locker.businessStatus === 'BLOCKED' || openMs >= DOOR_ALERT_STAFF_AFTER_SEC * 1000)) {
+          overdueLocker = { lockerId: locker.lockerId, lockerCode: locker.lockerCode };
+        }
+      } else {
+        openTracker.delete(locker.lockerId);
+      }
+    }
+    for (const trackedId of Array.from(openTracker.keys())) {
+      if (!activeIds.has(trackedId)) openTracker.delete(trackedId);
+    }
+
+    if (unclosedAlertLocker) {
+      const matched = lockers.find(l => l.lockerId === unclosedAlertLocker.lockerId);
+      if (matched && matched.doorState === 'CLOSED') {
+        setUnclosedAlertLocker(overdueLocker);
+      }
+    } else if (overdueLocker) {
+      setUnclosedAlertLocker(overdueLocker);
     }
   }, [stationStatus, unclosedAlertLocker]);
 
   useEffect(() => {
-    if (!unclosedAlertLocker || step === 'LOCKER_ACTIVE' || !soundEnabled) return;
+    if (!unclosedAlertLocker || step === 'LOCKER_ACTIVE' || step === 'TEMP_OPEN_ACTIVE' || !soundEnabled) return;
     sounds.playDoorAlarm();
     const timer = window.setInterval(() => sounds.playDoorAlarm(), 1000);
     return () => window.clearInterval(timer);
@@ -401,6 +429,12 @@ export default function KioskPage() {
 
   // Return to Welcome (Language Select) after completing transaction
   const handleReturnToWelcome = () => {
+    if (activeDoorState === 'OPEN' && activeLockerIdRef.current) {
+      setUnclosedAlertLocker({
+        lockerId: activeLockerIdRef.current,
+        lockerCode: activeLockerCodeRef.current || activeLockerCode,
+      });
+    }
     accessGrantedRef.current = false;
     setOverduePayment(undefined);
     sessionTokenRef.current = undefined;
@@ -758,7 +792,7 @@ export default function KioskPage() {
 
 
         {/* Unclosed Locker Persistent Alert Banner */}
-        {unclosedAlertLocker && step !== 'LOCKER_ACTIVE' && (
+        {unclosedAlertLocker && step !== 'LOCKER_ACTIVE' && step !== 'TEMP_OPEN_ACTIVE' && (
           <div role="alert" className="w-full max-w-2xl mb-3 p-4 rounded-2xl border-2 border-red-500 bg-red-600 text-white flex items-center gap-3 shadow-lg animate-pulse">
             <span aria-hidden="true" className="text-2xl leading-none">⚠</span>
             <div className="text-left">

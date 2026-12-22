@@ -10,26 +10,26 @@ import {
   formatCountdown,
 } from '../../src/utils/kioskDoorAlert.ts';
 
-test('no alarm while the door is closed or only open for a short time', () => {
+test('no alarm while the door is closed or open under 30 seconds', () => {
   assert.equal(doorAlertState('CHECK_OUT', 'CLOSED', 600).level, 'none');
-  assert.equal(doorAlertState('CHECK_OUT', 'OPEN', 15).level, 'none');
-  assert.equal(doorAlertState('CHECK_IN', 'OPEN', 50).level, 'none');
+  assert.equal(doorAlertState('CHECK_OUT', 'OPEN', 29).level, 'none');
+  assert.equal(doorAlertState('CHECK_IN', 'OPEN', 29).level, 'none');
   assert.equal(doorAlertState('CHECK_OUT', 'UNKNOWN', 200).level, 'none');
 });
 
-test('pickup alarms after 20s, deposit after 1 minute, beeps every second, staff after 3 minutes', () => {
-  const pickup = doorAlertState('CHECK_OUT', 'OPEN', 20);
-  assert.equal(pickup.level, 'alarm');
-  assert.equal(pickup.secondsToStaff, DOOR_ALERT_STAFF_AFTER_SEC - 20);
-  assert.equal(DOOR_ALERT_STAFF_AFTER_SEC, 180);
+test('both pickup and deposit alarm and notify staff after 30 seconds, beeping every second', () => {
+  const pickup = doorAlertState('CHECK_OUT', 'OPEN', 30);
+  assert.equal(DOOR_ALERT_STAFF_AFTER_SEC, 30);
+  assert.equal(pickup.level, 'staff');
+  assert.equal(pickup.secondsToStaff, 0);
   assert.equal(pickup.beep, true);
-  assert.equal(doorAlertState('CHECK_OUT', 'OPEN', 21).beep, true);
-  assert.equal(doorAlertState('CHECK_OUT', 'OPEN', 22).beep, true);
-  assert.equal(doorAlertState('CHECK_IN', 'OPEN', 60).level, 'alarm');
-  const staff = doorAlertState('CHECK_OUT', 'OPEN', 181);
-  assert.equal(staff.level, 'staff');
-  assert.equal(staff.secondsToStaff, 0);
-  assert.equal(staff.beep, true);
+  assert.equal(doorAlertState('CHECK_OUT', 'OPEN', 31).beep, true);
+  assert.equal(doorAlertState('CHECK_OUT', 'OPEN', 32).beep, true);
+
+  const deposit = doorAlertState('CHECK_IN', 'OPEN', 30);
+  assert.equal(deposit.level, 'staff');
+  assert.equal(deposit.secondsToStaff, 0);
+  assert.equal(deposit.beep, true);
 });
 
 test('countdown is shown as m:ss', () => {
