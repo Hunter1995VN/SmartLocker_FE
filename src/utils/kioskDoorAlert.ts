@@ -65,6 +65,13 @@ const messages = {
     '문이 아직 열려 있습니다. 직원에게 알렸으며 곧 확인합니다.',
     '柜门仍未关闭。已通知工作人员前来检查。',
   ],
+  doorAlertUnclosedLocker: [
+    'Ngăn tủ {code} chưa được đóng hẳn! Vui lòng đóng chặt cửa tủ.',
+    'Locker {code} is not closed yet! Please close the door firmly.',
+    'ロッカー{code}の扉が完全に閉まっていません！しっかり閉めてください。',
+    '보관함 {code} 문이 아직 닫히지 않았습니다! 문을 꼭 닫아 주세요.',
+    '柜门 {code} 尚未关紧！请关好柜门。',
+  ],
 } as const;
 
 export type DoorAlertMessageKey = keyof typeof messages;

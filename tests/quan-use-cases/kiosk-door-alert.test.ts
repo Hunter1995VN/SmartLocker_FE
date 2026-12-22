@@ -50,4 +50,5 @@ test('door alert messages exist for every kiosk language with the same placehold
   }
   assert.equal(doorAlertText('VI')('doorAlertTitle'), 'Vui lòng đóng cửa tủ!');
   assert.ok(doorAlertText('EN')('doorAlertCountdown', { time: '4:15' }).includes('4:15'));
+  assert.ok(doorAlertText('VI')('doorAlertUnclosedLocker', { code: 'S-01' }).includes('S-01'));
 });
