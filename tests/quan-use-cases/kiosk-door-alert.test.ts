@@ -14,10 +14,11 @@ test('no alarm while the door is closed or open under 30 seconds', () => {
   assert.equal(doorAlertState('CHECK_OUT', 'CLOSED', 600).level, 'none');
   assert.equal(doorAlertState('CHECK_OUT', 'OPEN', 29).level, 'none');
   assert.equal(doorAlertState('CHECK_IN', 'OPEN', 29).level, 'none');
+  assert.equal(doorAlertState('TEMP_OPEN', 'OPEN', 29).level, 'none');
   assert.equal(doorAlertState('CHECK_OUT', 'UNKNOWN', 200).level, 'none');
 });
 
-test('both pickup and deposit alarm and notify staff after 30 seconds, beeping every second', () => {
+test('pickup, deposit, and temp-open all alarm and notify staff after 30 seconds, beeping every second', () => {
   const pickup = doorAlertState('CHECK_OUT', 'OPEN', 30);
   assert.equal(DOOR_ALERT_STAFF_AFTER_SEC, 30);
   assert.equal(pickup.level, 'staff');
@@ -30,6 +31,11 @@ test('both pickup and deposit alarm and notify staff after 30 seconds, beeping e
   assert.equal(deposit.level, 'staff');
   assert.equal(deposit.secondsToStaff, 0);
   assert.equal(deposit.beep, true);
+
+  const tempOpen = doorAlertState('TEMP_OPEN', 'OPEN', 30);
+  assert.equal(tempOpen.level, 'staff');
+  assert.equal(tempOpen.secondsToStaff, 0);
+  assert.equal(tempOpen.beep, true);
 });
 
 test('countdown is shown as m:ss', () => {
