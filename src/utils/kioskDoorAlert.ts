@@ -2,13 +2,12 @@ import type { KioskLanguage } from './kioskI18n';
 
 /**
  * Nhắc khách đóng cửa tủ ở kiosk.
- * - Lấy đồ: sau 20 giây cửa vẫn mở thì báo động (khách đã lấy xong, chỉ cần đóng cửa).
- * - Gửi đồ: sau 1 phút (cần thời gian bỏ hành lý vào).
- * - Báo động kêu dồn dập mỗi giây đến khi cửa đóng.
- * - Sau 3 phút hệ thống báo nhân viên (khớp DoorAlert:OpenMinutes ở backend).
+ * - Cả lấy đồ (CHECK_OUT), gửi đồ (CHECK_IN) và mở tạm (TEMP_OPEN): sau 30 giây cửa vẫn mở thì
+ *   kêu còi dồn dập mỗi giây và đồng bộ báo nhân viên + email khách hàng ở backend (DoorAlert:OpenSeconds = 30).
+ * - Kêu liên tục đến khi nhân viên hoặc khách hàng đóng cửa tủ hẳn.
  */
-export const DOOR_ALERT_STAFF_AFTER_SEC = 180;
-export const DOOR_ALERT_REMIND_AFTER_SEC = { CHECK_OUT: 20, CHECK_IN: 60 } as const;
+export const DOOR_ALERT_STAFF_AFTER_SEC = 30;
+export const DOOR_ALERT_REMIND_AFTER_SEC = { CHECK_OUT: 30, CHECK_IN: 30 } as const;
 export const DOOR_ALERT_BEEP_EVERY_SEC = 1;
 
 export type DoorAlertMode = keyof typeof DOOR_ALERT_REMIND_AFTER_SEC;
@@ -64,6 +63,13 @@ const messages = {
     '扉が開いたままです。スタッフに通知しました。確認に向かいます。',
     '문이 아직 열려 있습니다. 직원에게 알렸으며 곧 확인합니다.',
     '柜门仍未关闭。已通知工作人员前来检查。',
+  ],
+  doorAlertUnclosedLocker: [
+    'Ngăn tủ {code} chưa được đóng hẳn! Vui lòng đóng chặt cửa tủ.',
+    'Locker {code} is not closed yet! Please close the door firmly.',
+    'ロッカー{code}の扉が完全に閉まっていません！しっかり閉めてください。',
+    '보관함 {code} 문이 아직 닫히지 않았습니다! 문을 꼭 닫아 주세요.',
+    '柜门 {code} 尚未关紧！请关好柜门。',
   ],
 } as const;
 

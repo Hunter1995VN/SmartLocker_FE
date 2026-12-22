@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { kioskApi } from '../../api/kioskService';
+import { doorAlertState, doorAlertText, formatCountdown } from '../../utils/kioskDoorAlert';
 import type { KioskLanguage } from '../../utils/kioskI18n';
 import { kioskLocales } from '../../utils/kioskMessages';
 import { formatKioskTime, tempOpenText } from '../../utils/kioskTempOpenMessages';
+import { sounds } from '../../utils/soundEffects';
 
 /**
  * Màn hình kiosk sau khi mở tạm: theo dõi cửa mở → đóng lại, báo đơn vẫn tiếp tục,
@@ -20,6 +22,7 @@ export default function KioskTempOpenPanel({
   maxCount,
   endAt,
   initialDoorState,
+  soundEnabled = true,
   onDone,
   onHelp,
 }: {
@@ -34,17 +37,42 @@ export default function KioskTempOpenPanel({
   maxCount: number;
   endAt: string;
   initialDoorState: string;
+  soundEnabled?: boolean;
   onDone: () => void;
   onHelp: () => void;
 }) {
   const tx = tempOpenText(lang);
+  const dx = doorAlertText(lang);
   const [doorState, setDoorState] = useState(initialDoorState);
   const [closed, setClosed] = useState(false);
   const [countdown, setCountdown] = useState(10);
+  const [openSeconds, setOpenSeconds] = useState(0);
+  const doorOpenedAtRef = useRef(0);
   const onDoneRef = useRef(onDone);
   useEffect(() => {
     onDoneRef.current = onDone;
   }, [onDone]);
+
+  useEffect(() => {
+    if (closed || doorState !== 'OPEN') {
+      doorOpenedAtRef.current = 0;
+      setOpenSeconds(0);
+      return;
+    }
+    if (!doorOpenedAtRef.current) doorOpenedAtRef.current = Date.now();
+    const timer = window.setInterval(() => {
+      setOpenSeconds(Math.floor((Date.now() - doorOpenedAtRef.current) / 1000));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [closed, doorState]);
+
+  const doorAlert = doorAlertState('TEMP_OPEN', closed ? 'CLOSED' : doorState, openSeconds);
+
+  useEffect(() => {
+    if (!closed && soundEnabled && doorAlert.level !== 'none' && doorAlert.beep) {
+      sounds.playDoorAlarm();
+    }
+  }, [closed, soundEnabled, doorAlert.level, doorAlert.beep, openSeconds]);
 
   // Theo dõi trạng thái cửa mỗi 2 giây cho tới khi cửa đóng lại.
   useEffect(() => {
@@ -109,22 +137,36 @@ export default function KioskTempOpenPanel({
       </div>
 
       {!closed ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`rounded-2xl p-4 text-center font-bold ${
-            doorState === 'OPEN'
-              ? outdoorMode
-                ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                : 'bg-amber-500/10 text-amber-300 border border-amber-500/30'
-              : outdoorMode
-                ? 'bg-sky-50 text-sky-800 border border-sky-200'
-                : 'bg-sky-500/10 text-sky-300 border border-sky-500/30'
-          }`}
-        >
-          <p className="text-lg">{doorState === 'OPEN' ? tx('tempOpenDoorOpen') : tx('tempOpenWaiting')}</p>
-          <p className={`mt-1 text-sm font-medium ${muted}`}>{tx('tempOpenInstruction')}</p>
-        </div>
+        <>
+          <div
+            role="status"
+            aria-live="polite"
+            className={`rounded-2xl p-4 text-center font-bold ${
+              doorState === 'OPEN'
+                ? outdoorMode
+                  ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                  : 'bg-amber-500/10 text-amber-300 border border-amber-500/30'
+                : outdoorMode
+                  ? 'bg-sky-50 text-sky-800 border border-sky-200'
+                  : 'bg-sky-500/10 text-sky-300 border border-sky-500/30'
+            }`}
+          >
+            <p className="text-lg">{doorState === 'OPEN' ? tx('tempOpenDoorOpen') : tx('tempOpenWaiting')}</p>
+            <p className={`mt-1 text-sm font-medium ${muted}`}>{tx('tempOpenInstruction')}</p>
+          </div>
+          {doorAlert.level !== 'none' && (
+            <div role="alert" className={`rounded-2xl border-2 p-4 space-y-1 animate-pulse ${
+              outdoorMode ? 'bg-red-50 border-red-400 text-red-800' : 'bg-red-950/60 border-red-500 text-red-100'
+            }`}>
+              <p className="text-lg font-extrabold">{dx('doorAlertTitle')}</p>
+              <p className="text-sm font-semibold leading-snug">
+                {doorAlert.level === 'alarm'
+                  ? dx('doorAlertCountdown', { time: formatCountdown(doorAlert.secondsToStaff) })
+                  : dx('doorAlertStaffNotified')}
+              </p>
+            </div>
+          )}
+        </>
       ) : (
         <div
           role="status"

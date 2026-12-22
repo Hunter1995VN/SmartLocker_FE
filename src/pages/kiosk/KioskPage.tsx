@@ -11,7 +11,7 @@ import ProhibitedItemsNotice from '../../components/kiosk/ProhibitedItemsNotice'
 import KioskTempOpenPanel from '../../components/kiosk/KioskTempOpenPanel';
 import { TempOpenIcon3D } from '../../components/kiosk/TempOpenIcon3D';
 import { tempOpenText } from '../../utils/kioskTempOpenMessages';
-import { doorAlertState, doorAlertText, formatCountdown } from '../../utils/kioskDoorAlert';
+import { DOOR_ALERT_STAFF_AFTER_SEC, doorAlertState, doorAlertText, formatCountdown } from '../../utils/kioskDoorAlert';
 import { sounds } from '../../utils/soundEffects';
 import { CONTACT } from '../../utils/contact';
 import { QRCodeSVG } from 'qrcode.react';
@@ -66,6 +66,7 @@ export default function KioskPage() {
   const x = kioskText(lang);
   const tx = tempOpenText(lang);
   const [tempOpen, setTempOpen] = useState<{ usedCount: number; maxCount: number; endAt: string }>();
+  const [unclosedAlertLocker, setUnclosedAlertLocker] = useState<{ lockerId: string; lockerCode: string } | null>(null);
 
   // Outdoor Sunlight Anti-Glare Mode (default true for outdoor tablet kiosk)
   const [outdoorMode, setOutdoorMode] = useState<boolean>(() => {
@@ -103,10 +104,19 @@ export default function KioskPage() {
   const doorOpenedAtRef = useRef(0);
   const activeLockerIdRef = useRef<string>('');
   const activeLockerCodeRef = useRef<string>('');
+  const soundEnabledRef = useRef<boolean>(soundEnabled);
+  const unclosedAlertRef = useRef<{ lockerId: string; lockerCode: string } | null>(unclosedAlertLocker);
+  const openSinceByLockerRef = useRef<Map<string, number>>(new Map());
   useEffect(() => {
     activeLockerIdRef.current = activeLockerId;
     activeLockerCodeRef.current = activeLockerCode;
   }, [activeLockerId, activeLockerCode]);
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+  useEffect(() => {
+    unclosedAlertRef.current = unclosedAlertLocker;
+  }, [unclosedAlertLocker]);
 
   // Status & error
   const [loading, setLoading] = useState<boolean>(false);
@@ -225,17 +235,22 @@ export default function KioskPage() {
       stationId,
       (event) => {
         if (event.stationId === stationId) void refreshStatus();
+        const curUnclosed = unclosedAlertRef.current;
+        if (curUnclosed && event.stationId === stationId && event.lockerId === curUnclosed.lockerId && event.doorState === 'CLOSED') {
+          setUnclosedAlertLocker(null);
+        }
         const curId = activeLockerIdRef.current || activeLockerId;
         const occurredAt = Date.parse(event.occurredAt);
+        // Allow up to 60s clock skew between ESP32 NTP and kiosk browser clock.
         if (!accessGrantedRef.current || !operationStartedRef.current || !Number.isFinite(occurredAt)
-          || occurredAt < operationStartedRef.current || event.stationId !== stationId) return;
+          || occurredAt < operationStartedRef.current - 60_000 || event.stationId !== stationId) return;
         if (curId && event.lockerId === curId) {
           setActiveDoorState(event.doorState);
           if (event.doorState === 'OPEN') observedOpenRef.current = true;
           if (event.doorState === 'CLOSED' && observedOpenRef.current) {
             // Only the authenticated operation-status result confirms booking completion.
           } else {
-            if (soundEnabled) sounds.playDoorOpenChime();
+            if (soundEnabledRef.current) sounds.playDoorOpenChime();
           }
         }
       },
@@ -248,7 +263,7 @@ export default function KioskPage() {
       clearInterval(statusTimer);
       kioskSignalR.disconnect();
     };
-  }, [stationId, activeLockerId, activeLockerCode, soundEnabled]);
+  }, [stationId]);
 
   // Door timer for active locker
   useEffect(() => {
@@ -284,6 +299,49 @@ export default function KioskPage() {
     if (step === 'LOCKER_ACTIVE' && soundEnabled && doorAlert.level !== 'none' && doorAlert.beep) sounds.playDoorAlarm();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doorTimerSeconds]);
+
+  // Theo dõi mọi ngăn tủ tại trạm: nếu mở quá 30s (kể cả khi BE đã tự hoàn tất đơn hoặc khách rời màn hình),
+  // tiếp tục bật cảnh báo + còi kêu cho đến khi nhân viên hoặc khách hàng đóng cửa hẳn.
+  useEffect(() => {
+    const lockers = stationStatus?.lockers ?? [];
+    const now = Date.now();
+    const openTracker = openSinceByLockerRef.current;
+    const activeIds = new Set<string>();
+    let overdueLocker: { lockerId: string; lockerCode: string } | null = null;
+
+    for (const locker of lockers) {
+      activeIds.add(locker.lockerId);
+      const ignoredForMaintenance = locker.businessStatus === 'MAINTENANCE' || locker.businessStatus === 'DISABLED';
+      if (locker.doorState === 'OPEN' && !ignoredForMaintenance) {
+        if (!openTracker.has(locker.lockerId)) openTracker.set(locker.lockerId, now);
+        const openMs = now - (openTracker.get(locker.lockerId) ?? now);
+        if (!overdueLocker && (locker.businessStatus === 'BLOCKED' || openMs >= DOOR_ALERT_STAFF_AFTER_SEC * 1000)) {
+          overdueLocker = { lockerId: locker.lockerId, lockerCode: locker.lockerCode };
+        }
+      } else {
+        openTracker.delete(locker.lockerId);
+      }
+    }
+    for (const trackedId of Array.from(openTracker.keys())) {
+      if (!activeIds.has(trackedId)) openTracker.delete(trackedId);
+    }
+
+    if (unclosedAlertLocker) {
+      const matched = lockers.find(l => l.lockerId === unclosedAlertLocker.lockerId);
+      if (matched && matched.doorState === 'CLOSED') {
+        setUnclosedAlertLocker(overdueLocker);
+      }
+    } else if (overdueLocker) {
+      setUnclosedAlertLocker(overdueLocker);
+    }
+  }, [stationStatus, unclosedAlertLocker]);
+
+  useEffect(() => {
+    if (!unclosedAlertLocker || step === 'LOCKER_ACTIVE' || step === 'TEMP_OPEN_ACTIVE' || !soundEnabled) return;
+    sounds.playDoorAlarm();
+    const timer = window.setInterval(() => sounds.playDoorAlarm(), 1000);
+    return () => window.clearInterval(timer);
+  }, [unclosedAlertLocker, step, soundEnabled]);
 
   // Countdown timer when on SUCCESS screen -> resets to WELCOME (Language Selection)
   useEffect(() => {
@@ -371,6 +429,12 @@ export default function KioskPage() {
 
   // Return to Welcome (Language Select) after completing transaction
   const handleReturnToWelcome = () => {
+    if (activeDoorState === 'OPEN' && activeLockerIdRef.current) {
+      setUnclosedAlertLocker({
+        lockerId: activeLockerIdRef.current,
+        lockerCode: activeLockerCodeRef.current || activeLockerCode,
+      });
+    }
     accessGrantedRef.current = false;
     setOverduePayment(undefined);
     sessionTokenRef.current = undefined;
@@ -546,7 +610,16 @@ export default function KioskPage() {
         if (disposed || !result.success || result.data.operation !== opMode) return;
         setActiveDoorState(result.data.doorState);
         if (result.data.doorState === 'OPEN') observedOpenRef.current = true;
-        if (result.data.complete) { accessGrantedRef.current = false; setStep('SUCCESS'); }
+        if (result.data.complete) {
+          accessGrantedRef.current = false;
+          if (result.data.doorState === 'OPEN' && activeLockerIdRef.current) {
+            setUnclosedAlertLocker({
+              lockerId: activeLockerIdRef.current,
+              lockerCode: activeLockerCodeRef.current || activeLockerCode,
+            });
+          }
+          setStep('SUCCESS');
+        }
         else if (result.data.manualReviewPending) setStep('REVIEW_PENDING');
       } catch { /* Keep the operation pending; connection loss cannot complete it. */ }
       finally { pending = false; }
@@ -717,6 +790,17 @@ export default function KioskPage() {
                 {step === 'WALK_IN' && <div className="w-full max-h-full overflow-y-auto"><WalkInBooking lang={lang} stationId={stationId} onCancel={handleReturnToWelcome} onSessionActiveChange={setWalkInSessionActive} onReady={async pin => { setWalkInPin(pin); setWalkInSessionActive(false); setDepositConsentAccepted(true); await handleProcessCredential('ACCESS_CODE', pin, true); }}/></div>}
         {walkInPin && step === 'LOCKER_ACTIVE' && <section className="rounded-xl bg-blue-50 p-3 text-center text-slate-900"><p>{x('savePin')}</p><strong className="text-2xl font-mono">{walkInPin.slice(0,4)} {walkInPin.slice(4)}</strong></section>}
 
+
+        {/* Unclosed Locker Persistent Alert Banner */}
+        {unclosedAlertLocker && step !== 'LOCKER_ACTIVE' && step !== 'TEMP_OPEN_ACTIVE' && (
+          <div role="alert" className="w-full max-w-2xl mb-3 p-4 rounded-2xl border-2 border-red-500 bg-red-600 text-white flex items-center gap-3 shadow-lg animate-pulse">
+            <span aria-hidden="true" className="text-2xl leading-none">⚠</span>
+            <div className="text-left">
+              <p className="font-extrabold text-base">{dx('doorAlertUnclosedLocker', { code: unclosedAlertLocker.lockerCode })}</p>
+              <p className="text-xs font-semibold text-red-100">{dx('doorAlertStaffNotified')}</p>
+            </div>
+          </div>
+        )}
 
         {/* Error Alert Banner */}
         {voiceUnavailable && <p role="status" className="text-xs mb-2 opacity-80">{x('voiceUnavailable')}</p>}
@@ -1052,6 +1136,7 @@ export default function KioskPage() {
             maxCount={tempOpen.maxCount}
             endAt={tempOpen.endAt}
             initialDoorState={activeDoorState}
+            soundEnabled={soundEnabled}
             onDone={handleReturnToWelcome}
             onHelp={() => setShowHelpModal(true)}
           />
