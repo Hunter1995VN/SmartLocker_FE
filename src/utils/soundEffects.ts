@@ -130,28 +130,36 @@ class SoundEffects {
   }
 
   /**
-   * Còi báo động cửa tủ chưa đóng: chuỗi 4 tiếng tít ngắn, cao và to (sóng vuông, xen kẽ 2 tần số).
-   * Gọi mỗi giây để tạo tiếng kêu dồn dập.
+   * Còi báo động cửa tủ chưa đóng: chuỗi 4 tiếng tít cao và to (sóng vuông qua compressor chống rè).
+   * Gọi mỗi giây để tạo tiếng kêu dồn dập tới khi cửa đóng hẳn.
    */
   playDoorAlarm() {
     try {
       const ctx = this.getContext();
       if (!ctx) return;
+      const compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.setValueAtTime(-12, ctx.currentTime);
+      compressor.knee.setValueAtTime(10, ctx.currentTime);
+      compressor.ratio.setValueAtTime(8, ctx.currentTime);
+      compressor.attack.setValueAtTime(0.002, ctx.currentTime);
+      compressor.release.setValueAtTime(0.08, ctx.currentTime);
+      compressor.connect(ctx.destination);
+
       const start = ctx.currentTime;
-      [0, 0.12, 0.24, 0.36].forEach((offset, i) => {
+      [0, 0.14, 0.28, 0.42].forEach((offset, i) => {
         const t = start + offset;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'square';
-        osc.frequency.setValueAtTime(i % 2 === 0 ? 2900 : 2300, t);
+        osc.frequency.setValueAtTime(i % 2 === 0 ? 3000 : 2400, t);
         gain.gain.setValueAtTime(0.0001, t);
-        gain.gain.linearRampToValueAtTime(0.45, t + 0.005);
-        gain.gain.setValueAtTime(0.45, t + 0.07);
-        gain.gain.linearRampToValueAtTime(0.0001, t + 0.085);
+        gain.gain.linearRampToValueAtTime(0.85, t + 0.005);
+        gain.gain.setValueAtTime(0.85, t + 0.095);
+        gain.gain.linearRampToValueAtTime(0.0001, t + 0.11);
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(compressor);
         osc.start(t);
-        osc.stop(t + 0.09);
+        osc.stop(t + 0.115);
       });
     } catch {}
   }

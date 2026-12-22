@@ -10,26 +10,32 @@ import {
   formatCountdown,
 } from '../../src/utils/kioskDoorAlert.ts';
 
-test('no alarm while the door is closed or only open for a short time', () => {
+test('no alarm while the door is closed or open under 30 seconds', () => {
   assert.equal(doorAlertState('CHECK_OUT', 'CLOSED', 600).level, 'none');
-  assert.equal(doorAlertState('CHECK_OUT', 'OPEN', 15).level, 'none');
-  assert.equal(doorAlertState('CHECK_IN', 'OPEN', 50).level, 'none');
+  assert.equal(doorAlertState('CHECK_OUT', 'OPEN', 29).level, 'none');
+  assert.equal(doorAlertState('CHECK_IN', 'OPEN', 29).level, 'none');
+  assert.equal(doorAlertState('TEMP_OPEN', 'OPEN', 29).level, 'none');
   assert.equal(doorAlertState('CHECK_OUT', 'UNKNOWN', 200).level, 'none');
 });
 
-test('pickup alarms after 20s, deposit after 1 minute, beeps every second, staff after 3 minutes', () => {
-  const pickup = doorAlertState('CHECK_OUT', 'OPEN', 20);
-  assert.equal(pickup.level, 'alarm');
-  assert.equal(pickup.secondsToStaff, DOOR_ALERT_STAFF_AFTER_SEC - 20);
-  assert.equal(DOOR_ALERT_STAFF_AFTER_SEC, 180);
+test('pickup, deposit, and temp-open all alarm and notify staff after 30 seconds, beeping every second', () => {
+  const pickup = doorAlertState('CHECK_OUT', 'OPEN', 30);
+  assert.equal(DOOR_ALERT_STAFF_AFTER_SEC, 30);
+  assert.equal(pickup.level, 'staff');
+  assert.equal(pickup.secondsToStaff, 0);
   assert.equal(pickup.beep, true);
-  assert.equal(doorAlertState('CHECK_OUT', 'OPEN', 21).beep, true);
-  assert.equal(doorAlertState('CHECK_OUT', 'OPEN', 22).beep, true);
-  assert.equal(doorAlertState('CHECK_IN', 'OPEN', 60).level, 'alarm');
-  const staff = doorAlertState('CHECK_OUT', 'OPEN', 181);
-  assert.equal(staff.level, 'staff');
-  assert.equal(staff.secondsToStaff, 0);
-  assert.equal(staff.beep, true);
+  assert.equal(doorAlertState('CHECK_OUT', 'OPEN', 31).beep, true);
+  assert.equal(doorAlertState('CHECK_OUT', 'OPEN', 32).beep, true);
+
+  const deposit = doorAlertState('CHECK_IN', 'OPEN', 30);
+  assert.equal(deposit.level, 'staff');
+  assert.equal(deposit.secondsToStaff, 0);
+  assert.equal(deposit.beep, true);
+
+  const tempOpen = doorAlertState('TEMP_OPEN', 'OPEN', 30);
+  assert.equal(tempOpen.level, 'staff');
+  assert.equal(tempOpen.secondsToStaff, 0);
+  assert.equal(tempOpen.beep, true);
 });
 
 test('countdown is shown as m:ss', () => {
@@ -50,4 +56,5 @@ test('door alert messages exist for every kiosk language with the same placehold
   }
   assert.equal(doorAlertText('VI')('doorAlertTitle'), 'Vui lòng đóng cửa tủ!');
   assert.ok(doorAlertText('EN')('doorAlertCountdown', { time: '4:15' }).includes('4:15'));
+  assert.ok(doorAlertText('VI')('doorAlertUnclosedLocker', { code: 'S-01' }).includes('S-01'));
 });
